@@ -1,0 +1,109 @@
+# CLAUDE.md — COBOL Archaeologist
+
+## What this repo is
+
+A system + benchmark for detecting where legacy COBOL banking code has
+**drifted** from the financial regulation it was built to satisfy (stale
+thresholds, missing checks, contradictions, stale reference data, boundary
+errors, dead compliance code), with verified explanations and an optional
+migration step. Drift detection is the research contribution; the benchmark is
+the moat.
+
+## Document map & precedence
+
+- `docs/tasks/T<n>.<n>.md`: work orders, one per active task. For that task,
+  this file wins.
+- `docs/track-a-brief.md`, `docs/track-b-brief.md`, `docs/track-c-brief.md`:
+  stable per-track specs, task definitions, and gates.
+- `docs/CONTRACT.md`: frozen cross-track interfaces.
+- `docs/team-workflow.md`: how the humans, chats, and Claude Code loop works.
+- `docs/tasks/T0.5-ast-decision-note.md`: decision records.
+- `CLAUDE.md`: this file, with conventions, pins, and locked decisions.
+
+**Precedence for a given task: work order > track brief > CLAUDE.md.** If they
+conflict, STOP and report the conflict — do not silently pick one. If asked to
+execute a task that has no work order in `docs/tasks/`, say so and fall back to
+the track brief.
+
+## How you (Claude Code) are used here
+
+You are always invoked as: _"Read CLAUDE.md and `docs/tasks/T<n>.<n>.md`.
+Execute."_ The work order carries current state (what's merged, what the track
+chat decided since the brief was written) — trust it over your reading of older
+docs. Standing expectations:
+
+- Write the gate test **first**; the task is done only when it and all prior
+  gates pass.
+- Work on branch `track-<a|b|c>/T<n>.<n>`; commit prefix
+  `T<n>.<n>: <what changed>`.
+- Leave `# DECISION:` comments where you resolved an ambiguity; list them in
+  your final summary (they get reviewed in the track chat).
+- Hit a contract question (anything touching `schemas.py`, `tools.py`
+  signatures, `docs/CONTRACT.md`)? **Stop and ask** — that is a CONTRACT CHANGE,
+  decided in chat, not here.
+
+## Locked technical decisions — do not re-litigate
+
+1. **AST backend:** tree-sitter, grammar `yutaro-sakamoto/tree-sitter-cobol`,
+   **vendored** at `vendor/tree-sitter-cobol/`, **pinned to
+   `e99dbdc3d800d5fa2796476efd60af91f6b43d93`**. No grammar upgrades without
+   re-running the T1.1 validation gate.
+2. **Mandatory preprocessor** before any parse (line-count-preserving): mask
+   `EXEC CICS/SQL/DLI … END-EXEC` (preserving the sentence-terminating period
+   when `END-EXEC.` closed a sentence) and handle `COPY … REPLACING`. Lives in
+   `src/cobol_archaeologist/ingest/cleaner.py`. Not a workaround — a pipeline
+   stage; raw CardDemo CICS code is unparseable by every backend without it.
+3. **GnuCOBOL `cobc` (3.1.2) is the compile/behavior oracle only** — never the
+   parser. Only batch `CB*` programs compile; CICS programs failing under it is
+   expected, not an error.
+4. **Line-number fidelity is sacred:** every public return that mentions a line
+   refers to the **original source file**; all transformations carry a line-map.
+   Benchmark labels are line-level; breaking this breaks the benchmark.
+5. **Corpora:** AWS CardDemo (Apache 2.0, pin `59cc6c2fd7eb`) = anchor; IBM CICS
+   CBSA (EPL 2.0) = secondary. Fetched by `scripts/fetch_corpora.sh` into
+   `data/corpora/` — never vendored into the repo.
+6. **Integrity rules (benchmark):** MO-0 benign edits + style diversification
+   mandatory; verification tiered (1 executed / 2 static / 3 entailment-only,
+   tier recorded per finding); LLM judges/verifiers must be a different model
+   family than the system under test.
+
+## Layout (target) and ownership
+
+- `src/cobol_archaeologist/ingest/cleaner.py`: preprocessor (A, T1.1).
+- `src/cobol_archaeologist/parser/`: AST spans and copybooks (A, T1.1).
+- `src/cobol_archaeologist/static_analysis/`: graph, dataflow, slicer (A,
+  T1.2-T1.4).
+- `src/cobol_archaeologist/model/run_cobol.py`: GnuCOBOL harness (A, T1.5).
+- `src/cobol_archaeologist/tools.py`: agent tool facade (A, T1.6).
+- `src/cobol_archaeologist/schemas.py`: pydantic models (C, T0.3).
+- `src/cobol_archaeologist/benchmark/`: mutation ops and build CLI (B,
+  T2.2-T2.6).
+- `src/cobol_archaeologist/rag/`: loader, chunker, index, embedder (C,
+  T3.1-T3.3).
+- `src/cobol_archaeologist/model/{prompt,verify}.py`: policy and verification
+  (C, T3.4, T3.6).
+- `src/cobol_archaeologist/agent/`: loop and stub tool layer (C, T3.5).
+- `src/cobol_archaeologist/eval/`: metrics and runs (C, T4.x).
+- `vendor/tree-sitter-cobol/`: pinned grammar. Never edit.
+- `tests/`: pytest, with golden fixtures in `tests/fixtures/`.
+- `scripts/fetch_corpora.sh`: corpus fetcher.
+
+**Ownership = write access** (A/B/C above). Never edit another track's modules.
+If their code blocks you, report it; the owning track fixes it.
+
+## Conventions
+
+- Python 3.12 · `pydantic>=2` for all inter-module shapes · `pytest`.
+- Every tool in `tools.py` returns **structured data + source pointers, never
+  raw dumps**. Code text is capped at about 60 lines with a pointer to fetch
+  more.
+- `tree_sitter==0.21.3` pinned; changing bindings is a deliberate migration.
+- Keep the regex fallback path alive wherever a brief says so.
+
+## Commands
+
+```bash
+pip install -e ".[dev]"
+bash scripts/fetch_corpora.sh
+pytest tests/ -x -q
+```
