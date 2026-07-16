@@ -1519,6 +1519,24 @@ def mutate(
 
     surface_rng = random.Random(rng.getrandbits(64))
     plan = _apply(base, record, op, rng)
+    # T2.4b / BL-6 guard: a reference-copybook edit's recorded pre-image must
+    # actually exist at the touched locus in the authentic base. This catches a
+    # build-time-fabricated reference target (the old CC-29 D4 recorded
+    # old='D' against an in-memory-rewritten copybook). Scoped to copybook loci
+    # -- the fabrication surface -- to leave interprocedural source touches
+    # untouched.
+    for touch in plan.touches:
+        if not plan.old or touch.file is None:
+            continue
+        if not touch.file.lower().endswith((".cpy", ".copy")):
+            continue
+        base_lines = base.files.get(touch.file, "").splitlines()
+        idx = touch.line_start - 1
+        if not (0 <= idx < len(base_lines) and plan.old in base_lines[idx]):
+            raise MutationRejected(
+                f"{op} pre-image {plan.old!r} not found at "
+                f"{touch.file}:{touch.line_start} in the authentic base"
+            )
     pre_validation = _validate(plan.source, base)
     if not pre_validation.ok:
         raise MutationRejected(
@@ -1579,9 +1597,18 @@ def mutate(
     if target_path is not None and current is not None:
         resolve_path(current, target_path)
 
+    # An optional per-clause drift story lets a curated record spell out the
+    # exact D4 semantics (e.g. whether the mutated literal is itself a
+    # clause-named object or a synthetic registry code) so gold_rationale is
+    # honest per host rather than a vague class label. Empty for clauses that
+    # do not set it, so existing instances are unchanged.
+    drift_story = (
+        record.check.get("drift_story") if isinstance(record.check, dict) else None
+    )
     if drift_type == "D7_conformant":
         line_labels = []
         program_label = paragraph_label = "conformant"
+        drift_story = None
         rationale = (
             f"{op} applies only benign surface variation at {_locus_description(loci)}; "
             "the regulatory behavior is unchanged."
@@ -1592,6 +1619,8 @@ def mutate(
             f"{op} changes {plan.old!r} to {plan.new!r} at "
             f"{_locus_description(loci)}, producing {drift_type}."
         )
+        if drift_story:
+            rationale = f"{rationale} {drift_story}"
 
     mutation_note = (
         f"{op}; locus={_locus_description(loci)}; old={plan.old!r}; "
@@ -1617,7 +1646,7 @@ def mutate(
             source="synthetic",
             base_program=diversified.filename,
             mutation=mutation_note,
-            annotator_notes=None,
+            annotator_notes=drift_story,
         ),
     )
     return MutationResult(
