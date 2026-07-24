@@ -20,9 +20,9 @@ import json
 import math
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 from cobol_archaeologist.rag.schemas import RegulationChunk
 
@@ -38,9 +38,7 @@ MODES = ("bm25", "dense", "hybrid", "hybrid_rerank")
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
-    "a an and any are as at be been by for from has have if in into is it its may "
-    "must no not of on or shall so than that the their them then there these this "
-    "to was were which who will with within without".split()
+    ["a", "an", "and", "any", "are", "as", "at", "be", "been", "by", "for", "from", "has", "have", "if", "in", "into", "is", "it", "its", "may", "must", "no", "not", "of", "on", "or", "shall", "so", "than", "that", "the", "their", "them", "then", "there", "these", "this", "to", "was", "were", "which", "who", "will", "with", "within", "without"]
 )
 
 
@@ -123,7 +121,7 @@ class BM25:
         self._avg: float = 0.0
         self._idf: dict[str, float] = {}
 
-    def fit(self, corpus: Sequence[str]) -> "BM25":
+    def fit(self, corpus: Sequence[str]) -> BM25:
         self._docs = [Counter(tokenize(t)) for t in corpus]
         self._len = [sum(d.values()) for d in self._docs]
         n = len(self._docs)
@@ -191,7 +189,7 @@ class RegulationIndex:
         embedder=None,
         reranker=None,
         **kwargs,
-    ) -> "RegulationIndex":
+    ) -> RegulationIndex:
         chunks = list(chunks)
         bm25 = BM25().fit([c.text for c in chunks])
         vectors = None
@@ -385,11 +383,11 @@ def build_relevance_report(
     Network: loads the pinned models. Determines pass/fail on the done-when bar.
     """
     from cobol_archaeologist.rag.embed import (
-        DenseEmbedder,
         EMBEDDER_MODEL,
         EMBEDDER_REVISION,
         RERANKER_MODEL,
         RERANKER_REVISION,
+        DenseEmbedder,
         Reranker,
     )
 
@@ -410,15 +408,20 @@ def build_relevance_report(
     lines = [
         "## Relevance evidence",
         "",
-        f"- Corpus: {len(chunks)} chunks over {len({c.doc for c in chunks})} documents "
-        f"(`{corpus_path.relative_to(ROOT).as_posix()}`).",
+        (
+            f"- Corpus: {len(chunks)} chunks over "
+            f"{len({c.doc for c in chunks})} documents "
+            f"(`{corpus_path.relative_to(ROOT).as_posix()}`)."
+        ),
         f"- Queries: {len(queries)} (fixed set; {len(_PROBE_IDS)} confusion probes).",
         f"- Embedder: `{EMBEDDER_MODEL}` @ `{EMBEDDER_REVISION}`.",
         f"- Reranker: `{RERANKER_MODEL}` @ `{RERANKER_REVISION}`.",
         f"- Metric: gold = returned chunk with matching (doc, clause_id); k={k}.",
         "",
-        f"**Done-when bar:** `hybrid_rerank` beats `dense` on mrr@5, ≥ on hit@1/hit@3 — "
-        f"**{'MET' if bar_met else 'NOT MET'}**.",
+        (
+            "**Done-when bar:** `hybrid_rerank` beats `dense` on mrr@5, "
+            f"≥ on hit@1/hit@3 — **{'MET' if bar_met else 'NOT MET'}**."
+        ),
         "",
         "## Mode comparison",
         "",
