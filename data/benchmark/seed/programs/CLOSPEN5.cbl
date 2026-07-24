@@ -7,7 +7,7 @@
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01  WS-FLAGS.
-           05  WS-PEN-ENABLED        PIC X(1) VALUE 'N'.
+           05  WS-PEN-ENABLED        PIC X(1) VALUE 'Y'.
                88  PENALTY-ON        VALUE 'Y'.
        01  WS-INPUTS.
            05  WS-ELAPSED-DAYS       PIC 9(4) VALUE ZERO.
