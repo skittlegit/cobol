@@ -39,11 +39,22 @@ SYSTEM_PROMPT = """\
 Investigate whether COBOL behavior matches the cited regulation.
 The code is not included in this prompt: acquire it through the supplied
 ToolLayer tools such as read_program, read_paragraph, slice_on, trace_variable,
-or grep. Call one tool per turn and keep observations bounded. A proposed
-finding must include a complete
-DriftPrediction and a claim, plus concrete execution/static evidence hooks when
-available. The runtime will verify every proposed finding; if evidence is
-insufficient, abstain.
+or grep. Tool signatures are: read_paragraph(program, name);
+read_program(program); find_callers(program, para);
+find_callees(program, para); trace_variable(var, program?);
+slice_on(var, program?); resolve_copybook(name); get_data_layout(record);
+grep(pattern); run_cobol(snippet, inputs?); search_regulations(query).
+Call one tool per turn and keep observations bounded. Return exactly one JSON
+object and stop. A tool object is the entire turn: never append an abstention,
+finding, alternative, or corrected object after it. A proposed finding must
+include a complete DriftPrediction and a separate claim, plus concrete
+execution/static evidence hooks when available. The runtime will verify every
+proposed finding; if evidence is insufficient, abstain.
+read_program returns a paragraph index, not statement text. Follow it with
+read_paragraph for a relevant paragraph before concluding that source evidence
+is unavailable. If an observation is insufficient and another listed bounded
+tool can obtain the needed evidence, call that tool; abstain only after the
+relevant available evidence paths have been attempted.
 """
 
 HYDE_SYSTEM_PROMPT = """\
@@ -67,20 +78,24 @@ def build_hyde_prompt(query: str) -> str:
 
 HUNT_PROMPTS: dict[str, str] = {
     "D1_stale_threshold": (
-        "Hunt D1 stale thresholds: compare the literal at each typed locus "
-        "with the clause's current value; resolve composite target_path."
+        "Hunt D1 stale values: compare the literal at each typed locus with "
+        "the clause's resolved current-value leaf, including scalar, list, "
+        "or enum-valued leaves; resolve composite target_path."
     ),
     "D2_missing_rule": (
         "Hunt D2 missing rules: establish absence across the scoped grep, "
-        "call graph, and data slice; report typed insertion points."
+        "caller graph, callee graph, and data slice; emit only when all four "
+        "negative observations are present, and report typed insertion points."
     ),
     "D3_contradictory": (
         "Hunt D3 contradictions: obtain at least two typed loci that produce "
         "conflicting outcomes for the same regulated condition."
     ),
     "D4_stale_reference_data": (
-        "Hunt D4 stale reference data: compare the hardcoded enumeration "
-        "with the clause enum_set and name missing or extra entries."
+        "Hunt D4 stale reference data only when the clause current value is "
+        "itself an enum_set reference collection: compare the hardcoded "
+        "enumeration and name missing or extra entries. A composite clause's "
+        "enum-valued business-rule leaf remains D1."
     ),
     "D5_boundary_error": (
         "Hunt D5 boundary errors: compare the source comparator with the "
