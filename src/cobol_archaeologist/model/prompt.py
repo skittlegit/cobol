@@ -15,7 +15,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cobol_archaeologist.model.verify import ExecProbe, StaticClaim
-from cobol_archaeologist.schemas import DriftPrediction, RegulationClause
+from cobol_archaeologist.schemas import CurrentValue, DriftPrediction, RegulationClause
 
 MODEL_ID = "claude-3-5-sonnet-20241022"
 MODEL_TEMPERATURE = 0.0
@@ -50,6 +50,14 @@ finding, alternative, or corrected object after it. A proposed finding must
 include a complete DriftPrediction and a separate claim, plus concrete
 execution/static evidence hooks when available. The runtime will verify every
 proposed finding; if evidence is insufficient, abstain.
+For a static evidence hook, copy `static_claim.literal` and
+`static_claim.comparator` exactly from source text returned by a cited tool
+observation. These fields contain source tokens, never a prose comparison;
+put the explanation in prediction.rationale.
+For every predicted source locus, `file` is null when the line is in the
+program's own source; it is never the program filename. Negative example
+(own source): {"program": "CLOSPEN1", "file": null}. Positive example
+(COPY expansion): {"program": "CLOSPEN2", "file": "WSDAYBAS.cpy"}.
 read_program returns a paragraph index, not statement text. Follow it with
 read_paragraph for a relevant paragraph before concluding that source evidence
 is unavailable. If an observation is insufficient and another listed bounded
@@ -80,12 +88,14 @@ HUNT_PROMPTS: dict[str, str] = {
     "D1_stale_threshold": (
         "Hunt D1 stale values: compare the literal at each typed locus with "
         "the clause's resolved current-value leaf, including scalar, list, "
-        "or enum-valued leaves; resolve composite target_path."
+        "or enum-valued leaves; resolve composite target_path. A resolved "
+        "current_value is required for D1."
     ),
     "D2_missing_rule": (
         "Hunt D2 missing rules: establish absence across the scoped grep, "
         "caller graph, callee graph, and data slice; emit only when all four "
-        "negative observations are present, and report typed insertion points."
+        "negative observations are present, and report typed insertion points. "
+        "The clause current_value may be null for D2."
     ),
     "D3_contradictory": (
         "Hunt D3 contradictions: obtain at least two typed loci that produce "
@@ -95,21 +105,44 @@ HUNT_PROMPTS: dict[str, str] = {
         "Hunt D4 stale reference data only when the clause current value is "
         "itself an enum_set reference collection: compare the hardcoded "
         "enumeration and name missing or extra entries. A composite clause's "
-        "enum-valued business-rule leaf remains D1."
+        "enum-valued business-rule leaf remains D1. A resolved current_value "
+        "is required for D4."
     ),
     "D5_boundary_error": (
         "Hunt D5 boundary errors: compare the source comparator with the "
-        "typed comparator at the resolved current-value leaf."
+        "typed comparator at the resolved current-value leaf. A resolved "
+        "current_value is required for D5."
     ),
     "D6_dead_code": (
         "Hunt D6 dead compliance code: propose a dead_paragraph static claim "
-        "for the existing verifier; do not infer deadness from caller absence."
+        "for the existing verifier; do not infer deadness from caller absence. "
+        "The clause current_value may be null for D6."
     ),
     "D7_conformant": (
         "Hunt D7 conformance: require positive code evidence that the check "
-        "exists and matches; absence is never a conformant default."
+        "exists and matches; absence is never a conformant default. The clause "
+        "current_value may be null for D7."
     ),
 }
+
+
+def _composite_leaf_lines(current: CurrentValue) -> list[str]:
+    lines: list[str] = []
+
+    def walk(node: CurrentValue, path: str) -> None:
+        if isinstance(node.value, dict):
+            for name, child in node.value.items():
+                walk(child, f"{path}.{name}" if path else name)
+            return
+        rendered = json.dumps(node.value, ensure_ascii=False, sort_keys=True)
+        comparator = node.comparator or "none"
+        lines.append(
+            f"- target_path={path}: kind={node.kind}, "
+            f"value={rendered}, comparator={comparator}"
+        )
+
+    walk(current, "")
+    return lines
 
 
 def build_hunt_prompt(
@@ -123,11 +156,17 @@ def build_hunt_prompt(
     except KeyError:
         raise KeyError(f"no prompt template registered for {drift_type!r}") from None
     scope = program_scope or "the available corpus"
+    leaves = ""
+    if clause.current_value is not None and clause.current_value.kind == "composite":
+        leaves = (
+            "\nComposite current-value leaves (select one exact target_path):\n"
+            + "\n".join(_composite_leaf_lines(clause.current_value))
+        )
     return (
         f"{policy}\nScope: {scope}.\n"
         f"Clause: {clause.doc} {clause.clause_id} "
         f"(version {clause.version}, effective {clause.effective_date}): "
-        f"{clause.text}"
+        f"{clause.text}{leaves}"
     )
 
 
