@@ -204,6 +204,20 @@ metered billing record exists.
 
 ## Limitations
 
+The 2026-10-06 configuration-4 GPT-6 Luna/max follow-up completed 196 test rows
+per system across six systems and the separate 20-pair temporal add-on. It is a
+repeated hidden-roster comparison, not a first-look estimate. Canonical reporting
+and exact evidence bindings are at `data/eval/m4/evaluation-manifest.json`.
+The sole successor detector decision is `NOT_EVALUABLE`: host replay is VALID,
+but four required signed-reference discrepancies prevent release provenance
+validation. Descriptive balanced accuracy is 0.5274, interprocedural paired
+significance p=0.0512 misses p < 0.05, and temporal accuracy is 7/20 (35%).
+These measured failures are preserved; no completed result was rerun or tuned.
+Provider resource/cost telemetry is not recorded. T7.2/T7.3 deployment/archive
+claims remain unestablished. The authorized successor migration review will be
+AI-primary with independent AI verification/adjudication, explicitly non-human;
+it does not confer human-review provenance on temporal or migration artifacts.
+
 - **43/51, not 51/51, real-curated test rows.** 8 candidates were excluded
   by adjudication rather than forced to a label: 7 because the 2022-clause
   text is genuinely silent on calendar-vs-working-day penalty accrual
@@ -279,3 +293,33 @@ code-locus/oracle inputs relative to `v1-pre`; `drift_000021` also expands the
 materialized source bundle. Consequently, oracle-slice must rerun the 43 real
 rows and source-based agent/RAG+reranker systems must rerun `drift_000021`;
 reuse of other rows remains subject to the T5.4 identity gates.
+
+
+## Successor evaluation and migration addendum
+
+The later repeated hidden-roster evaluation is additive evidence, not a first-look
+estimate or a benchmark revision. Configuration 4 is NOT_EVALUABLE because four
+required signed-reference entries fail provenance despite valid host replay.
+Its descriptive balanced accuracy, paired significance and temporal gates also
+fail. Historical M4 remains NO_GO and historical M5 underperformance is retained.
+The later 20-pair temporal roster does not replace the historical nine-pair
+benchmark denominator. Provider resource telemetry is not_recorded.
+
+The completed migration experiment uses four oracle-assisted cases across three
+source bundles, selected from twelve reviewed candidates. The two D1
+interprocedural cases share one bundle; the other cases are D4 and D5 local
+changes. All four official proposals pass real finite WSL compilation,
+intended-behavior and regression validation. There are zero observed failures
+or abstentions in this selected roster and zero eligible detector-led cases.
+A separate repeated-case transport qualification is excluded from every official
+denominator. These outcomes establish neither end-to-end detector utility,
+independent-case reliability, complete semantic equivalence nor universal legal
+compliance. Untested hosts and repeated invocation remain outside supported scope.
+
+Migration review is explicitly AI-primary with independent AI verification and
+adjudication under the user's prospective authorization. All 48 historical
+reviews and twelve fresh stage reviews remain retained. Separate contexts do not
+establish independent model errors or human attestation. Exact results and retained
+scope obligations are in [the migration report](data/migration/report.md).
+Deployment and final release readiness are recorded separately in RELEASE.md
+and the measured release receipts; they are not inferred from patch success.
