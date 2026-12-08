@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=84"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cobol-archaeologist"
+version = "3.0.0.dev0"
+description = "Find where COBOL banking code has drifted from RBI regulation, and prove each finding by running the program."
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.14",
+    # tree_sitter 0.21.3 builds the grammar through distutils, which Python
+    # 3.12 only has via setuptools.
+    "setuptools>=84",
+    "tree_sitter==0.21.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff==0.17.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--basetemp=.pytest_tmp"
+testpaths = ["tests"]
+
+[tool.ruff]
+extend-exclude = ["vendor", "data"]

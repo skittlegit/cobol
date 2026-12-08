@@ -1,0 +1,118 @@
+# Plan
+
+## Goal
+
+Find where COBOL banking code has drifted from the RBI regulations it was
+built to satisfy, and prove each finding by running the program under
+GnuCOBOL. Claude does all the work. GnuCOBOL and an executable rulebook decide
+every verdict.
+
+**Core rule:** a finding is a concrete input on which the program breaks a
+rule. Claude chooses the input. The rulebook computes what the clause
+requires. The GnuCOBOL run shows what the program does. Claude never writes a
+finding's expected outcome.
+
+The research review behind this plan is [research/plan-review.md](research/plan-review.md).
+
+## Drift classes
+
+| Class | Meaning |
+| --- | --- |
+| D1 | Stale threshold: a value the regulation has since changed |
+| D2 | Missing check: the outcome does not depend on a condition the clause requires |
+| D3 | Contradiction: two parts of the code enforce incompatible versions |
+| D4 | Stale reference data: a table or list out of date |
+| D5 | Boundary error: right value, wrong comparison at the edge |
+| D6 | Dead compliance code: the check exists but can never run |
+| D7 | Conformant |
+
+The class is worked out from the evidence (the failing input, its boundary
+pair, reachability and dependence), never asserted.
+
+## How a finding is made
+
+1. **Rulebook.** Each clause is a Python rule built from a template over its
+   typed values (days, multiplier, set, required condition, composite). Each
+   rule cites its paragraph, carries its versions by effective date (2022
+   Master Direction, 2025 Directions, the April 2026 amendment of 23(5)) and
+   encodes every reasonable reading.
+2. **Binding.** Rule quantities are tied to program fields, suggested by
+   static analysis, cited by line, and checked by sanity runs.
+3. **Sweep.** Rule boundaries, constants found in the code, and
+   coverage-guided search from `-ftraceall` traces.
+4. **Claude's inputs.** Targeted inputs for paragraphs and rules the sweep did
+   not reach.
+5. **Proof.** A run that breaks every reading of the rule, replayed three
+   times in a fresh directory, which reaches the governing paragraph, from an
+   input that passes the program's own input validation. The failing input is
+   shrunk and shown next to the nearest passing input.
+
+## Tasks
+
+Phase 1 ends at a stop point: if the feasibility check fails, the project
+stops there, at roughly 10–14 hours in.
+
+| ID | Task | Done when | Est. |
+| --- | --- | --- | --- |
+| A0 | Set up `main` | Tests and lint pass; every carried program compiles or its failure is listed | 2 h |
+| A1 | Feasibility check | Planted drift in about 10 programs (seed and CardDemo batch) found by runs, sweep alone vs sweep plus Claude measured; go or stop agreed with the user | 8–12 h |
+| A2 | Rulebook | The 21 clauses as rules from templates, every reading, versions, structural checks, all rule tests pass, frozen | 5–7 h |
+| A3 | Blind second encoding | A separate Claude session encodes the 21 clauses from clause text alone; every disagreement resolved or the rule is blocked | 6–10 h |
+| A4 | Harness and oracle containment | Files (sequential and indexed), traces, subprogram linking, path-hit check, input validation, data-only inputs, 3× replay, program hashes | 6–8 h |
+| A5 | Static analysis | Trimmed to reachability, dependence, constants, binding suggestions; agrees with traces | 2–3 h |
+| A6 | Mutation operators | Committed before detection exists | 3–4 h |
+| A7 | Detect | Bind, sweep, prove, classify on all seed programs | 5–6 h |
+| A8 | Claude's inputs | Method written down; coverage before and after; equal-budget comparison with the sweep | 4–5 h |
+| A9 | Third-party stratum | CardDemo, CBSA and IBM sample batch programs bound and mutated as a separate stratum | 6–10 h |
+| A10 | Blind benchmark | Gates evaluated once on the test seed; result recorded either way | 7–9 h |
+| A11 | Fix | Patches for proven findings pass the patch gate, or failures recorded | 2 h |
+| A12 | Report and README | Generated; regulation coverage from a chapter-level triage; a test checks the report is current | 3 h |
+
+**Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
+A6 is committed before A7 starts. **Total:** about 60–80 hours.
+
+**Deferred** (not before the A10 result): growing the rulebook past 21
+clauses, seeded rule errors, a KLEE input-generation spike, a D7
+completeness claim, SMT checking, Catala, metamorphic testing.
+
+## Gates
+
+Proposed values. The user approves them before the A10 test seed is drawn;
+they never change after.
+
+| Gate | Required |
+| --- | --- |
+| Findings that reproduce three times from their command in a fresh directory | 100% |
+| Findings on benign edits (at least 100) | 0 |
+| Findings on conformant programs not explained by a proven real defect | 0 |
+| Recall on observable mutants, overall | ≥ 0.80, and 95% exact lower bound ≥ 0.70 |
+| Recall per class D1–D6, at least 30 mutants each | ≥ 0.70 |
+| Sweep plus Claude vs sweep alone, equal run budget | Exact McNemar p < 0.05 |
+| Real RBI change events, at least 20: flagged under the version in force, not under the version written for | ≥ 0.80 |
+| Third-party stratum, at least 30 mutants | Recall ≥ 0.60 and 0 unexplained findings |
+| Rules from secondary sources only, or where the two encodings disagree | Produce no proven findings |
+
+The test seed is the hash of the freeze commit. Dev uses a fixed seed, with at
+most three recorded method changes before the freeze.
+
+**Reported, not gated:** read-only claims that turned out false once they had
+to be proven (scored on the same labels); recall with unobservable mutants
+included; dialect-sensitive findings; line agreement; coverage.
+
+## Risks
+
+| Risk | Fix | What's left |
+| --- | --- | --- |
+| A wrong rule or binding produces a "proven" false finding | Every reading encoded; property, version-diff, citation and structural tests; blind second encoding; binding sanity runs; boundary pairs; real-code findings shown separately | A shared misreading in both encodings |
+| Claude writes both the mutations and the detection | Standard operators committed first; random positions; real RBI change events; third-party stratum; offline blind run | Cannot be removed; the report says so |
+| The oracle accepts a meaningless run | Path-hit check; input validation; data-only inputs; 3× replay; hashes | Small |
+| GnuCOBOL vs IBM mainframe arithmetic | `-std=ibm -fbinary-truncate`, flags recorded per finding, dialect rerun | Behaviour only a mainframe shows |
+| Rules that cannot be checked by running code | Triage categories; consent-style rules by field flipping or slicing | Disclosures and policies, counted in coverage |
+| 23(5) amendment seen only in secondary copies | Encoded but blocked from proven findings until the RBI PDF is pinned | None once pinned |
+| Overrun | A task past 1.5× its estimate stops and is reported | None |
+
+## Branch
+
+`main` is an orphan branch; `master` stays frozen at v2.0.0. If the A10 gates
+pass, including the third-party stratum, `main` is proposed as the default
+branch with a protection ruleset. That happens only when the user says so.

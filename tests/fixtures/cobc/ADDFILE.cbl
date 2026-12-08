@@ -1,0 +1,23 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDFILE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OUT-FILE ASSIGN TO "SUM.DAT"
+               ORGANIZATION IS LINE SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  OUT-FILE.
+       01  OUT-REC              PIC X(20).
+       WORKING-STORAGE SECTION.
+           COPY ADDWS.
+       PROCEDURE DIVISION.
+           ACCEPT WS-A
+           ACCEPT WS-B
+           COMPUTE WS-SUM = WS-A + WS-B
+           DISPLAY "SUM=" WS-SUM
+           OPEN OUTPUT OUT-FILE
+           MOVE WS-SUM TO OUT-REC
+           WRITE OUT-REC
+           CLOSE OUT-FILE
+           STOP RUN.

@@ -1,0 +1,82 @@
+# CLAUDE.md: COBOL Archaeologist (`main`)
+
+## What this is
+
+A system that finds where COBOL banking code has drifted from the RBI
+regulations it implements, and proves each finding by running the program
+under GnuCOBOL. Claude does all the work; GnuCOBOL and an executable rulebook
+decide every verdict. Drift classes D1–D6 (D7 is conformant) are defined in
+`docs/plan.md`.
+
+`master` holds the earlier version (v2.0.0, frozen). This branch shares no
+history with it.
+
+## Where things are
+
+| Path | What it is |
+| --- | --- |
+| `STATUS.md` | Every task, its state, and the current result. Source of truth. |
+| `docs/plan.md` | Goal, method, tasks, gates, risks. |
+| `docs/tasks/<ID>.md` | One file per task: goal, done-when, result. |
+| `docs/research/` | The research review behind the plan, with its notes. |
+| `data/regulations/` | Clause records, pinned RBI PDFs, extracted text. |
+| `data/programs/` | Seed and temporal COBOL programs and copybooks. |
+| `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
+| `vendor/tree-sitter-cobol/` | The pinned grammar. |
+
+Source (`src/cobol_archaeologist/`): `cobc.py` (the GnuCOBOL oracle),
+`cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`, `paragraphs.py`
+(parser), `callgraph.py`, `dataflow.py`, `slicer.py` (static analysis),
+`refs.py` (shared shapes), `stats.py`.
+
+## Rules
+
+1. **Proof only.** No finding without a GnuCOBOL run that breaks a rule. The
+   rulebook computes the required outcome; Claude never writes it.
+2. **Every reading.** A finding must break every reasonable reading of its
+   clause; otherwise it is reported as "depends on reading".
+3. **Only Claude.** No other model: no Luna, Codex, NLI or embeddings.
+4. **Freeze before test.** Rules, method, mutation operators and gates are
+   fixed before the test seed is drawn. At most three recorded method changes
+   on dev. The test seed is the hash of the freeze commit.
+5. **Blind means offline.** The blind session gets its folder and the MCP
+   tools only: no web, no repository.
+6. **One version of everything.** No `v2/`, `-old` or copies. Git history is
+   the archive.
+7. **Tests first.** `pytest -q` and `ruff check .` pass in WSL before every
+   commit.
+8. **STATUS.md and the task file** are updated in the same commit as the
+   work. Commit subjects start with the task ID, e.g. `A1: sweep rule boundaries`.
+9. **No ceremony, no AI attribution** in commits or files.
+10. **Stop rule.** A task past 1.5× its estimate stops and is reported.
+
+## Locked technical decisions
+
+1. **Oracle:** GnuCOBOL 3.2.0 with `-std=ibm -fbinary-truncate` (IBM
+   arithmetic and default TRUNC(STD)). Fixed clock via `COB_CURRENT_DATE` in
+   full `YYYYMMDDHHMMSS` form; hundredths of a second stay live. GnuCOBOL is
+   never the parser.
+2. **Parser:** tree-sitter grammar `yutaro-sakamoto/tree-sitter-cobol` at
+   `e99dbdc3d800d5fa2796476efd60af91f6b43d93`, `tree_sitter==0.21.3`. The
+   preprocessor runs before every parse and preserves line numbers.
+3. **Line numbers** always refer to the original source file.
+4. **Corpora:** AWS CardDemo (Apache-2.0) and IBM CBSA (EPL-2.0), pinned in
+   `scripts/fetch_corpora.sh`.
+5. **Regulations:** RBI Credit and Debit Card Directions 2025 and RBI KYC
+   Directions 2025, with the repealed 2022 Master Direction and 2016 KYC
+   Master Direction for older versions. PDFs pinned by sha256 in
+   `data/regulations/sources/MANIFEST.json`. A rule backed only by a
+   secondary source produces no proven findings.
+
+## Commands
+
+Run everything inside WSL (native Windows GnuCOBOL can hang):
+
+```bash
+wsl -d Ubuntu -- bash scripts/wsl_run.sh pytest -q
+wsl -d Ubuntu -- bash scripts/wsl_run.sh ruff check .
+wsl -d Ubuntu -- bash scripts/wsl_run.sh cobol_archaeologist.cobc data/programs/seed
+bash scripts/fetch_corpora.sh
+```
+
+From Git Bash, prefix `wsl` with `MSYS_NO_PATHCONV=1`.
