@@ -104,3 +104,12 @@ def exact_binomial_interval(
                 hi = mid
         upper = (lo + hi) / 2
     return lower, upper
+
+
+def mcnemar_exact(only_a: int, only_b: int) -> float:
+    """Two-sided exact McNemar p from the discordant pairs: ``only_a`` cases
+    one arm gets right and the other misses, ``only_b`` the reverse."""
+    n = only_a + only_b
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * _binomial_cdf(min(only_a, only_b), n, 0.5))

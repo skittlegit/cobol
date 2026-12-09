@@ -1,0 +1,32 @@
+{
+  "program": "BATCHCT2.cbl",
+  "rule": "closure-penalty",
+  "accept": [
+    {
+      "field": "WS-PEN-RUN-FLAG",
+      "value": "Y"
+    },
+    {
+      "field": "WS-DELAY-DAYS",
+      "input": "elapsed_days",
+      "minus": [
+        "weekend_days",
+        "holiday_days"
+      ],
+      "add": -7
+    }
+  ],
+  "display": {
+    "penalty": {
+      "label": "PEN: ",
+      "field": "WS-PENALTY"
+    }
+  },
+  "notes": "Step 2 of the chain: the run flag is set (BATCHCT1 sets it on cycle day 1); the delay is working days past the seventh.",
+  "assume": {
+    "outstanding": {
+      "value": "0",
+      "why": "The program reads no dues; the penalty applies only when nothing is outstanding (para 19, 'provided there is no outstanding'), so the binding covers that case."
+    }
+  }
+}
