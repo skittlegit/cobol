@@ -1,37 +1,14 @@
-"""Interprocedural def-use analysis (Track A, T1.3).
+"""Fields and def/use for one program, from the tree-sitter syntax tree.
 
-For any data item, ``trace_variable`` returns every definition and use site
-across the parsed corpus — the backing for the contract's
-``trace_variable(var, program=None)`` and the input to T1.4 slicing.
+``build_symbols`` lists every data item with its level, parent chain, VALUE,
+REDEFINES and declaration line (in its copybook when it comes from one).
+``classify`` says which fields a statement writes and reads; ``condition_uses``
+which fields a condition tests. ``resolve`` turns a name, qualified with
+``OF``/``IN`` or not, into the fields it may mean: all of them when a bare name
+is declared more than once. An 88-level name resolves to its parent field.
 
-Classification is AST-based: the tree-sitter tree is walked directly (this
-module re-parses from ``Program.path`` rather than leaning on ``Statement``,
-so def/use precision is independent of the paragraph model). Def/use follows
-the normative table in the T1.3 work order.
-
-Name resolution:
-- ``X OF Y`` resolves to the field named X whose ancestor chain includes Y;
-  a bare unique X resolves plainly; a bare X declared in several records of one
-  program yields all candidate sites, ``statement_kind`` suffixed
-  ``"?ambiguous"`` (never a silent guess).
-- REDEFINES: when the traced field's storage overlaps a redefining/redefined
-  declaration, one ``statement_kind="REDEFINES-alias"`` def-site is added at
-  the redefining declaration. Full alias analysis (writes through the alias
-  flowing to the traced field) is OUT OF SCOPE.
-- An 88-level condition name used in a condition counts as a **use of its
-  parent field**.
-
-Documented limitations (out of scope, candidate follow-ups):
-- Subscripts / reference modification: ``X(I:L)`` traces as ``X`` — the index
-  and length identifiers are not emitted as their own sites.
-- Inter-program data flow through LINKAGE / COMMAREA is not modeled; a
-  corpus-wide trace unions per-program sites by field name, it does not thread
-  a value across a CALL/LINK/XCTL boundary.
-- STRING/UNSTRING source operands are not tracked as uses (only the INTO
-  targets are defs), per the normative table.
-
-Copybook search paths are derived from each program's path using the CardDemo
-layout (``app/cbl/X.cbl`` -> ``app/cpy``, ``app/cpy-bms``).
+Not followed: subscripts and reference modification (``X(I:L)`` is ``X``).
+A CALL may read and write every argument.
 """
 
 from __future__ import annotations
@@ -43,16 +20,10 @@ from pathlib import Path
 
 from tree_sitter import Node, Parser
 
-from cobol_archaeologist.cleaner import preprocess
 from cobol_archaeologist.copybooks import expand
 from cobol_archaeologist.grammar import get_language
 from cobol_archaeologist.paragraphs import Program
-from cobol_archaeologist.refs import (
-    DefUseSite,
-    LineMapEntry,
-    SourceRef,
-    VariableTrace,
-)
+from cobol_archaeologist.refs import LineMapEntry, SourceRef
 
 _COPYBOOK_EXTS = (".cpy", ".cbl")
 
@@ -91,24 +62,13 @@ class ProgramSymbols:
         return [f for f in self.fields if f.name.upper() == up]
 
 
-def _parser() -> Parser:
+def parser() -> Parser:
     p = Parser()
     p.set_language(get_language())
     return p
 
 
-def _search_paths(program_path: Path) -> list[Path]:
-    # DECISION: trace_variable's signature carries no search_paths, so copybook
-    # dirs are derived from the CardDemo layout (app/cbl/X.cbl -> app/cpy,
-    # app/cpy-bms). A non-CardDemo corpus (e.g. CBSA at T1.6) would need this
-    # generalized; recorded as a layout assumption rather than hardcoding paths.
-    app = program_path.parent.parent
-    return [app / "cpy", app / "cpy-bms"]
-
-
-def _map_expanded_line(
-    line_map: list[LineMapEntry], expanded_line: int
-) -> tuple[str, int]:
+def map_line(line_map: list[LineMapEntry], expanded_line: int) -> tuple[str, int]:
     """(source_file, original_line) for an expanded-text line via the LineMap."""
     for entry in line_map:
         if entry.expanded_start <= expanded_line <= entry.expanded_end:
@@ -131,7 +91,7 @@ def build_symbols(program: Program, search_paths: list[Path]) -> ProgramSymbols:
     program_path = Path(program.path)
     source = program_path.read_text(encoding="utf-8", errors="replace")
     exp = expand(source, search_paths)
-    tree = _parser().parse(exp.text.encode())
+    tree = parser().parse(exp.text.encode())
 
     # Stem -> resolved path, for reading declaration excerpts from copybooks.
     file_paths: dict[str, Path] = {program.program_id.upper(): program_path}
@@ -166,12 +126,9 @@ def build_symbols(program: Program, search_paths: list[Path]) -> ProgramSymbols:
             continue
 
         expanded_line = node.start_point[0] + 1
-        source_file, original_line = _map_expanded_line(exp.line_map, expanded_line)
-        # DECISION: SourceRef has only `program` (no separate file field), so a
-        # declaration physically in a copybook records ref.program = the
-        # copybook stem (e.g. "CVACT01Y"), and a program-own declaration records
-        # the program id. This keeps every ref genuinely original-source and
-        # lets the gate assert copybook provenance (LineMap round-trip).
+        source_file, original_line = map_line(exp.line_map, expanded_line)
+        # A declaration in a copybook is cited by the copybook's name and its
+        # own line, one in the program by the program id.
         file_label = source_file.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
         stem = (
             Path(file_label).stem.upper() if file_label else program.program_id.upper()
@@ -255,7 +212,7 @@ class Ref:
     node: Node
 
 
-def _ref_of(node: Node) -> Ref | None:
+def ref_of(node: Node) -> Ref | None:
     """A single operand -> its base identifier reference (None for literals).
 
     The grammar emits a reference-modified/subscripted operand as SIBLING
@@ -272,7 +229,7 @@ def _ref_of(node: Node) -> Ref | None:
         return Ref(name=words[0], qualifiers=tuple(words[1:]), node=node)
     if node.type == "arithmetic_x":
         base = _first_qualified_word(node)
-        return _ref_of(base) if base is not None else None
+        return ref_of(base) if base is not None else None
     return None
 
 
@@ -284,7 +241,7 @@ def _refs_in(node: Node) -> list[Ref]:
 
     def walk(n: Node) -> None:
         if n.type == "qualified_word":
-            r = _ref_of(n)
+            r = ref_of(n)
             if r is not None:
                 out.append(r)
             return
@@ -299,9 +256,7 @@ def _refs_in(node: Node) -> list[Ref]:
 
 def _field_refs(node: Node, field_name: str) -> list[Ref]:
     return [
-        r
-        for r in map(_ref_of, node.children_by_field_name(field_name))
-        if r is not None
+        r for r in map(ref_of, node.children_by_field_name(field_name)) if r is not None
     ]
 
 
@@ -310,7 +265,7 @@ def _field_refs(node: Node, field_name: str) -> list[Ref]:
 # --------------------------------------------------------------------------
 
 
-def _classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
+def classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
     """(statement_kind, uses, defs) for a procedure statement, or None."""
     t = node.type
     if t == "move_statement":
@@ -318,15 +273,13 @@ def _classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
     if t == "compute_statement":
         right = node.child_by_field_name("right")
         defs = [
-            _ref_of(_first_qualified_word(c))
+            ref_of(_first_qualified_word(c))
             for c in node.children_by_field_name("left")
         ]
         uses = _refs_in(right) if right is not None else []
         return "COMPUTE", uses, [d for d in defs if d is not None]
-    # DECISION: arithmetic with GIVING -> the giving/remainder targets are the
-    # only defs and all operands are uses; without GIVING the accumulator
-    # (to/from/val2/into) is BOTH a use and a def (`ADD a TO b` reads and writes
-    # b), so it is emitted as two sites — matching the normative table.
+    # With GIVING only the GIVING (and REMAINDER) fields are written; without
+    # it the receiving field is both read and written (ADD A TO B).
     if t == "add_statement":
         frm, to, giv = (
             _field_refs(node, "from"),
@@ -361,7 +314,7 @@ def _classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
     if t == "initialize_statement":
         return "INITIALIZE", [], _field_refs(node, "x")
     if t == "accept_statement":
-        return "ACCEPT", [], [r for r in map(_ref_of, node.children) if r is not None]
+        return "ACCEPT", [], [r for r in map(ref_of, node.children) if r is not None]
     if t == "set_statement":
         uses, defs = [], []
         for sub in node.children:
@@ -380,7 +333,13 @@ def _classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
     if t == "read_statement":
         return "READ", [], _field_refs(node, "into")
     if t == "string_statement":
-        return "STRING", [], _field_refs(node, "into")
+        into = _field_refs(node, "into")
+        targets = {r.node.id for r in into}
+        return "STRING", [r for r in _refs_in(node) if r.node.id not in targets], into
+    if t == "call_statement":
+        # A called program may read and write every argument it is passed.
+        refs = _refs_in(node)
+        return "CALL", refs, refs
     if t == "unstring_statement":
         defs: list[Ref] = []
         for item in node.children:
@@ -390,11 +349,11 @@ def _classify(node: Node) -> tuple[str, list[Ref], list[Ref]] | None:
     if t == "write_statement":
         return "WRITE", _field_refs(node, "from"), []
     if t == "display_statement":
-        return "DISPLAY", [r for r in map(_ref_of, node.children) if r is not None], []
+        return "DISPLAY", [r for r in map(ref_of, node.children) if r is not None], []
     return None
 
 
-def _condition_uses(node: Node) -> list[Ref]:
+def condition_uses(node: Node) -> list[Ref]:
     if node.type == "if_header" or node.type == "else_if_header":
         cond = node.child_by_field_name("condition")
         return _refs_in(cond) if cond is not None else []
@@ -419,13 +378,13 @@ def _read_lines(path_str: str) -> list[str]:
     return Path(path_str).read_text(encoding="utf-8", errors="replace").splitlines()
 
 
-def _excerpt(path: Path, line_start: int, line_end: int) -> str:
+def excerpt(path: Path, line_start: int, line_end: int) -> str:
     lines = _read_lines(str(path))
     chunk = lines[line_start - 1 : line_end]
     return "\n".join(s.rstrip() for s in chunk).strip()
 
 
-def _resolve_targets(spec: str, symbols: ProgramSymbols) -> list[Field]:
+def resolve(spec: str, symbols: ProgramSymbols) -> list[Field]:
     """Traced spec ('X' or 'X OF Y OF Z') -> candidate Fields in this program.
     An 88-level spec resolves to its parent field (use-of-parent semantics).
 
@@ -453,210 +412,36 @@ def _resolve_targets(spec: str, symbols: ProgramSymbols) -> list[Field]:
     return resolved
 
 
-def _ref_targets(ref: Ref, symbols: ProgramSymbols) -> list[Field]:
+def resolve_ref(ref: Ref, symbols: ProgramSymbols) -> list[Field]:
     spec = (
         ref.name
         if not ref.qualifiers
         else ref.name + " OF " + " OF ".join(ref.qualifiers)
     )
-    return _resolve_targets(spec, symbols)
+    return resolve(spec, symbols)
 
 
-def _procedure_division(root: Node) -> Node | None:
+def procedure_division(root: Node) -> Node | None:
     if root.type == "procedure_division":
         return root
     for c in root.children:
-        found = _procedure_division(c)
+        found = procedure_division(c)
         if found is not None:
             return found
     return None
 
 
-def _paragraph_of(program: Program, line: int) -> str | None:
+def paragraph_of(program: Program, line: int) -> str | None:
     for para in program.paragraphs:
         if para.span.line_start <= line <= para.span.line_end:
             return para.span.name
     return None
 
 
-def _analyze_program(
-    spec: str, program: Program, search_paths: list[Path]
-) -> list[DefUseSite]:
-    symbols = build_symbols(program, search_paths)
-    targets = _resolve_targets(spec, symbols)
-    if not targets:
-        return []
-    target_set = {id(t) for t in targets}
-    ambiguous = len({(t.name, t.record) for t in targets}) > 1
-    program_path = Path(program.path)
-
-    sites: list[DefUseSite] = []
-
-    # Declaration-side sites: VALUE-clause defs and REDEFINES-alias markers.
-    for t in targets:
-        if t.has_value and not t.is_condition:
-            sites.append(
-                DefUseSite(
-                    kind="def",
-                    ref=t.decl_ref,
-                    statement_kind=_amb("VALUE-clause", ambiguous),
-                    excerpt=_excerpt(
-                        t.decl_path, t.decl_ref.line_start, t.decl_ref.line_end
-                    ),
-                )
-            )
-        for alias in _redefines_aliases(t, symbols):
-            sites.append(
-                DefUseSite(
-                    kind="def",
-                    ref=alias.decl_ref,
-                    statement_kind="REDEFINES-alias",
-                    excerpt=_excerpt(
-                        alias.decl_path,
-                        alias.decl_ref.line_start,
-                        alias.decl_ref.line_end,
-                    ),
-                )
-            )
-
-    # Procedure-side def/use.
-    source = program_path.read_text(encoding="utf-8", errors="replace")
-    tree = _parser().parse(preprocess(source).text.encode())
-    proc = _procedure_division(tree.root_node)
-    if proc is not None:
-        for node in _iter_nodes(proc):
-            classified = _classify(node)
-            if classified is not None:
-                kind, uses, defs = classified
-                _emit(
-                    sites,
-                    uses,
-                    "use",
-                    kind,
-                    node,
-                    program,
-                    program_path,
-                    symbols,
-                    target_set,
-                    ambiguous,
-                )
-                _emit(
-                    sites,
-                    defs,
-                    "def",
-                    kind,
-                    node,
-                    program,
-                    program_path,
-                    symbols,
-                    target_set,
-                    ambiguous,
-                )
-            cond_uses = _condition_uses(node)
-            if cond_uses:
-                ckind = (
-                    "PERFORM-UNTIL"
-                    if node.type == "perform_statement_loop"
-                    else node.type.replace("_header", "")
-                    .replace("_subject", "")
-                    .upper()
-                )
-                _emit(
-                    sites,
-                    cond_uses,
-                    "use",
-                    ckind,
-                    node,
-                    program,
-                    program_path,
-                    symbols,
-                    target_set,
-                    ambiguous,
-                )
-
-    return sites
-
-
-def _emit(
-    sites, refs, kind, stmt_kind, node, program, program_path, symbols, target_set, amb
-) -> None:
-    for ref in refs:
-        rtargets = _ref_targets(ref, symbols)
-        if not any(id(t) in target_set for t in rtargets):
-            continue
-        line = node.start_point[0] + 1
-        end = node.end_point[0] + 1
-        ref_ambiguous = amb or len({(t.name, t.record) for t in rtargets}) > 1
-        sites.append(
-            DefUseSite(
-                kind=kind,
-                ref=SourceRef(
-                    program=program.program_id,
-                    paragraph=_paragraph_of(program, line),
-                    line_start=line,
-                    line_end=end,
-                ),
-                statement_kind=_amb(stmt_kind, ref_ambiguous),
-                excerpt=_excerpt(program_path, line, end),
-            )
-        )
-
-
-def _amb(kind: str, ambiguous: bool) -> str:
-    return kind + "?ambiguous" if ambiguous else kind
-
-
-def _redefines_aliases(target: Field, symbols: ProgramSymbols) -> list[Field]:
-    out: list[Field] = []
-    if target.redefines:
-        out += [f for f in symbols.by_name(target.redefines) if f is not target]
-    for other in symbols.fields:
-        if other.redefines and other.redefines.upper() == target.name.upper():
-            out.append(other)
-    # De-dup by declaration identity.
-    seen: set[int] = set()
-    unique: list[Field] = []
-    for f in out:
-        if id(f) not in seen:
-            seen.add(id(f))
-            unique.append(f)
-    return unique
-
-
-def _iter_nodes(root: Node):
+def iter_nodes(root: Node):
+    """Every node under ``root``, depth first, in source order."""
     stack = [root]
     while stack:
         n = stack.pop()
         yield n
         stack.extend(reversed(n.children))
-
-
-def trace_variable(
-    var: str,
-    programs: list[Program],
-    call_graph=None,
-    program: str | None = None,
-) -> VariableTrace:
-    """Every def/use site of ``var`` across ``programs``.
-
-    ``program=None`` -> corpus-wide (union over every program that declares the
-    field); ``program=<id>`` -> that program only (contract amendment A2).
-    ``call_graph`` is accepted for signature stability (interprocedural value
-    flow is T1.4's concern); def-use itself is per-statement.
-    """
-    sites: list[DefUseSite] = []
-    for prog in programs:
-        if program is not None and prog.program_id != program:
-            continue
-        sites.extend(_analyze_program(var, prog, _search_paths(Path(prog.path))))
-
-    sites.sort(
-        key=lambda s: (
-            s.ref.program,
-            s.ref.line_start,
-            s.ref.line_end,
-            s.kind,
-            s.statement_kind,
-        )
-    )
-    return VariableTrace(variable=var, scoped_program=program, sites=sites)

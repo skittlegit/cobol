@@ -34,7 +34,9 @@ Source (`src/cobol_archaeologist/`):
   containment), `feasibility.py` (the A1 run).
 - **Parser:** `cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`,
   `paragraphs.py`.
-- **Static analysis:** `callgraph.py`, `dataflow.py`, `slicer.py`.
+- **Static analysis:** `static.py` (reachability, dependence, constants,
+  binding suggestions), over `dataflow.py` (fields, def/use) and `slicer.py`
+  (the statement model).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

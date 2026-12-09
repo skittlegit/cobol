@@ -81,15 +81,24 @@ def offsets(record: Item) -> dict[str, tuple[int, int]]:
     return found
 
 
-_REPEAT = re.compile(r"([9XAVSP])\((\d+)\)")
+_REPEAT = re.compile(r"([9XAVSPZB0/,.*$+-])\((\d+)\)")
+_EDIT = set("9ZB0/,.*$+-")
 
 
 def parse_pic(text: str) -> Pic:
+    """A PICTURE string. Numeric edited ones (``-ZZZ,ZZ9.99``) are kind "E":
+    ``digits`` is then the characters printed and ``scale`` the digits after
+    the point."""
     expanded = _REPEAT.sub(lambda m: m[1] * int(m[2]), text.upper().replace(" ", ""))
     signed = expanded.startswith("S")
     body = expanded.lstrip("S")
     if set(body) <= {"X", "A"}:
         return Pic("X", len(body), 0, False)
+    edited = body[:-2] if body.endswith(("CR", "DB")) else body
+    if set(edited) <= _EDIT and set(edited) - {"9"} and edited.count(".") <= 1:
+        _, _, fraction = edited.partition(".")
+        sign = edited != body or bool(set(edited) & {"+", "-"})
+        return Pic("E", len(body), sum(c in "9Z*" for c in fraction), sign)
     if not set(body) <= {"9", "V"} or body.count("V") > 1:
         raise ValueError(f"unsupported PICTURE {text!r}")
     whole, _, fraction = body.partition("V")
@@ -196,6 +205,8 @@ def encode(item: Item, value: object) -> str:
         if len(text) != item.size:
             raise ValueError(f"{item.name} needs {item.size} characters, got {text!r}")
         return text
+    if item.pic.kind == "E":
+        raise ValueError(f"{item.name} is numeric edited: printed, not read")
     if item.pic.kind == "X":
         text = str(value)
         if len(text) > item.size:
@@ -222,6 +233,15 @@ def decode(item: Item, text: str) -> Decimal | str:
     """The value of ``item`` from its DISPLAY text."""
     if item.pic is None or item.pic.kind == "X":
         return text.rstrip()
+    if item.pic.kind == "E":
+        plain = re.sub(r"[\s,$*/]", "", text.upper())
+        negative = plain.endswith(("CR", "DB")) or "-" in plain
+        digits = re.sub(r"CR$|DB$|[+-]", "", plain)
+        try:
+            number = Decimal(digits or "0")
+        except InvalidOperation as exc:
+            raise ValueError(f"not a number for {item.name}: {text!r}") from exc
+        return -number if negative else number
     match = re.fullmatch(r"\s*([+-]?)(\d+)([+-]?)\s*", text)
     if match is None:
         raise ValueError(f"not a number for {item.name}: {text!r}")

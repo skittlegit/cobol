@@ -1,4 +1,4 @@
-"""Source pointers and the shapes the parser and static analysis return.
+"""Source pointers the parser returns.
 
 Every line number refers to the original source file, never to preprocessed
 or copybook-expanded text.
@@ -7,13 +7,6 @@ or copybook-expanded text.
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
-
-
-class NodeRef(BaseModel):
-    """One paragraph in one program: a call-graph node."""
-
-    program: str
-    paragraph: str
 
 
 class SourceRef(BaseModel):
@@ -38,29 +31,3 @@ class LineMapEntry(BaseModel):
     expanded_end: int = Field(ge=1)
     source_file: str
     source_line_start: int = Field(ge=1)
-
-
-class DefUseSite(BaseModel):
-    kind: str = Field(pattern="^(def|use)$")
-    ref: SourceRef
-    statement_kind: str  # MOVE / COMPUTE / IF / VALUE-clause / ...
-    excerpt: str = ""
-
-
-class VariableTrace(BaseModel):
-    variable: str
-    scoped_program: str | None = None  # None: every program
-    sites: list[DefUseSite]
-
-
-class SliceStatement(BaseModel):
-    ref: SourceRef
-    text: str
-
-
-class Slice(BaseModel):
-    variable: str
-    scoped_program: str | None = None  # None: every program
-    statements: list[SliceStatement]
-    paragraphs: list[NodeRef]
-    is_interprocedural: bool

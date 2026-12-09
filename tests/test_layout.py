@@ -42,6 +42,9 @@ SOURCE = """\
         ("X(8)", Pic("X", 8, 0, False)),
         ("X", Pic("X", 1, 0, False)),
         ("S9(10)V99", Pic("9", 12, 2, True)),
+        ("-ZZZ,ZZZ,ZZZ.ZZ", Pic("E", 15, 2, True)),
+        ("Z(4)9", Pic("E", 5, 0, False)),
+        ("ZZ,ZZ9.99CR", Pic("E", 11, 2, True)),
     ],
 )
 def test_parse_pic(text, pic):
@@ -125,3 +128,16 @@ def test_fields_from_copybooks_keep_their_own_file_and_line(tmp_path):
     assert code.file.endswith("CODES.cpy") and code.line == 2
     assert code.conditions["ACCEPTED-OVD"] == ("PSP", "DLC")
     assert items["WS-LINES"].file == "" and items["WS-LINES"].line == 17
+
+
+def test_numeric_edited_is_printed_not_read():
+    items = fields(
+        "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n"
+        "       01  WS-SHOWN PIC -ZZZ,ZZ9.99.\n       PROCEDURE DIVISION.\n"
+    )
+    shown = items["WS-SHOWN"]
+    assert shown.size == 11
+    assert decode(shown, "  -1,234.50") == Decimal("-1234.50")
+    assert decode(shown, "      12.00") == Decimal("12.00")
+    with pytest.raises(ValueError):
+        encode(shown, 5)
