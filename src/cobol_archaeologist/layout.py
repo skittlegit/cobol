@@ -145,7 +145,10 @@ def fields(source: str, copybooks: list[Path] | None = None) -> dict[str, Item]:
 def _origin(line: int, line_map: list) -> tuple[str, int]:
     for entry in line_map:
         if entry.expanded_start <= line <= entry.expanded_end:
-            return entry.source_file, entry.source_line_start + line - entry.expanded_start
+            return (
+                entry.source_file,
+                entry.source_line_start + line - entry.expanded_start,
+            )
     return "", line
 
 

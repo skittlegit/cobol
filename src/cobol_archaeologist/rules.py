@@ -167,7 +167,7 @@ LATE_CHARGE = Rule(
     readings={"more than three days": _late_charge_required},
     probes=lambda: [
         {"days_past_due": dpd, "outstanding": out, "total_due": out + extra}
-        for dpd in range(0, 7)
+        for dpd in range(7)
         for out in (_d(0), _d("100.00"), _d("2500.50"))
         for extra in (_d(0), _d("1000.00"))
     ],
@@ -184,7 +184,16 @@ def _refund_cutoff_required(x: dict[str, Any]) -> dict[str, Allowed]:
 
 def _refund_cutoff_probes() -> list[dict[str, Any]]:
     probes = []
-    for limit in ("0", "1000", "99999.99", "100000", "499999.99", "500000", "500000.01", "1000000"):
+    for limit in (
+        "0",
+        "1000",
+        "99999.99",
+        "100000",
+        "499999.99",
+        "500000",
+        "500000.01",
+        "1000000",
+    ):
         cutoff = min(_d(limit) * _d("0.01"), _d(5000)).quantize(_d("0.01"))
         for refund in _around([cutoff], _d("0.01")):
             probes.append({"credit_limit": _d(limit), "refund": refund})
@@ -212,7 +221,9 @@ UNSOLICITED_PENALTY = Rule(
     inputs=(Var("charges", "amount"),),
     outputs=("penalty",),
     readings={"twice the charges": lambda x: {"penalty": exactly(2 * x["charges"])}},
-    probes=lambda: [{"charges": _d(v)} for v in ("0", "0.01", "1", "499.99", "1250.50")],
+    probes=lambda: [
+        {"charges": _d(v)} for v in ("0", "0.01", "1", "499.99", "1250.50")
+    ],
 )
 
 
@@ -370,7 +381,10 @@ KYC_PERIODIC = Rule(
     record="KYC-periodic-updation",
     cite=f"{KYC_2025}, para 42(1)",
     effective="2025-11-28",
-    inputs=(Var("risk", "enum", ("high", "medium", "low")), Var("years_since_kyc", "int")),
+    inputs=(
+        Var("risk", "enum", ("high", "medium", "low")),
+        Var("years_since_kyc", "int"),
+    ),
     outputs=("due",),
     readings=_kyc_periodic_readings(),
     probes=lambda: [
@@ -399,7 +413,9 @@ OVD = Rule(
     effective="2025-11-28",
     inputs=(Var("document", "enum", OVD_DOCUMENTS + OTHER_DOCUMENTS),),
     outputs=("accepted",),
-    readings={"the six OVDs": lambda x: {"accepted": exactly(x["document"] in OVD_DOCUMENTS)}},
+    readings={
+        "the six OVDs": lambda x: {"accepted": exactly(x["document"] in OVD_DOCUMENTS)}
+    },
     probes=lambda: [{"document": doc} for doc in OVD_DOCUMENTS + OTHER_DOCUMENTS],
 )
 

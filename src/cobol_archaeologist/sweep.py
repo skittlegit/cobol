@@ -30,9 +30,7 @@ def constants(source: str) -> set[Decimal]:
             continue
         code = re.sub(r"'[^']*'|\"[^\"]*\"", " ", line[7:72])
         code = re.sub(r"^\s*\d{1,2}\s+", " ", code)
-        code = re.sub(
-            r"\bPIC(?:TURE)?\s+(?:IS\s+)?\S+", " ", code, flags=re.IGNORECASE
-        )
+        code = re.sub(r"\bPIC(?:TURE)?\s+(?:IS\s+)?\S+", " ", code, flags=re.IGNORECASE)
         code = re.sub(r"\bOCCURS\s+\d+", " ", code, flags=re.IGNORECASE)
         found |= {Decimal(match[1]) for match in _NUMBER.finditer(code)}
     return found

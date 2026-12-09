@@ -18,7 +18,8 @@ from typing import Any
 
 from cobol_archaeologist import cobc
 from cobol_archaeologist.bind import Binding, Interface, value_to_json
-from cobol_archaeologist.rules import Rule, rule as get_rule
+from cobol_archaeologist.rules import Rule
+from cobol_archaeologist.rules import rule as get_rule
 
 REPLAYS = 3
 
@@ -142,7 +143,9 @@ def observe(
     return observations, unrepresentable
 
 
-def _replays(build: cobc.Build, interface: Interface, obs: Observation, clock: str) -> bool:
+def _replays(
+    build: cobc.Build, interface: Interface, obs: Observation, clock: str
+) -> bool:
     for _ in range(REPLAYS):
         run = cobc.run(build, lines=obs.lines, clock=clock)
         if interface.outputs(run.stdout) != obs.outputs:
@@ -220,7 +223,9 @@ def check(
         if not pairs:
             continue
         a, b = min(pairs, key=lambda p: _size(p[0].x) + _size(p[1].x))
-        if _replays(build, interface, a, clock) and _replays(build, interface, b, clock):
+        if _replays(build, interface, a, clock) and _replays(
+            build, interface, b, clock
+        ):
             result.findings.append(
                 Finding(
                     program=program.name,
@@ -231,7 +236,9 @@ def check(
                     inputs=a.x,
                     lines=a.lines,
                     outputs=a.outputs,
-                    required={"all": {o: f"must not depend on {var}" for o in a.outputs}},
+                    required={
+                        "all": {o: f"must not depend on {var}" for o in a.outputs}
+                    },
                     neighbour={"inputs": b.x, "outputs": b.outputs},
                     failing_inputs=len(pairs),
                     flags=build.flags,
