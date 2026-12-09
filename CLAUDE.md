@@ -22,6 +22,7 @@ history with it.
 | `data/regulations/` | Clause records, pinned RBI PDFs, extracted text. |
 | `data/programs/` | Seed and temporal COBOL programs and copybooks. |
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
+| `data/blind/` | Blind sessions: packets, their rulebooks, notes and transcripts. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
 Source (`src/cobol_archaeologist/`):
@@ -37,6 +38,8 @@ Source (`src/cobol_archaeologist/`):
 - **Static analysis:** `static.py` (reachability, dependence, constants,
   binding suggestions), over `dataflow.py` (fields, def/use) and `slicer.py`
   (the statement model).
+- **Evaluation:** `blind.py` (the blind second encoding: packet and
+  comparison), `mutate.py` (mutation operators, benign edits, change events).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

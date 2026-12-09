@@ -1,0 +1,486 @@
+{
+  "card-activation": {
+    "record": "CC-06a-vi",
+    "inputs": {
+      "days_since_issue": {
+        "kind": "int",
+        "meaning": "Days from the day the card was issued to the day of the check (the difference of the two dates)."
+      },
+      "activated": {
+        "kind": "bool",
+        "meaning": "The cardholder has activated the card."
+      },
+      "consent_sought": {
+        "kind": "bool",
+        "meaning": "The issuer has sought the cardholder's OTP-based consent to activate the card."
+      },
+      "consent": {
+        "kind": "bool",
+        "meaning": "The cardholder has given that consent."
+      },
+      "working_days_since_sought": {
+        "kind": "int",
+        "meaning": "Working days from the day consent was sought to the day of the check (0 if not sought)."
+      },
+      "renewed": {
+        "kind": "bool",
+        "meaning": "The card is a renewed or replaced card."
+      },
+      "dues": {
+        "kind": "amount",
+        "meaning": "Amount outstanding on the card account."
+      }
+    },
+    "outputs": {
+      "seek_consent": {
+        "kind": "bool",
+        "meaning": "The program seeks OTP-based consent now."
+      },
+      "close": {
+        "kind": "bool",
+        "meaning": "The program closes the card account now."
+      },
+      "closure_charge": {
+        "kind": "amount",
+        "meaning": "Charge levied on the cardholder for the closure."
+      }
+    }
+  },
+  "unsolicited-penalty": {
+    "record": "CC-06a-iv",
+    "inputs": {
+      "charges": {
+        "kind": "amount",
+        "meaning": "Charges billed to the recipient of a card issued or upgraded, and activated, without their consent."
+      }
+    },
+    "outputs": {
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the issuer pays the recipient."
+      },
+      "reversed": {
+        "kind": "amount",
+        "meaning": "Amount of those charges the issuer reverses."
+      }
+    }
+  },
+  "over-limit-consent": {
+    "record": "CC-06b-v",
+    "inputs": {
+      "projected_balance": {
+        "kind": "amount",
+        "meaning": "The card's balance if the transaction is posted."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "The credit limit sanctioned and advised to the cardholder."
+      },
+      "consent": {
+        "kind": "bool",
+        "meaning": "The cardholder has given explicit consent to exceed it."
+      }
+    },
+    "outputs": {
+      "posted": {
+        "kind": "bool",
+        "meaning": "The program posts the transaction."
+      }
+    }
+  },
+  "closure-penalty": {
+    "record": "CC-08a",
+    "inputs": {
+      "elapsed_days": {
+        "kind": "int",
+        "meaning": "Days from the day of the closure request to the day of the check (the difference of the two dates), the card still open."
+      },
+      "weekend_days": {
+        "kind": "int",
+        "meaning": "How many of those days are Saturdays or Sundays."
+      },
+      "holiday_days": {
+        "kind": "int",
+        "meaning": "How many of those days are other bank holidays."
+      },
+      "outstanding": {
+        "kind": "amount",
+        "meaning": "Dues outstanding on the card account."
+      }
+    },
+    "outputs": {
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the issuer has paid the cardholder for the delay, as of the day of the check."
+      }
+    }
+  },
+  "dormant-closure": {
+    "record": "CC-08b",
+    "inputs": {
+      "last_used": {
+        "kind": "date",
+        "meaning": "Day the card was last used."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day of the check."
+      },
+      "intimated": {
+        "kind": "bool",
+        "meaning": "The issuer has told the cardholder it will close the card."
+      },
+      "days_since_intimation": {
+        "kind": "int",
+        "meaning": "Days since that intimation (0 if none)."
+      },
+      "reply": {
+        "kind": "bool",
+        "meaning": "The cardholder has replied to the intimation."
+      },
+      "dues": {
+        "kind": "amount",
+        "meaning": "Amount outstanding on the card account."
+      }
+    },
+    "outputs": {
+      "intimate": {
+        "kind": "bool",
+        "meaning": "The program sends the intimation now."
+      },
+      "close": {
+        "kind": "bool",
+        "meaning": "The program closes the card now."
+      }
+    }
+  },
+  "no-capitalisation": {
+    "record": "CC-09b-ii",
+    "inputs": {
+      "balance": {
+        "kind": "amount",
+        "meaning": "Outstanding balance from transactions, without unpaid charges, levies or taxes."
+      },
+      "unpaid_charges": {
+        "kind": "amount",
+        "meaning": "Unpaid charges, levies and taxes billed to the card."
+      }
+    },
+    "outputs": {
+      "interest": {
+        "kind": "amount",
+        "meaning": "Interest the program charges for the cycle."
+      }
+    }
+  },
+  "late-charge": {
+    "record": "CC-09b-v",
+    "inputs": {
+      "days_past_due": {
+        "kind": "int",
+        "meaning": "Days from the payment due date to the day of the check (0 on the due date)."
+      },
+      "outstanding": {
+        "kind": "amount",
+        "meaning": "Amount still unpaid after the due date."
+      },
+      "total_due": {
+        "kind": "amount",
+        "meaning": "The Total Amount Due on the statement."
+      }
+    },
+    "outputs": {
+      "charge": {
+        "kind": "amount",
+        "meaning": "Late payment (penal) charge levied."
+      }
+    }
+  },
+  "interest-base": {
+    "record": "CC-09b-vi",
+    "inputs": {
+      "outstanding": {
+        "kind": "amount",
+        "meaning": "Outstanding amount before any adjustment."
+      },
+      "payments": {
+        "kind": "amount",
+        "meaning": "Payments received."
+      },
+      "refunds": {
+        "kind": "amount",
+        "meaning": "Refunds credited."
+      },
+      "reversals": {
+        "kind": "amount",
+        "meaning": "Reversed transactions credited."
+      },
+      "rate_pct": {
+        "kind": "pct",
+        "meaning": "Interest rate for the period, in percent."
+      }
+    },
+    "outputs": {
+      "interest": {
+        "kind": "amount",
+        "meaning": "Interest charged for the period."
+      }
+    }
+  },
+  "charge-change-notice": {
+    "record": "CC-09b-vii",
+    "inputs": {
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was given notice of a change in a charge."
+      },
+      "change_date": {
+        "kind": "date",
+        "meaning": "Day from which the issuer applies the changed charge."
+      },
+      "txn_date": {
+        "kind": "date",
+        "meaning": "Day of a transaction the charge may apply to."
+      }
+    },
+    "outputs": {
+      "new_charge": {
+        "kind": "bool",
+        "meaning": "The program applies the changed charge to that transaction."
+      }
+    }
+  },
+  "interest-free-period": {
+    "record": "CC-10a",
+    "inputs": {
+      "statement_date": {
+        "kind": "date",
+        "meaning": "Day the billing statement is sent."
+      }
+    },
+    "outputs": {
+      "due_date": {
+        "kind": "date",
+        "meaning": "Payment due date the program sets, after which interest starts."
+      }
+    }
+  },
+  "bill-dispute": {
+    "record": "CC-10b",
+    "inputs": {
+      "complaint_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder protested the bill."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day of the check."
+      },
+      "explained": {
+        "kind": "bool",
+        "meaning": "The issuer has given the explanation (and documentary evidence where applicable)."
+      }
+    },
+    "outputs": {
+      "overdue": {
+        "kind": "bool",
+        "meaning": "The program flags the complaint as past the time allowed for the explanation."
+      }
+    }
+  },
+  "refund-cutoff": {
+    "record": "CC-10h",
+    "inputs": {
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "The card's credit limit."
+      },
+      "refund": {
+        "kind": "amount",
+        "meaning": "A credit from a refund, failed or reversed transaction that the issuer would adjust against another loan or credit facility."
+      }
+    },
+    "outputs": {
+      "consent_required": {
+        "kind": "bool",
+        "meaning": "The program requires the cardholder's explicit consent before that adjustment."
+      }
+    }
+  },
+  "total-amount-due": {
+    "record": "CC-03a-xxi",
+    "inputs": {
+      "debits": {
+        "kind": "amount",
+        "meaning": "Total of all debits for the billing cycle, including any balance brought forward."
+      },
+      "credits": {
+        "kind": "amount",
+        "meaning": "Credits received during the billing cycle."
+      }
+    },
+    "outputs": {
+      "tad": {
+        "kind": "amount",
+        "meaning": "Total Amount Due printed on the statement."
+      }
+    }
+  },
+  "grievance-ombudsman": {
+    "record": "CC-26c",
+    "inputs": {
+      "complaint_date": {
+        "kind": "date",
+        "meaning": "Day the complaint was lodged with the issuer."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day of the check. No satisfactory response has been received by then."
+      }
+    },
+    "outputs": {
+      "eligible": {
+        "kind": "bool",
+        "meaning": "The program treats the complainant as free to approach the RBI Ombudsman."
+      }
+    }
+  },
+  "cic-update": {
+    "record": "CC-12b",
+    "inputs": {
+      "days_since_settlement": {
+        "kind": "int",
+        "meaning": "Days since a cardholder reported to a credit information company as a defaulter settled their dues, the status not yet updated."
+      },
+      "dispute_open": {
+        "kind": "bool",
+        "meaning": "A dispute on the card is pending."
+      }
+    },
+    "outputs": {
+      "action": {
+        "kind": "enum",
+        "values": [
+          "hold",
+          "within_sla",
+          "sla_breached"
+        ],
+        "meaning": "What the program does: 'hold' withholds disclosure of the default; 'within_sla' treats the status update as not yet overdue; 'sla_breached' flags it as overdue."
+      }
+    }
+  },
+  "kyc-periodic-updation": {
+    "record": "KYC-periodic-updation",
+    "inputs": {
+      "risk": {
+        "kind": "enum",
+        "values": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "meaning": "The customer's risk category."
+      },
+      "years_since_kyc": {
+        "kind": "int",
+        "meaning": "Whole years since the customer's last KYC updation."
+      }
+    },
+    "outputs": {
+      "due": {
+        "kind": "bool",
+        "meaning": "The program marks periodic updation as due."
+      }
+    }
+  },
+  "bo-partnership": {
+    "record": "KYC-bo-threshold",
+    "inputs": {
+      "capital_pct": {
+        "kind": "pct",
+        "meaning": "Percent of the partnership's capital a natural person owns or is entitled to."
+      },
+      "profit_pct": {
+        "kind": "pct",
+        "meaning": "Percent of its profits the person is entitled to."
+      }
+    },
+    "outputs": {
+      "is_bo": {
+        "kind": "bool",
+        "meaning": "The program identifies the person as a beneficial owner."
+      }
+    }
+  },
+  "ckycr-update": {
+    "record": "KYC-ckycr-update",
+    "inputs": {
+      "received_date": {
+        "kind": "date",
+        "meaning": "Day the bank obtained additional or updated KYC information from an existing customer."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day of the check."
+      },
+      "uploaded": {
+        "kind": "bool",
+        "meaning": "The bank has furnished it to the CKYCR."
+      }
+    },
+    "outputs": {
+      "overdue": {
+        "kind": "bool",
+        "meaning": "The program flags the upload as overdue."
+      }
+    }
+  },
+  "ovd-list": {
+    "record": "KYC-ovd-list",
+    "inputs": {
+      "document": {
+        "kind": "enum",
+        "values": [
+          "passport",
+          "driving-licence",
+          "aadhaar-possession-proof",
+          "voter-id-ECI",
+          "nrega-job-card",
+          "npr-letter",
+          "utility-bill",
+          "pan-card",
+          "ration-card",
+          "bank-statement"
+        ],
+        "meaning": "The document a customer offers as proof of identity and address. 'aadhaar-possession-proof' is proof of possession of an Aadhaar number; 'voter-id-ECI' the Election Commission's voter identity card; 'nrega-job-card' the NREGA job card signed by a State Government officer; 'npr-letter' the National Population Register letter with name and address; 'utility-bill' a utility bill not more than two months old."
+      }
+    },
+    "outputs": {
+      "accepted": {
+        "kind": "bool",
+        "meaning": "The program accepts the document as an officially valid document."
+      }
+    }
+  },
+  "sanctions-screening": {
+    "record": "KYC-unsc-screening",
+    "inputs": {
+      "listed_on": {
+        "kind": "enum",
+        "values": [
+          "UNSC-ISIL-Daesh-AlQaida-1267-1989-2253",
+          "UNSC-Taliban-1988",
+          "other-list",
+          "none"
+        ],
+        "meaning": "The list on which the prospective customer appears: the two UNSC lists by their resolutions, 'other-list' for a list that is neither, or 'none'."
+      }
+    },
+    "outputs": {
+      "blocked": {
+        "kind": "bool",
+        "meaning": "The program refuses to open (or freezes) the account."
+      }
+    }
+  }
+}

@@ -2,7 +2,9 @@
 
 A binding is a JSON file. ``accept`` lists every line the program reads, in
 order: each either carries a rule input (``input``, with an optional value
-``map`` or date ``format``) or a fixed ``value``. ``display`` maps each rule
+``map`` or date ``format``, or ``minus``: other rule inputs subtracted from
+it, for a program that reads a difference such as working days) or a fixed
+``value``. ``display`` maps each rule
 output to the ``label`` the program prints before it and the ``field`` it
 prints, with an optional ``map`` from printed text to the rule's value or a
 date ``format``.
@@ -58,7 +60,12 @@ class Binding:
 
     def bound_inputs(self) -> set[str]:
         """The rule inputs the program reads (assumed ones are fixed, not read)."""
-        return {line["input"] for line in self.accept if "input" in line}
+        return {
+            name
+            for line in self.accept
+            if "input" in line
+            for name in [line["input"], *line.get("minus", [])]
+        }
 
     def assumed(self, rule: Rule) -> dict[str, Any]:
         """The assumed inputs as values of the rule's input kinds."""
@@ -88,6 +95,8 @@ class Interface:
                 out.append(encode(item, line["value"]))
                 continue
             value = x[line["input"]]
+            if "minus" in line:
+                value = value - sum(x[name] for name in line["minus"])
             if "format" in line:
                 value = value.strftime(line["format"])
             elif "map" in line:

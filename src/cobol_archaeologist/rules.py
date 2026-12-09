@@ -239,16 +239,16 @@ def card_activation(effective: str, cite: str) -> Rule:
         out: dict[str, Allowed] = {}
         if x["activated"]:
             return out
-        if passed(x["days_since_issue"], 30, c):
+        if not x["consent_sought"] and passed(x["days_since_issue"], 30, c):
             out["seek_consent"] = exactly(True)
-        if (
-            x["consent_sought"]
-            and not x["consent"]
-            and passed(x["working_days_since_sought"], 7, c)
-            and not (x["renewed"] and x["dues"] > 0)
-        ):
-            out["close"] = exactly(True)
-            out["closure_charge"] = exactly(_d(0))
+        if x["consent_sought"] and not x["consent"]:
+            # The closure this clause orders is "without any cost", whenever
+            # it happens; a credit to the cardholder is no cost (A3).
+            out["closure_charge"] = at_most(_d(0))
+            if passed(x["working_days_since_sought"], 7, c) and not (
+                x["renewed"] and x["dues"] > 0
+            ):
+                out["close"] = exactly(True)
         return out
 
     def probes() -> list[dict[str, Any]]:
@@ -350,33 +350,62 @@ def over_limit(effective: str, cite: str) -> Rule:
     )
 
 
+def weekend_layout(start: int, days: int) -> list[bool]:
+    """Which of ``days`` consecutive days are Saturdays or Sundays, the first
+    being weekday ``start`` (0 Monday ... 6 Sunday)."""
+    return [(start + i) % 7 >= 5 for i in range(days)]
+
+
+def least_calendar_delay(elapsed: int, weekend: int, holiday: int) -> int:
+    """The fewest calendar days after the seventh working day, of ``elapsed``
+    days holding ``weekend`` weekend days and ``holiday`` other holidays:
+    every starting weekday that fits the counts is tried, and the holidays
+    take the earliest weekdays, which puts the seventh working day as late as
+    it can be."""
+    delays = []
+    for start in range(7):
+        flags = weekend_layout(start, elapsed)
+        if sum(flags) != weekend:
+            continue
+        working = [i + 1 for i, off in enumerate(flags) if not off][holiday:]
+        delays.append(elapsed - working[6] if len(working) >= 7 else 0)
+    return min(delays, default=0)
+
+
 def closure_penalty(effective: str, cite: str, per: str) -> Rule:
     """19 (8(a) before): close within seven working days, subject to dues;
     after that Rs 500 per day of delay (per calendar day from 2024-03-07)
     until closure, provided nothing is outstanding.
 
-    From day counts alone the deadline's calendar day is unknown: it falls
-    between day 7 (no non-working days before it) and day 7 plus all of
-    them. The least delay is therefore working days - 7, in calendar days
-    and in working days alike, and the clause sets a floor (the bank may pay
-    more). So the 2022 "per day" and the later "per calendar day" require the
-    same from these inputs; they differ only for a program given dates."""
+    The inputs give day counts, not dates, so the deadline's calendar day is
+    not known. The clause sets a floor (the bank may pay more), so each
+    reading asks for the least delay the counts allow: in working days,
+    working days - 7; in calendar days, the fewest calendar days after the
+    seventh working day over every weekday the period can start on, with
+    the holidays as early as they can fall (A3). The 2022 "per day" has both
+    readings; "per calendar day" from 2024-03-07 has one."""
 
-    def required(x: dict[str, Any]) -> dict[str, Allowed]:
-        working = x["elapsed_days"] - x["weekend_days"] - x["holiday_days"]
-        if x["outstanding"] > 0 or working <= 7:
+    def required(x: dict[str, Any], unit: str) -> dict[str, Allowed]:
+        if x["outstanding"] > 0:
             return {"penalty": ANYTHING}
-        return {"penalty": at_least(500 * _d(working - 7))}
+        if unit == "working":
+            working = x["elapsed_days"] - x["weekend_days"] - x["holiday_days"]
+            delay = max(working - 7, 0)
+        else:
+            delay = least_calendar_delay(
+                x["elapsed_days"], x["weekend_days"], x["holiday_days"]
+            )
+        return {"penalty": at_least(500 * _d(delay)) if delay else ANYTHING}
 
     def probes() -> list[dict[str, Any]]:
         out = []
-        for off in (0, 1, 2, 4, 9):
-            for elapsed in range(7 + off - 1, 7 + off + 3):
-                for weekend, holiday in {
-                    (off, 0),
-                    (0, off),
-                    (off // 2, off - off // 2),
-                }:
+        for elapsed in range(5, 25):
+            for weekend in sorted(
+                {sum(weekend_layout(start, elapsed)) for start in range(7)}
+            ):
+                for holiday in (0, 1, 2):
+                    if not 5 <= elapsed - weekend - holiday <= 12:
+                        continue
                     for outstanding in (_d(0), _d("0.01"), _d("2500.00")):
                         out.append(
                             {
@@ -388,10 +417,11 @@ def closure_penalty(effective: str, cite: str, per: str) -> Rule:
                         )
         return out
 
+    calendar = {"per calendar day": lambda x: required(x, "calendar")}
     readings = (
-        {"per calendar day": required}
+        calendar
         if per == "calendar"
-        else {"per calendar day": required, "per working day": required}
+        else {**calendar, "per working day": lambda x: required(x, "working")}
     )
     return Rule(
         id="closure-penalty",
@@ -407,7 +437,13 @@ def closure_penalty(effective: str, cite: str, per: str) -> Rule:
         outputs=("penalty",),
         readings=readings,
         probes=probes,
-        valid=lambda x: x["weekend_days"] + x["holiday_days"] <= x["elapsed_days"],
+        valid=lambda x: (
+            x["weekend_days"] + x["holiday_days"] <= x["elapsed_days"]
+            and any(
+                sum(weekend_layout(start, x["elapsed_days"])) == x["weekend_days"]
+                for start in range(7)
+            )
+        ),
         marks={"elapsed_days": (7,)},
         provisos={
             "subject to dues": "outstanding",
@@ -419,23 +455,49 @@ def closure_penalty(effective: str, cite: str, per: str) -> Rule:
 def dormant_closure(effective: str, cite: str) -> Rule:
     """20 (8(b) before): a card unused for more than one year: start closure
     after telling the cardholder; with no reply in 30 days, close it,
-    subject to dues."""
+    subject to dues.
 
-    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+    The intimation is the first step of closing a dormant card, so only one
+    sent once the card was dormant counts. A dormant card is not closed
+    without one, nor while the 30 days for a reply run. Closing a card that
+    is not dormant is outside this clause, and so is anything after a reply,
+    whose content is unknown. The year and the 30 days are separate
+    periods, so each may be counted either way (A3)."""
+
+    def required(x: dict[str, Any], year: str, window: str) -> dict[str, Allowed]:
         out: dict[str, Allowed] = {}
-        if not x["intimated"] and passed_months(x["last_used"], x["check_date"], 12, c):
+        dormant = passed_months(x["last_used"], x["check_date"], 12, year)
+        sent = x["check_date"] - dt.timedelta(days=x["days_since_intimation"])
+        valid = x["intimated"] and passed_months(x["last_used"], sent, 12, year)
+        if dormant and not valid:
             out["intimate"] = exactly(True)
-        if (
-            x["intimated"]
-            and not x["reply"]
-            and x["dues"] == 0
-            and passed(x["days_since_intimation"], 30, c)
-        ):
-            out["close"] = exactly(True)
+            if not x["reply"]:
+                out["close"] = exactly(False)
+        elif valid and not x["reply"]:
+            if not passed(x["days_since_intimation"], 30, window):
+                out["close"] = exactly(False)
+            elif x["dues"] == 0:
+                out["close"] = exactly(True)
         return out
 
     def probes() -> list[dict[str, Any]]:
         out = []
+        # Intimations sent around the day the card turns dormant.
+        for start, _ in date_pairs([0], years=(2027,)):
+            anniversary = add_months(start, 12)
+            for sent_off in (-1, 0, 1, 2):
+                for days in [0, 1, *ints_around(30, low=28)]:
+                    out.append(
+                        {
+                            "last_used": start,
+                            "check_date": anniversary
+                            + dt.timedelta(days=sent_off + days),
+                            "intimated": True,
+                            "days_since_intimation": days,
+                            "reply": False,
+                            "dues": _d(0),
+                        }
+                    )
         for start, _ in date_pairs([0], years=(2026, 2027)):
             anniversary = add_months(start, 12)
             for off in (-1, 0, 1, 2):
@@ -478,7 +540,13 @@ def dormant_closure(effective: str, cite: str) -> Rule:
             Var("dues", "amount"),
         ),
         outputs=("intimate", "close"),
-        readings=by_counting(required),
+        readings={
+            f"year {year}, reply window {window}": (
+                lambda x, year=year, window=window: required(x, year, window)
+            )
+            for year in COUNTINGS
+            for window in COUNTINGS
+        },
         probes=probes,
         valid=lambda x: (
             x["check_date"] >= x["last_used"]
@@ -522,12 +590,16 @@ def no_capitalisation(effective: str, cite: str) -> Rule:
 def late_charge(effective: str, cite: str, source: str = "primary") -> Rule:
     """23(5) (9(b)(v) before): penal charges only when more than three days
     past due, counted from the due date, and only on the amount outstanding
-    after it, not the total amount due. Days past due are a defined count
-    from the due date, so one counting reading."""
+    after it, not the total amount due. Days past due are computed from the
+    due date "as specified under" the income recognition norms, whose own
+    illustration makes an account overdue at the day-end of the due date; so
+    "more than three days" may be reached three days after it (A3). Both
+    countings are readings."""
 
-    def required(x: dict[str, Any]) -> dict[str, Allowed]:
-        if not passed(x["days_past_due"], 3, NOT_COUNTED) or x["outstanding"] == 0:
-            return {"charge": exactly(_d(0))}
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        if not passed(x["days_past_due"], 3, c) or x["outstanding"] == 0:
+            # Not levied: a credit to the cardholder is not a charge levied.
+            return {"charge": at_most(_d(0))}
         return {"charge": ANYTHING}
 
     return Rule(
@@ -541,7 +613,7 @@ def late_charge(effective: str, cite: str, source: str = "primary") -> Rule:
             Var("total_due", "amount"),
         ),
         outputs=("charge",),
-        readings={"more than three days": required},
+        readings=by_counting(required),
         probes=lambda: [
             {"days_past_due": dpd, "outstanding": out, "total_due": out + extra}
             for dpd in range(7)
@@ -771,7 +843,9 @@ def refund_cutoff(effective: str, cite: str) -> Rule:
 def total_amount_due(effective: str, cite: str) -> Rule:
     """5(21): the Total Amount Due is the statement total net of credits in
     the cycle. Readings: the net figure, or the net figure floored at zero
-    when credits exceed debits."""
+    when credits exceed debits. A ceiling: a statement asking for less than
+    is due is kinder to the cardholder, and the breach is a TAD that ignores
+    credits."""
     return Rule(
         id="total-amount-due",
         record="CC-03a-xxi",
@@ -780,9 +854,9 @@ def total_amount_due(effective: str, cite: str) -> Rule:
         inputs=(Var("debits", "amount"), Var("credits", "amount")),
         outputs=("tad",),
         readings={
-            "net of credits": lambda x: {"tad": exactly(x["debits"] - x["credits"])},
+            "net of credits": lambda x: {"tad": at_most(x["debits"] - x["credits"])},
             "net, not below zero": lambda x: {
-                "tad": exactly(max(x["debits"] - x["credits"], _d(0)))
+                "tad": at_most(max(x["debits"] - x["credits"], _d(0)))
             },
         },
         probes=lambda: [
@@ -797,14 +871,22 @@ def total_amount_due(effective: str, cite: str) -> Rule:
 def grievance(effective: str, cite: str, period: str) -> Rule:
     """85 (26(c) before): with no satisfactory response within 30 days of
     lodging a complaint ("one month" until 2024-03-07), the complainant may
-    go to the RBI Ombudsman."""
+    go to the RBI Ombudsman. "One month" is read as a calendar month or as 30
+    days, each with both countings."""
 
-    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
-        if period == "30 days":
+    def required(x: dict[str, Any], c: str, unit: str) -> dict[str, Allowed]:
+        if unit == "30 days":
             due = passed((x["check_date"] - x["complaint_date"]).days, 30, c)
         else:
             due = passed_months(x["complaint_date"], x["check_date"], 1, c)
         return {"eligible": exactly(True) if due else ANYTHING}
+
+    units = ("30 days",) if period == "30 days" else ("calendar month", "30 days")
+    readings = {
+        f"{unit}, {c}": (lambda x, c=c, unit=unit: required(x, c, unit))
+        for unit in units
+        for c in COUNTINGS
+    }
 
     return Rule(
         id="grievance-ombudsman",
@@ -813,7 +895,7 @@ def grievance(effective: str, cite: str, period: str) -> Rule:
         effective=effective,
         inputs=(Var("complaint_date", "date"), Var("check_date", "date")),
         outputs=("eligible",),
-        readings=by_counting(required),
+        readings=readings,
         probes=lambda: [
             {"complaint_date": a, "check_date": b}
             for a, b in date_pairs((0, 27, 28, 29, 30, 31, 32))
@@ -858,12 +940,15 @@ def cic_update(effective: str, cite: str) -> Rule:
 
 def kyc_periodic(effective: str, cite: str) -> Rule:
     """42(1) (38 before): periodic updation at least every 2, 8 and 10 years
-    for high, medium and low risk. Readings: due when the years since the
-    last update reach the interval, or only once they exceed it."""
+    for high, medium and low risk. The input is whole years since the last
+    updation, so once it reaches the interval the interval has run out:
+    updation is due. (A reading "due only once it exceeds the interval"
+    would leave a high-risk customer undue at 2 years 11 months; A3 dropped
+    it.)"""
     every = {"high": 2, "medium": 8, "low": 10}
 
-    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
-        due = passed(x["years_since_kyc"], every[x["risk"]], c)
+    def required(x: dict[str, Any]) -> dict[str, Allowed]:
+        due = x["years_since_kyc"] >= every[x["risk"]]
         return {"due": exactly(True) if due else ANYTHING}
 
     return Rule(
@@ -876,10 +961,7 @@ def kyc_periodic(effective: str, cite: str) -> Rule:
             Var("years_since_kyc", "int"),
         ),
         outputs=("due",),
-        readings={
-            "due at the mark": lambda x: required(x, COUNTED),
-            "due after the mark": lambda x: required(x, NOT_COUNTED),
-        },
+        readings={"due at the mark": required},
         probes=lambda: [
             {"risk": risk, "years_since_kyc": years}
             for risk, mark in every.items()
@@ -1122,14 +1204,16 @@ def _versions() -> dict[str, list[Rule]]:
             kyc_periodic(ANCHOR, f"{KYC_2025}, para 42(1)"),
         ],
         [
-            bo_partnership("2016-02-25", f"{KYC_2016}, sec 3(a)(iv)(b)"),
+            # Earliest pinned text (2018-07-12), as for every KYC rule: the
+            # 2016 issue itself is not pinned (A3).
+            bo_partnership("2018-07-12", f"{KYC_2016}, sec 3(a)(iv)(b)"),
             bo_partnership(
                 "2023-10-17", f"{KYC_2016} as amended 2023-10-17, sec 3(a)(iv)(b)"
             ),
             bo_partnership(ANCHOR, f"{KYC_2025}, para 5(iv)(b)"),
         ],
         [
-            ckycr_update("2016-02-25", f"{KYC_2016}, para 56(h)", deadline=False),
+            ckycr_update("2018-07-12", f"{KYC_2016}, para 56(h)", deadline=False),
             ckycr_update(
                 "2024-11-06",
                 f"{KYC_2016} as amended 2024-11-06, para 56(h)",

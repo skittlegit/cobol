@@ -82,8 +82,14 @@ def test_planted_constant_change_is_proven_with_its_boundary_pair(tmp_path):
     )
     [finding] = result.findings
     assert finding.kind == "outcome"
-    assert finding.inputs["elapsed_days"] == 8 and finding.outputs["penalty"] == 0
-    assert finding.neighbour["inputs"]["elapsed_days"] == 7
+
+    def working(x):
+        return x["elapsed_days"] - x["weekend_days"] - x["holiday_days"]
+
+    # The program reads working days; the first failing one is day 8 of a
+    # real calendar run, where any penalty is due, and it pays nothing.
+    assert working(finding.inputs) == 8 and finding.outputs["penalty"] == 0
+    assert working(finding.neighbour["inputs"]) == 7
     assert finding.flags == cobc.FLAGS
 
 
@@ -144,3 +150,16 @@ def test_findings_record_truncation_sensitivity_and_build():
     assert f.build and f.to_json()["build"] == f.build
     (g,) = prove.check(_contain_binding(), [{"charges": D(12)}]).findings
     assert g.dialect == "breaks"  # no penalty under either mode
+
+
+@needs_cobc
+def test_penalty_per_working_day_is_drift_once_it_is_per_calendar_day():
+    # CLOSPEN1 pays Rs 500 per working day of delay: one reading of the 2022
+    # "per day", but short of "per calendar day" (2024-03-07 on) whenever a
+    # weekend falls after the seventh working day (A3).
+    b = Binding.load(BINDINGS / "CLOSPEN1.json")
+    for effective, expected in (("2023-06-01", 0), ("2024-03-07", 1), (None, 1)):
+        b.effective = effective
+        r = rule(b.rule, effective)
+        xs = sweep.inputs(r, b.program.read_text(), b.bound_inputs())
+        assert len(prove.check(b, xs).findings) == expected, effective

@@ -19,9 +19,11 @@ from cobol_archaeologist.rules import (
     VERSIONS,
     Rule,
     add_months,
+    least_calendar_delay,
     passed,
     passed_months,
     rule,
+    weekend_layout,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,7 +108,7 @@ def test_default_is_the_anchor_version_and_primary():
         assert r.in_force(ANCHOR), rule_id
         assert r.source == "primary", rule_id
     assert rule("late-charge").cite.endswith("para 23(5)")
-    assert rule("bo-partnership", "2023-10-16").effective == "2016-02-25"
+    assert rule("bo-partnership", "2023-10-16").effective == "2018-07-12"
     assert rule("bo-partnership", "2023-10-17").effective == "2023-10-17"
 
 
@@ -261,24 +263,43 @@ def test_closure_penalty_is_a_floor_from_the_eighth_working_day():
 
 def test_closure_penalty_never_falls_with_more_delay():
     r = rule("closure-penalty")
-    for weekend in (0, 2, 4):
-        floors = []
-        for elapsed in range(weekend, weekend + 30):
-            x = {
-                "elapsed_days": elapsed,
-                "weekend_days": weekend,
-                "holiday_days": 0,
-                "outstanding": D(0),
-            }
-            allowed = r.readings["per calendar day"](x)["penalty"]
-            floors.append(next(p for p in range(0, 20000, 500) if allowed(D(p))))
-        assert floors == sorted(floors)
+    for start in range(7):  # one real run of days from each weekday
+        for holiday in (0, 2):
+            floors = []
+            for elapsed in range(10, 40):
+                x = {
+                    "elapsed_days": elapsed,
+                    "weekend_days": sum(weekend_layout(start, elapsed)),
+                    "holiday_days": holiday,
+                    "outstanding": D(0),
+                }
+                assert r.valid(x)
+                allowed = r.readings["per calendar day"](x)["penalty"]
+                floors.append(next(p for p in range(0, 20000, 500) if allowed(D(p))))
+            assert floors == sorted(floors)
+
+
+def test_closure_penalty_calendar_delay_is_the_least_the_counts_allow():
+    # 15 days with 5 weekend days: the weekends cannot all fall before the
+    # seventh working day, so the least calendar delay (4) exceeds the
+    # working-day delay (3). A3's blind encoding found this.
+    assert least_calendar_delay(15, 5, 0) == 4
+    x = {"elapsed_days": 15, "weekend_days": 5, "holiday_days": 0, "outstanding": D(0)}
+    assert rule("closure-penalty").breaks_every_reading(x, {"penalty": D(1500)})
+    assert not rule("closure-penalty").broken(x, {"penalty": D(2000)})
+    old = rule("closure-penalty", "2023-01-01")  # per day: working days too
+    assert not old.breaks_every_reading(x, {"penalty": D(1500)})
+    # Six days in a row always hold a Saturday or a Sunday.
+    assert not old.valid({**x, "elapsed_days": 6, "weekend_days": 0})
 
 
 def test_late_charge_needs_more_than_three_days_and_an_outstanding_amount():
     r = rule("late-charge")
-    x = {"days_past_due": 3, "outstanding": D(100), "total_due": D(100)}
+    x = {"days_past_due": 2, "outstanding": D(100), "total_due": D(100)}
     assert r.breaks_every_reading(x, {"charge": D("2.50")})
+    x["days_past_due"] = 3  # overdue from the due date's day-end: one reading
+    assert r.broken(x, {"charge": D("2.50")})
+    assert not r.breaks_every_reading(x, {"charge": D("2.50")})
     x["days_past_due"] = 4
     assert not r.broken(x, {"charge": D("2.50")})
     x["outstanding"] = D(0)
@@ -357,14 +378,12 @@ def test_grievance_day_30_depends_on_reading_day_31_does_not():
     assert r.breaks_every_reading(day31, {"eligible": False})
 
 
-def test_kyc_periodic_mark_year_depends_on_reading():
+def test_kyc_periodic_due_once_the_whole_years_reach_the_interval():
     r = rule("kyc-periodic-updation")
-    assert not r.breaks_every_reading(
+    assert r.breaks_every_reading(
         {"risk": "high", "years_since_kyc": 2}, {"due": False}
     )
-    assert r.breaks_every_reading(
-        {"risk": "high", "years_since_kyc": 3}, {"due": False}
-    )
+    assert not r.broken({"risk": "high", "years_since_kyc": 1}, {"due": False})
     assert not r.broken({"risk": "low", "years_since_kyc": 9}, {"due": True})
 
 
@@ -395,6 +414,8 @@ def test_card_activation_consent_then_free_closure():
     sought = {**x, "consent_sought": True, "working_days_since_sought": 8}
     assert r.breaks_every_reading(sought, {"close": False})
     assert r.breaks_every_reading(sought, {"close": True, "closure_charge": D(100)})
+    # A credit to the cardholder is no cost (A3).
+    assert not r.broken(sought, {"close": True, "closure_charge": D("-0.01")})
     assert not r.broken({**sought, "consent": True}, {"close": False})
     assert not r.broken({**sought, "renewed": True, "dues": D(50)}, {"close": False})
 
@@ -413,10 +434,27 @@ def test_dormant_closure_after_more_than_a_year():
     assert not r.breaks_every_reading(
         {**x, "check_date": dt.date(2027, 3, 1)}, {"intimate": False}
     )
-    told = {**x, "intimated": True, "days_since_intimation": 31}
+    assert r.breaks_every_reading(x, {"close": True})  # dormant, not told
+    told = {
+        **x,
+        "check_date": dt.date(2027, 4, 5),
+        "intimated": True,
+        "days_since_intimation": 31,
+    }
     assert r.breaks_every_reading(told, {"close": False})
     assert not r.broken({**told, "reply": True}, {"close": False})
     assert not r.broken({**told, "dues": D(1)}, {"close": False})
+    # Inside the 30 days for a reply the card stays open.
+    waiting = {**told, "days_since_intimation": 10}
+    assert r.breaks_every_reading(waiting, {"close": True})
+    # An intimation sent before the card was dormant does not count (A3):
+    # sent 2027-01-30, a month before the card turned dormant.
+    early = {**told, "check_date": dt.date(2027, 3, 2)}
+    assert not r.broken(early, {"close": False})
+    assert r.breaks_every_reading(early, {"intimate": False})
+    # Closing a card that is not dormant is outside this clause.
+    active = {**x, "check_date": dt.date(2026, 12, 1)}
+    assert not r.broken(active, {"close": True})
 
 
 def test_interest_is_capped_by_the_adjusted_outstanding():
@@ -529,7 +567,13 @@ def test_sanctions_both_lists_must_block():
 
 # ------------------------------------------------------------ version diffs
 
-CHANGED = {"bo-partnership", "grievance-ombudsman", "ckycr-update", "ovd-list"}
+CHANGED = {
+    "bo-partnership",
+    "closure-penalty",
+    "grievance-ombudsman",
+    "ckycr-update",
+    "ovd-list",
+}
 
 
 @pytest.mark.parametrize("rule_id", [k for k in VERSIONS if k not in CHANGED])
@@ -576,3 +620,28 @@ def test_ovd_versions_differ_only_on_aadhaar():
     diff = _differing("ovd-list", "2019-05-28", "2019-05-29")
     assert [x["document"] for x in diff] == ["aadhaar-possession-proof"]
     assert not _differing("ovd-list", "2019-05-29", ANCHOR)
+
+
+def test_grievance_one_month_may_be_read_as_30_days():
+    # Under the 2022 text "one month" ends on 28 February from 30 January as
+    # a calendar month, but on 1 March as 30 days (A3), so 1 March is not a
+    # breach of every reading.
+    r = rule("grievance-ombudsman", "2023-01-01")
+    x = {"complaint_date": dt.date(2026, 1, 30), "check_date": dt.date(2026, 3, 1)}
+    assert r.broken(x, {"eligible": False})
+    assert not r.breaks_every_reading(x, {"eligible": False})
+    later = {**x, "check_date": dt.date(2026, 3, 2)}
+    assert r.breaks_every_reading(later, {"eligible": False})
+
+
+def test_late_charge_and_total_amount_due_allow_less():
+    # A credit is not a charge levied, and a TAD below the net figure asks the
+    # cardholder for less (A3).
+    late = rule("late-charge")
+    x = {"days_past_due": 0, "outstanding": D(0), "total_due": D(0)}
+    assert not late.broken(x, {"charge": D("-0.01")})
+    tad = rule("total-amount-due")
+    assert not tad.broken({"debits": D(0), "credits": D(0)}, {"tad": D("-0.01")})
+    y = {"debits": D(100), "credits": D(40)}
+    assert tad.breaks_every_reading(y, {"tad": D(100)})
+    assert not tad.broken(y, {"tad": D(60)})

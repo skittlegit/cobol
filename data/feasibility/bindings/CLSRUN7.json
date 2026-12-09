@@ -4,7 +4,8 @@
   "accept": [
     {
       "field": "WS-CLOSE-DAYS",
-      "input": "elapsed_days"
+      "input": "elapsed_days",
+      "minus": ["weekend_days", "holiday_days"]
     }
   ],
   "display": {
@@ -14,18 +15,10 @@
     }
   },
   "assume": {
-    "weekend_days": {
-      "value": 0,
-      "why": "WS-CLOSE-DAYS is compared directly with the 7-day SLA, so it is read as working days; with no non-working days the rule's calendar and working counts agree."
-    },
-    "holiday_days": {
-      "value": 0,
-      "why": "as for weekend_days"
-    },
     "outstanding": {
       "value": "0",
       "why": "The program reads no dues; the penalty applies only when nothing is outstanding (para 19, 'provided there is no outstanding'), so the binding covers that case."
     }
   },
-  "notes": "One input, the days taken to close (line 14)."
+  "notes": "One input, the days taken to close (line 14). It is compared directly with the 7-day SLA, so it is read as working days: elapsed days less weekend days and holidays. (Until A3 the binding assumed no weekend days, which no run of six or more days can have.)"
 }
