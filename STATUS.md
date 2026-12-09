@@ -2,19 +2,20 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A1 passed (go). On 11 small seed programs, the
-mechanical sweep proved 37 of 37 correctly labelled planted violations by
-GnuCOBOL runs, with no findings on 11 conformant bases or 16 compliant or
-equivalent mutants, and all 4 curated drift cases came out as expected.
-Claude's own inputs added nothing on programs this small. Next: A2, A4, A5.
+**Current result:** A2 done. The rulebook covers all 21 clause records: 20
+executable rules with 47 versions by effective date, plus para 90, which sets
+no value of its own. Re-running all of A1 on it changed no verdict. A1 passed
+(go): on 11 small seed programs, the mechanical sweep proved 37 of 37
+correctly labelled planted violations by GnuCOBOL runs, with no findings on
+11 conformant bases or 16 compliant or equivalent mutants. Next: A4, A5.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
 | A0 | Set up `main` | done | 2 h | 2 h |
 | A1 | Feasibility check | done (go) | 8–12 h | 5 h |
-| A2 | Rulebook | next | 5–7 h | |
+| A2 | Rulebook | done | 5–7 h | 3 h |
 | A3 | Blind second encoding | todo | 6–10 h | |
-| A4 | Harness and oracle containment | todo | 6–8 h | |
+| A4 | Harness and oracle containment | next | 6–8 h | |
 | A5 | Static analysis | todo | 2–3 h | |
 | A6 | Mutation operators | todo | 3–4 h | |
 | A7 | Detect | todo | 5–6 h | |

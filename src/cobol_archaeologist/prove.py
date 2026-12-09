@@ -39,6 +39,7 @@ class Finding:
     cite: str
     effective: str
     kind: str  # outcome or invariance
+    source: str  # primary, or secondary: reported but not proven
     inputs: dict[str, Any]
     lines: list[str]
     outputs: dict[str, Any]
@@ -48,6 +49,12 @@ class Finding:
     flags: tuple[str, ...]
     clock: str
 
+    @property
+    def proven(self) -> bool:
+        """A finding against a rule read only in a secondary source is shown
+        but not counted as proven."""
+        return self.source == "primary"
+
     def to_json(self) -> dict[str, Any]:
         return {
             "program": self.program,
@@ -55,6 +62,8 @@ class Finding:
             "cite": self.cite,
             "effective": self.effective,
             "kind": self.kind,
+            "source": self.source,
+            "proven": self.proven,
             "inputs": _json(self.inputs),
             "lines": self.lines,
             "outputs": _json(self.outputs),
@@ -84,6 +93,10 @@ def _json(value: Any) -> Any:
     if isinstance(value, list):
         return [_json(v) for v in value]
     return value_to_json(value)
+
+
+def _seen(o: Observation, outputs: tuple[str, ...]) -> dict[str, Any]:
+    return {k: v for k, v in o.outputs.items() if k in outputs}
 
 
 def _size(x: dict[str, Any]) -> Decimal:
@@ -124,8 +137,9 @@ def observe(
     cache: dict[tuple[str, ...], tuple[dict[str, Any], bool]] = {}
     observations: list[Observation] = []
     unrepresentable = 0
+    assumed = interface.binding.assumed(rule)
     for x in xs:
-        full = {**x, **interface.binding.assume}
+        full = {**x, **assumed}
         if not rule.valid(full):
             continue
         try:
@@ -222,6 +236,7 @@ def judge(
                     cite=rule.cite,
                     effective=rule.effective,
                     kind="outcome",
+                    source=rule.source,
                     inputs=worst.x,
                     lines=worst.lines,
                     outputs=worst.outputs,
@@ -238,6 +253,7 @@ def judge(
             result.unreproducible += 1
 
     bound = {line.get("input") for line in binding.accept}
+    watched = rule.invariant_outputs or rule.outputs
     for var in rule.invariant_to:
         if var not in bound:
             continue
@@ -250,7 +266,7 @@ def judge(
             for group in groups.values()
             for a in group
             for b in group
-            if a.x[var] < b.x[var] and a.outputs != b.outputs
+            if a.x[var] < b.x[var] and _seen(a, watched) != _seen(b, watched)
         ]
         if not pairs:
             continue
@@ -265,11 +281,16 @@ def judge(
                     cite=rule.cite,
                     effective=rule.effective,
                     kind="invariance",
+                    source=rule.source,
                     inputs=a.x,
                     lines=a.lines,
                     outputs=a.outputs,
                     required={
-                        "all": {o: f"must not depend on {var}" for o in a.outputs}
+                        "all": {
+                            o: f"must not depend on {var}"
+                            for o in watched
+                            if o in a.outputs
+                        }
                     },
                     neighbour={"inputs": b.x, "outputs": b.outputs},
                     failing_inputs=len(pairs),

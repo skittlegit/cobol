@@ -4,7 +4,8 @@ A binding is a JSON file. ``accept`` lists every line the program reads, in
 order: each either carries a rule input (``input``, with an optional value
 ``map`` or date ``format``) or a fixed ``value``. ``display`` maps each rule
 output to the ``label`` the program prints before it and the ``field`` it
-prints, with an optional ``map`` from printed text to the rule's value.
+prints, with an optional ``map`` from printed text to the rule's value or a
+date ``format``.
 ``assume`` fixes rule inputs the program does not see, each with a reason.
 
 The binding is a claim about the program. ``prove`` reports it with every
@@ -49,9 +50,13 @@ class Binding:
         )
 
     def bound_inputs(self) -> set[str]:
-        return {line["input"] for line in self.accept if "input" in line} | set(
-            self.assume
-        )
+        """The rule inputs the program reads (assumed ones are fixed, not read)."""
+        return {line["input"] for line in self.accept if "input" in line}
+
+    def assumed(self, rule: Rule) -> dict[str, Any]:
+        """The assumed inputs as values of the rule's input kinds."""
+        kinds = {var.name: var for var in rule.inputs}
+        return {k: value_from_json(kinds[k], v) for k, v in self.assume.items()}
 
 
 class Interface:
@@ -96,7 +101,12 @@ class Interface:
             if not hits:
                 continue
             value = decode(self.items[spec["field"].upper()], hits[-1])
-            if "map" in spec:
+            if "format" in spec:
+                try:
+                    value = dt.datetime.strptime(str(value), spec["format"]).date()
+                except ValueError:
+                    value = f"unparsed:{value}"
+            elif "map" in spec:
                 value = spec["map"].get(str(value), f"unmapped:{value}")
             result[name] = value
         return result
@@ -110,6 +120,8 @@ def value_from_json(var: Var, raw: Any) -> Any:
         return Decimal(str(raw))
     if var.kind == "int":
         return int(raw)
+    if var.kind == "bool" and isinstance(raw, str):
+        return raw.lower() in ("true", "y", "yes", "1")
     return raw
 
 

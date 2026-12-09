@@ -1,47 +1,278 @@
-"""The A1 rules: what they require at their boundaries, their readings and versions."""
+"""The rulebook: coverage of the clause records, versions, structure, properties."""
 
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import json
 from decimal import Decimal as D
 from pathlib import Path
 
 import pytest
 
-from cobol_archaeologist.rules import RULES, rule
+from cobol_archaeologist.rules import (
+    ANCHOR,
+    COUNTED,
+    NOT_COUNTED,
+    NOT_EXECUTABLE,
+    RULES,
+    VERSIONS,
+    Rule,
+    add_months,
+    passed,
+    passed_months,
+    rule,
+)
 
-CLAUSES = Path(__file__).resolve().parents[1] / "data" / "regulations" / "clauses.jsonl"
+ROOT = Path(__file__).resolve().parents[1]
+RECORDS = {
+    r["record_id"]: r
+    for r in (
+        json.loads(line)
+        for line in (ROOT / "data" / "regulations" / "clauses.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+}
+ALL = [v for versions in VERSIONS.values() for v in versions]
+IDS = [f"{v.id}@{v.effective}" for v in ALL]
+STEP = {"int": 1, "amount": D("0.01"), "pct": D("0.01")}
+
+# Words in a clause record that qualify what it requires. Each occurrence
+# must be covered by a proviso of the rule.
+QUALIFIERS = (
+    "subject to",
+    "provided",
+    "absent",
+    "only",
+    "unless",
+    "except",
+    "whichever",
+    "without",
+    "if no",
+    "not the",
+)
 
 
-def test_every_rule_cites_a_clause_record():
-    records = {
-        json.loads(line)["record_id"]
-        for line in CLAUSES.read_text(encoding="utf-8").splitlines()
+def _required(r: Rule, x: dict) -> dict[str, dict[str, str]]:
+    return {
+        name: {o: a.text for o, a in reading(x).items()}
+        for name, reading in r.readings.items()
     }
-    for r in RULES.values():
-        assert r.record in records, r.id
-        assert "para" in r.cite or "sec" in r.cite
 
 
-@pytest.mark.parametrize("r", list(RULES.values()), ids=list(RULES))
+def _demands(r: Rule, x: dict) -> set[tuple]:
+    """What the readings require, whatever they are called."""
+    return {tuple(sorted(d.items())) for d in _required(r, x).values()}
+
+
+def _valid_probes(r: Rule) -> list[dict]:
+    return [x for x in r.probes() if r.valid(x)]
+
+
+# ------------------------------------------------------------------ coverage
+
+
+def test_every_clause_record_has_a_rule_or_a_reason():
+    covered = {versions[0].record for versions in VERSIONS.values()}
+    assert covered.isdisjoint(NOT_EXECUTABLE)
+    assert covered | set(NOT_EXECUTABLE) == set(RECORDS)
+    assert len(RECORDS) == 21
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
+def test_every_version_cites_its_paragraph(r):
+    assert r.record in RECORDS
+    assert "para" in r.cite or "sec" in r.cite
+
+
+@pytest.mark.parametrize("rule_id", list(VERSIONS))
+def test_versions_chain_without_gaps(rule_id):
+    versions = VERSIONS[rule_id]
+    assert [v.effective for v in versions] == sorted({v.effective for v in versions})
+    for older, newer in itertools.pairwise(versions):
+        day_before = dt.date.fromisoformat(newer.effective) - dt.timedelta(days=1)
+        assert older.until == day_before.isoformat()
+        # A binding written for one version must fit every other.
+        assert older.inputs == newer.inputs and older.outputs == newer.outputs
+    assert versions[-1].until is None
+    first = dt.date.fromisoformat(versions[0].effective)
+    with pytest.raises(LookupError):
+        rule(rule_id, (first - dt.timedelta(days=1)).isoformat())
+
+
+def test_default_is_the_anchor_version_and_primary():
+    for rule_id, r in RULES.items():
+        assert r.in_force(ANCHOR), rule_id
+        assert r.source == "primary", rule_id
+    assert rule("late-charge").cite.endswith("para 23(5)")
+    assert rule("bo-partnership", "2023-10-16").effective == "2016-02-25"
+    assert rule("bo-partnership", "2023-10-17").effective == "2023-10-17"
+
+
+def test_only_the_unpinned_amendment_is_secondary():
+    secondary = [f"{v.id}@{v.effective}" for v in ALL if v.source != "primary"]
+    assert secondary == ["late-charge@2027-04-01"]
+    assert rule("late-charge", "2027-04-01").source == "secondary"
+
+
+# ----------------------------------------------------------------- structure
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
 def test_probes_are_valid_and_judgeable(r):
-    probes = r.probes()
+    probes = _valid_probes(r)
     assert probes
+    names = {v.name for v in r.inputs}
     for x in probes:
-        if r.valid(x):
-            for reading in r.readings.values():
-                assert set(reading(x)) <= set(r.outputs)
+        assert set(x) == names
+        for reading in r.readings.values():
+            assert set(reading(x)) <= set(r.outputs)
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
+def test_probes_sit_below_at_and_above_every_threshold(r):
+    kinds = {v.name: v.kind for v in r.inputs}
+    probes = _valid_probes(r)
+    for var, marks in r.marks.items():
+        seen = {x[var] for x in probes}
+        step = STEP[kinds[var]]
+        for mark in marks:
+            assert {mark - step, mark, mark + step} <= seen, (var, mark)
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
+def test_every_qualifier_in_the_clause_maps_to_a_proviso(r):
+    text = RECORDS[r.record]["clause"]["text"]
+    lowered = text.lower()
+    spans = []
+    for phrase in r.provisos:
+        start = text.find(phrase)
+        assert start >= 0, f"proviso {phrase!r} is not in the clause text"
+        spans.append(range(start, start + len(phrase)))
+    for word in QUALIFIERS:
+        at = lowered.find(word)
+        while at >= 0:
+            assert any(at in span for span in spans), f"{word!r} at {at} not covered"
+            at = lowered.find(word, at + 1)
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
+def test_every_proviso_changes_what_is_required(r):
+    probes = _valid_probes(r)
+    for phrase, target in r.provisos.items():
+        if target.startswith("omitted:") or target in r.invariant_to:
+            continue  # an invariance is checked by pairs of runs, not readings
+        if target.startswith("output "):
+            out = target.removeprefix("output ")
+            assert any(
+                out in reading(x) for x in probes for reading in r.readings.values()
+            ), phrase
+            continue
+        values = {str(x[target]): x[target] for x in probes}
+        assert len(values) > 1, phrase
+        flips = False
+        for x in probes:
+            for value in values.values():
+                other = {**x, target: value}
+                if (
+                    other != x
+                    and r.valid(other)
+                    and _required(r, other) != _required(r, x)
+                ):
+                    flips = True
+                    break
+            if flips:
+                break
+        assert flips, f"{phrase!r} ({target}) never changes the requirement"
+
+
+@pytest.mark.parametrize("r", ALL, ids=IDS)
+def test_readings_differ_somewhere(r):
+    names = list(r.readings)
+    if len(names) < 2 or r.id == "closure-penalty":
+        return  # closure-penalty 2022: per calendar and per working day agree on day counts
+    probes = _valid_probes(r)
+    for i, a in enumerate(names):
+        for b in names[i + 1 :]:
+            assert any(
+                {o: v.text for o, v in r.readings[a](x).items()}
+                != {o: v.text for o, v in r.readings[b](x).items()}
+                for x in probes
+            ), (a, b)
+
+
+def test_bindings_use_only_their_rules_terms():
+    for path in sorted((ROOT / "data" / "feasibility" / "bindings").glob("*.json")):
+        b = json.loads(path.read_text())
+        r = rule(b["rule"], b.get("effective"))
+        names = {v.name for v in r.inputs}
+        bound = {line["input"] for line in b["accept"] if "input" in line}
+        assert bound | set(b.get("assume", {})) <= names, path.name
+        assert set(b["display"]) <= set(r.outputs), path.name
+
+
+# ---------------------------------------------------------------- durations
+
+
+def test_counting_readings():
+    assert not passed(30, 30, NOT_COUNTED) and passed(31, 30, NOT_COUNTED)
+    assert not passed(29, 30, COUNTED) and passed(30, 30, COUNTED)
+    start = dt.date(2027, 1, 31)
+    assert add_months(start, 1) == dt.date(2027, 2, 28)
+    assert add_months(dt.date(2028, 1, 31), 1) == dt.date(2028, 2, 29)
+    assert add_months(dt.date(2027, 11, 15), 2) == dt.date(2028, 1, 15)
+    assert not passed_months(start, dt.date(2027, 2, 28), 1, NOT_COUNTED)
+    assert passed_months(start, dt.date(2027, 3, 1), 1, NOT_COUNTED)
+    assert passed_months(start, dt.date(2027, 2, 28), 1, COUNTED)
+
+
+def test_a_period_once_run_out_stays_run_out():
+    start = dt.date(2027, 1, 1)
+    for counting in (NOT_COUNTED, COUNTED):
+        for limit in (3, 7, 30):
+            states = [passed(e, limit, counting) for e in range(60)]
+            assert states == sorted(states)
+        states = [
+            passed_months(start, start + dt.timedelta(days=e), 1, counting)
+            for e in range(60)
+        ]
+        assert states == sorted(states)
+
+
+# ------------------------------------------------------------------- rules
 
 
 def test_closure_penalty_is_a_floor_from_the_eighth_working_day():
     r = rule("closure-penalty")
-    days = {"elapsed_days": 10, "weekend_days": 2, "holiday_days": 1}  # 7 working
-    assert not r.broken(days, {"penalty": D(0)})
-    days = {"elapsed_days": 11, "weekend_days": 2, "holiday_days": 1}  # 8 working
+    days = {
+        "elapsed_days": 10,
+        "weekend_days": 2,
+        "holiday_days": 1,
+        "outstanding": D(0),
+    }
+    assert not r.broken(days, {"penalty": D(0)})  # 7 working days
+    days["elapsed_days"] = 11  # 8 working days
     assert r.breaks_every_reading(days, {"penalty": D(0)})
     assert not r.broken(days, {"penalty": D(500)})
     assert not r.broken(days, {"penalty": D(1500)})  # paying more is allowed
+    assert not r.broken({**days, "outstanding": D("0.01")}, {"penalty": D(0)})
+
+
+def test_closure_penalty_never_falls_with_more_delay():
+    r = rule("closure-penalty")
+    for weekend in (0, 2, 4):
+        floors = []
+        for elapsed in range(weekend, weekend + 30):
+            x = {
+                "elapsed_days": elapsed,
+                "weekend_days": weekend,
+                "holiday_days": 0,
+                "outstanding": D(0),
+            }
+            allowed = r.readings["per calendar day"](x)["penalty"]
+            floors.append(next(p for p in range(0, 20000, 500) if allowed(D(p))))
+        assert floors == sorted(floors)
 
 
 def test_late_charge_needs_more_than_three_days_and_an_outstanding_amount():
@@ -63,9 +294,29 @@ def test_refund_cutoff_is_the_lower_of_one_percent_and_5000():
     assert r.breaks_every_reading(
         {"credit_limit": D(100000), "refund": D("1000.01")}, {"consent_required": False}
     )
-    assert not r.broken(
-        {"credit_limit": D(900000), "refund": D("5000.01")}, {"consent_required": True}
+    assert r.breaks_every_reading(
+        {"credit_limit": D(900000), "refund": D("5000.01")}, {"consent_required": False}
     )
+    assert not r.broken(
+        {"credit_limit": D(900000), "refund": D(5000)}, {"consent_required": False}
+    )
+
+
+def test_refund_cutoff_rises_with_the_limit_up_to_5000():
+    r = rule("refund-cutoff")
+    cutoffs = []
+    for limit in range(0, 1_200_000, 50_000):
+        needs = r.readings["beyond the lower cut-off"]
+        cutoff = next(
+            c
+            for c in range(6001)
+            if needs({"credit_limit": D(limit), "refund": D(c + 1)})[
+                "consent_required"
+            ].text
+            != "anything"
+        )
+        cutoffs.append(cutoff)
+    assert cutoffs == sorted(cutoffs) and max(cutoffs) == 5000
 
 
 def test_bo_old_threshold_breaks_the_new_rule_but_not_the_reverse():
@@ -88,6 +339,11 @@ def test_rules_allow_outcomes_kinder_than_required():
     )
     assert not rule("kyc-periodic-updation").broken(
         {"risk": "low", "years_since_kyc": 1}, {"due": True}
+    )
+    x = {"outstanding": D(1000), "payments": D(0), "refunds": D(0), "reversals": D(0)}
+    assert not rule("interest-base").broken({**x, "rate_pct": D(2)}, {"interest": D(5)})
+    assert not rule("sanctions-screening").broken(
+        {"listed_on": "other-list"}, {"blocked": True}
     )
 
 
@@ -118,3 +374,205 @@ def test_over_limit_only_forbids_posting_without_consent():
     assert r.breaks_every_reading(over, {"posted": True})
     assert not r.broken({**over, "consent": True}, {"posted": True})
     assert not r.broken(over, {"posted": False})
+
+
+def test_card_activation_consent_then_free_closure():
+    r = rule("card-activation")
+    x = {
+        "days_since_issue": 31,
+        "activated": False,
+        "consent_sought": False,
+        "consent": False,
+        "working_days_since_sought": 0,
+        "renewed": False,
+        "dues": D(0),
+    }
+    assert r.breaks_every_reading(x, {"seek_consent": False})
+    assert not r.breaks_every_reading(
+        {**x, "days_since_issue": 30}, {"seek_consent": False}
+    )
+    assert not r.broken({**x, "activated": True}, {"seek_consent": False})
+    sought = {**x, "consent_sought": True, "working_days_since_sought": 8}
+    assert r.breaks_every_reading(sought, {"close": False})
+    assert r.breaks_every_reading(sought, {"close": True, "closure_charge": D(100)})
+    assert not r.broken({**sought, "consent": True}, {"close": False})
+    assert not r.broken({**sought, "renewed": True, "dues": D(50)}, {"close": False})
+
+
+def test_dormant_closure_after_more_than_a_year():
+    r = rule("dormant-closure")
+    x = {
+        "last_used": dt.date(2026, 3, 1),
+        "check_date": dt.date(2027, 3, 2),
+        "intimated": False,
+        "days_since_intimation": 0,
+        "reply": False,
+        "dues": D(0),
+    }
+    assert r.breaks_every_reading(x, {"intimate": False})
+    assert not r.breaks_every_reading(
+        {**x, "check_date": dt.date(2027, 3, 1)}, {"intimate": False}
+    )
+    told = {**x, "intimated": True, "days_since_intimation": 31}
+    assert r.breaks_every_reading(told, {"close": False})
+    assert not r.broken({**told, "reply": True}, {"close": False})
+    assert not r.broken({**told, "dues": D(1)}, {"close": False})
+
+
+def test_interest_is_capped_by_the_adjusted_outstanding():
+    r = rule("interest-base")
+    x = {
+        "outstanding": D(10000),
+        "payments": D(2000),
+        "refunds": D(500),
+        "reversals": D(0),
+        "rate_pct": D(2),
+    }
+    assert not r.broken(x, {"interest": D(150)})
+    assert r.breaks_every_reading(x, {"interest": D("150.01")})
+    assert r.breaks_every_reading(x, {"interest": D(200)})  # on the unadjusted amount
+    assert not r.broken({**x, "payments": D(20000)}, {"interest": D(0)})
+
+
+def test_interest_ceiling_falls_as_credits_rise():
+    r = rule("interest-base")
+    ceilings = []
+    for paid in range(0, 12000, 500):
+        x = {
+            "outstanding": D(10000),
+            "payments": D(paid),
+            "refunds": D(0),
+            "reversals": D(0),
+            "rate_pct": D("3.5"),
+        }
+        ceilings.append(D(r.readings["adjusted outstanding"](x)["interest"].text[3:]))
+    assert ceilings == sorted(ceilings, reverse=True) and ceilings[-1] == 0
+
+
+def test_no_capitalisation_is_an_invariance():
+    r = rule("no-capitalisation")
+    assert r.invariant_to == ("unpaid_charges",) and r.invariant_outputs == (
+        "interest",
+    )
+    assert not r.broken({"balance": D(1), "unpaid_charges": D(1)}, {"interest": D(99)})
+
+
+def test_charge_change_needs_a_month_of_notice():
+    r = rule("charge-change-notice")
+    notice = dt.date(2027, 2, 1)
+    x = {
+        "notice_date": notice,
+        "change_date": dt.date(2027, 3, 1),
+        "txn_date": dt.date(2027, 3, 1),
+    }
+    # 28 days: a calendar month in February, short of 30 days: one reading only.
+    assert r.broken(x, {"new_charge": True})
+    assert not r.breaks_every_reading(x, {"new_charge": True})
+    early = {**x, "txn_date": dt.date(2027, 2, 27)}
+    assert r.breaks_every_reading(early, {"new_charge": True})
+    later = {**x, "change_date": dt.date(2027, 3, 5), "txn_date": dt.date(2027, 3, 5)}
+    assert not r.broken(later, {"new_charge": True})
+
+
+def test_interest_free_period_is_a_fortnight():
+    r = rule("interest-free-period")
+    s = dt.date(2027, 2, 20)
+    assert not r.broken({"statement_date": s}, {"due_date": dt.date(2027, 3, 6)})
+    assert r.broken({"statement_date": s}, {"due_date": dt.date(2027, 3, 5)})
+    assert not r.breaks_every_reading(
+        {"statement_date": s}, {"due_date": dt.date(2027, 3, 5)}
+    )
+    assert r.breaks_every_reading(
+        {"statement_date": s}, {"due_date": dt.date(2027, 3, 4)}
+    )
+    assert r.breaks_every_reading(
+        {"statement_date": s}, {"due_date": "unparsed:20271340"}
+    )
+
+
+def test_bill_dispute_and_ckycr_flag_overdue_items():
+    r = rule("bill-dispute")
+    a = dt.date(2027, 5, 1)
+    x = {"complaint_date": a, "check_date": a + dt.timedelta(31), "explained": False}
+    assert r.breaks_every_reading(x, {"overdue": False})
+    assert not r.broken({**x, "explained": True}, {"overdue": False})
+    c = rule("ckycr-update")
+    y = {"received_date": a, "check_date": a + dt.timedelta(8), "uploaded": False}
+    assert c.breaks_every_reading(y, {"overdue": False})
+    assert not c.broken({**y, "uploaded": True}, {"overdue": False})
+
+
+def test_total_amount_due_is_net_of_credits():
+    r = rule("total-amount-due")
+    assert not r.broken({"debits": D(100), "credits": D(30)}, {"tad": D(70)})
+    assert r.breaks_every_reading({"debits": D(100), "credits": D(30)}, {"tad": D(100)})
+    over = {"debits": D(100), "credits": D(130)}
+    assert not r.breaks_every_reading(over, {"tad": D(0)})
+    assert not r.breaks_every_reading(over, {"tad": D(-30)})
+
+
+def test_ovd_list_and_deemed_documents():
+    r = rule("ovd-list")
+    assert r.breaks_every_reading({"document": "npr-letter"}, {"accepted": False})
+    assert r.breaks_every_reading({"document": "pan-card"}, {"accepted": True})
+    assert not r.broken({"document": "utility-bill"}, {"accepted": True})
+    assert not r.broken({"document": "utility-bill"}, {"accepted": False})
+
+
+def test_sanctions_both_lists_must_block():
+    r = rule("sanctions-screening")
+    assert r.breaks_every_reading(
+        {"listed_on": "UNSC-Taliban-1988"}, {"blocked": False}
+    )
+    assert not r.broken({"listed_on": "none"}, {"blocked": False})
+
+
+# ------------------------------------------------------------ version diffs
+
+CHANGED = {"bo-partnership", "grievance-ombudsman", "ckycr-update", "ovd-list"}
+
+
+@pytest.mark.parametrize("rule_id", [k for k in VERSIONS if k not in CHANGED])
+def test_versions_agree_where_the_clause_did_not_change(rule_id):
+    versions = VERSIONS[rule_id]
+    for older, newer in itertools.pairwise(versions):
+        for x in _valid_probes(newer):
+            assert _demands(older, x) == _demands(newer, x), x
+
+
+def _differing(rule_id: str, a: str, b: str) -> list[dict]:
+    old, new = rule(rule_id, a), rule(rule_id, b)
+    return [x for x in _valid_probes(new) if _demands(old, x) != _demands(new, x)]
+
+
+def test_bo_versions_differ_only_between_10_and_15_percent():
+    diff = _differing("bo-partnership", "2023-10-16", "2023-10-17")
+    assert diff
+    for x in diff:
+        assert any(D(10) < x[k] <= D(15) for k in ("capital_pct", "profit_pct"))
+    assert not _differing("bo-partnership", "2023-10-17", ANCHOR)
+
+
+def test_grievance_versions_differ_only_where_a_month_is_not_30_days():
+    old, new = rule("grievance-ombudsman", "2023-01-01"), rule("grievance-ombudsman")
+    diff = _differing("grievance-ombudsman", "2023-01-01", "2024-03-07")
+    assert diff
+    for x in diff:
+        start = x["complaint_date"]
+        assert (add_months(start, 1) - start).days != 30
+    assert old.cite.endswith("26(c)") and new.cite.endswith("para 85")
+
+
+def test_ckycr_had_no_deadline_before_the_2024_amendment():
+    old = rule("ckycr-update", "2024-11-05")
+    for x in _valid_probes(old):
+        assert all(
+            a.text == "anything" for r in old.readings.values() for a in r(x).values()
+        )
+    assert _differing("ckycr-update", "2024-11-05", "2024-11-06")
+
+
+def test_ovd_versions_differ_only_on_aadhaar():
+    diff = _differing("ovd-list", "2019-05-28", "2019-05-29")
+    assert [x["document"] for x in diff] == ["aadhaar-possession-proof"]
+    assert not _differing("ovd-list", "2019-05-29", ANCHOR)
