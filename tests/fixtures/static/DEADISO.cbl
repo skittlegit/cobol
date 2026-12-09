@@ -4,8 +4,8 @@
        MAIN-PARA.
            DISPLAY 'MAIN'.
            GOBACK.
-      * ISO-PARA is isolated: no PERFORM/GO TO/CALL into it, and MAIN-PARA's
-      * GOBACK stops any fall-through, so it can never run.
+      * Nothing PERFORMs, GOes TO or CALLs ISO-PARA, and MAIN-PARA
+      * ends in GOBACK, so it can never run.
        ISO-PARA.
            DISPLAY 'DEAD'.
            GOBACK.

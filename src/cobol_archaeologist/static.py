@@ -140,7 +140,7 @@ class Analysis:
                 if (
                     stmt.kind not in ("PERFORM_CALL", "GOTO")
                     or not stmt.target
-                    or self.never_runs(stmt.ref.line_start)
+                    or self._in_never_branch(stmt.ref.line_start)
                 ):
                     continue
                 covered = self._covered(stmt.target, stmt.thru_target)
@@ -182,10 +182,8 @@ class Analysis:
     def never_runs(self, line: int) -> bool:
         """Whether the statement at ``line`` lies in a branch that never runs
         or a paragraph that is never reached."""
-        if any(b.lines[0] <= line <= b.lines[1] for b in self.never):
+        if self._in_never_branch(line):
             return True
-        if "reachable" not in self.__dict__:
-            return False
         para = next(
             (
                 p.span.name
@@ -195,6 +193,9 @@ class Analysis:
             None,
         )
         return para is not None and para not in self.reachable
+
+    def _in_never_branch(self, line: int) -> bool:
+        return any(b.lines[0] <= line <= b.lines[1] for b in self.never)
 
     @cached_property
     def never(self) -> list[Branch]:

@@ -2,7 +2,12 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A5 done. Static analysis gives reachability (with
+**Current result:** A6 done. Nine drift operators, seven benign edits and
+six real RBI change events are written and tested, before detection exists.
+They find 2,478 drift sites and 5,221 benign sites in the seed; nothing is
+generated yet. A3 (the blind encoding) is being resolved.
+
+A5: static analysis gives reachability (with
 conditions decided by constants), dependence, constants and binding
 suggestions. It agrees with GnuCOBOL traces on every program and on over
 10,000 sweep runs.
@@ -27,7 +32,7 @@ Next: A3.
 | A3 | Blind second encoding | next | 6–10 h | |
 | A4 | Harness and oracle containment | done | 6–8 h | 2.5 h |
 | A5 | Static analysis | done | 2–3 h | 2.5 h |
-| A6 | Mutation operators | todo | 3–4 h | |
+| A6 | Mutation operators | done | 3–4 h | 2.5 h |
 | A7 | Detect | todo | 5–6 h | |
 | A8 | Claude's inputs | todo | 4–5 h | |
 | A9 | Third-party stratum | todo | 6–10 h | |

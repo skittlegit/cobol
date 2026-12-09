@@ -4,8 +4,8 @@
        MAIN-PARA.
            PERFORM LIVE-PARA.
            GOBACK.
-      * LIVE-PARA ends in GOBACK: the fall-through barrier that keeps the
-      * DEAD-A/DEAD-B cycle below from being fallen into.
+      * LIVE-PARA ends in GOBACK, so nothing falls into the
+      * DEAD-A/DEAD-B cycle below.
        LIVE-PARA.
            DISPLAY 'LIVE'.
            GOBACK.

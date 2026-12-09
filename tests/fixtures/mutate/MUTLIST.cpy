@@ -1,0 +1,3 @@
+       01  WS-DOC-CODE PIC X(3) VALUE 'PSP'.
+           88  ACCEPTED-DOC VALUES 'PSP' 'DLC' 'ADH' 'VTR'.
+       01  WS-CUTOFF PIC 9(4) VALUE 5000.
