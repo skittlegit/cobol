@@ -363,8 +363,17 @@ def condition_uses(node: Node) -> list[Ref]:
         return _refs_in(node)
     if node.type == "perform_statement_loop":
         opt = node.child_by_field_name("option")
-        until = opt.child_by_field_name("until") if opt is not None else None
-        return _refs_in(until) if until is not None else []
+        if opt is None:
+            return []
+        # PERFORM ... UNTIL c, or PERFORM VARYING i ... UNTIL c (A7: the
+        # loop bound was missed, so outputs seemed not to depend on it).
+        hosts = [opt, *(c for c in opt.children if c.type == "perform_varying")]
+        refs: list[Ref] = []
+        for host in hosts:
+            until = host.child_by_field_name("until")
+            if until is not None:
+                refs += _refs_in(until)
+        return refs
     return []
 
 

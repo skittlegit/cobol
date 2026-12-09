@@ -2,13 +2,18 @@
 
 A binding is a JSON file. ``accept`` lists every line the program reads, in
 order: each either carries a rule input (``input``, with an optional value
-``map`` or date ``format``, or ``minus``: other rule inputs subtracted from
-it, for a program that reads a difference such as working days) or a fixed
-``value``. ``display`` maps each rule
+``map`` or date ``format``; or ``plus`` and ``minus``, other rule inputs
+added to it or subtracted from it, and ``add``, a whole number added, for a
+program that reads a sum or a difference such as working days or days
+between two dates; ``max``, other rule inputs of which it reads the
+largest; ``times``, a multiplier; ``months_from``, another date input, for a
+program that reads whole calendar months between two dates; ``epoch``, an ISO
+date, for a program that reads a day number) or a fixed ``value``. ``display`` maps each rule
 output to the ``label`` the program prints before it and the ``field`` it
 prints, with an optional ``map`` from printed text to the rule's value or a
 date ``format``.
-``assume`` fixes rule inputs the program does not see, each with a reason.
+``assume`` fixes rule inputs the program does not see, each with a reason:
+a ``value``, or ``same_as``, another rule input it always equals.
 ``rejects`` lists the start of any line the program prints when it refuses
 an input (its own validation); such runs are not judged. ``paragraph`` names
 the paragraph that decides the outputs; a failing run must reach it.
@@ -38,6 +43,7 @@ class Binding:
     display: dict[str, dict[str, Any]]
     effective: str | None = None
     assume: dict[str, Any] = field(default_factory=dict)
+    same: dict[str, str] = field(default_factory=dict)
     notes: str = ""
     rejects: list[str] = field(default_factory=list)
     paragraph: str | None = None
@@ -45,14 +51,21 @@ class Binding:
     @classmethod
     def load(cls, path: Path, root: Path | None = None) -> Binding:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        root = root or Path(path).resolve().parents[3]
+        root = root or Path(path).resolve().parents[2]  # data/bindings/X.json
         return cls(
             program=root / data["program"],
             rule=data["rule"],
             accept=data["accept"],
             display=data["display"],
             effective=data.get("effective"),
-            assume={k: v["value"] for k, v in data.get("assume", {}).items()},
+            assume={
+                k: v["value"] for k, v in data.get("assume", {}).items() if "value" in v
+            },
+            same={
+                k: v["same_as"]
+                for k, v in data.get("assume", {}).items()
+                if "same_as" in v
+            },
             notes=data.get("notes", ""),
             rejects=data.get("rejects", []),
             paragraph=data.get("paragraph"),
@@ -64,13 +77,25 @@ class Binding:
             name
             for line in self.accept
             if "input" in line
-            for name in [line["input"], *line.get("minus", [])]
+            for name in [
+                line["input"],
+                *line.get("plus", []),
+                *line.get("minus", []),
+                *line.get("max", []),
+                *([line["months_from"]] if "months_from" in line else []),
+            ]
         }
 
     def assumed(self, rule: Rule) -> dict[str, Any]:
         """The assumed inputs as values of the rule's input kinds."""
         kinds = {var.name: var for var in rule.inputs}
         return {k: value_from_json(kinds[k], v) for k, v in self.assume.items()}
+
+    def complete(self, rule: Rule, x: dict[str, Any]) -> dict[str, Any]:
+        """``x`` with the assumed inputs filled in."""
+        full = {**x, **self.assumed(rule)}
+        full.update({k: full[source] for k, source in self.same.items()})
+        return full
 
 
 class Interface:
@@ -95,8 +120,28 @@ class Interface:
                 out.append(encode(item, line["value"]))
                 continue
             value = x[line["input"]]
-            if "minus" in line:
-                value = value - sum(x[name] for name in line["minus"])
+            for name in line.get("plus", []):
+                value = value + x[name]
+            for name in line.get("minus", []):
+                value = value - x[name]
+            if "max" in line:
+                value = max([value, *(x[name] for name in line["max"])])
+            if "months_from" in line:  # whole calendar months since that date
+                start = x[line["months_from"]]
+                value = (
+                    (value.year - start.year) * 12
+                    + value.month
+                    - start.month
+                    - (value.day < start.day)
+                )
+            if isinstance(value, dt.timedelta):  # a difference of two dates
+                value = value.days
+            if "add" in line:
+                value = value + line["add"]
+            if "times" in line:
+                value = value * line["times"]
+            if "epoch" in line:  # a day number: days since the epoch date
+                value = (value - dt.date.fromisoformat(line["epoch"])).days
             if "format" in line:
                 value = value.strftime(line["format"])
             elif "map" in line:

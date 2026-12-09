@@ -23,6 +23,8 @@ history with it.
 | `data/programs/` | Seed and temporal COBOL programs and copybooks. |
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
 | `data/blind/` | Blind sessions: packets, their rulebooks, notes and transcripts. |
+| `data/bindings/` | One binding per bound program; `unbound.json` gives every other program a reason. |
+| `data/detect/` | The A7 detection results over every bound program. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
 Source (`src/cobol_archaeologist/`):
@@ -32,7 +34,8 @@ Source (`src/cobol_archaeologist/`):
   `layout.py` (PICTURE, encode and decode, record offsets).
 - **Rules and proof:** `rules.py` (the rulebook), `bind.py` (rule ↔ program
   bindings), `sweep.py` (boundary inputs), `prove.py` (findings and
-  containment), `feasibility.py` (the A1 run).
+  containment), `feasibility.py` (the A1 run), `detect.py` (bind, sweep,
+  prove and classify every bound program).
 - **Parser:** `cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`,
   `paragraphs.py`.
 - **Static analysis:** `static.py` (reachability, dependence, constants,

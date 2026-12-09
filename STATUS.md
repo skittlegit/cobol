@@ -2,7 +2,26 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A3 done. A blind Claude session encoded all 20 rules
+**Current result:** A7 done. Every one of the 126 seed and temporal
+programs is either bound (67) or has a recorded reason it is not (59). The
+sweep proves 33 findings on 32 unmodified programs, and every one is a real
+defect with a class from the evidence:
+- 17 programs still use the 15% beneficial-owner threshold (D1);
+- 9 pay the closure penalty per working day, not per calendar day (D1);
+- 3 never pay it (two D6, one D1 with weak evidence);
+- GRVAGE1 counts a calendar month, not 30 days (D1);
+- T6BO02 and LATEFEE1 miss a required input (D2).
+
+Five problems surfaced and were fixed:
+- GnuCOBOL's `-std=ibm` arithmetic computes `500 * (D - 7)` as 0. A finding
+  must now also hold with full-precision intermediates.
+- Called programs were not linked in proofs.
+- Two static-analysis gaps.
+- A card-activation validity gap that gave one false finding.
+
+The sweep misses one drifted program (T6BO05), which is left for A8.
+
+A3 done. A blind Claude session encoded all 20 rules
 from the clause text alone, and a second session re-ran two rules whose
 sources the first packet got wrong. The comparison showed 46 disagreements.
 Nine changed our rulebook, including two places where ours was stricter than
@@ -32,7 +51,7 @@ A2: 20 rules in 47 versions, and A1 re-run on them with no verdict changed.
 A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
-Next: A7.
+Next: A8.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -43,8 +62,8 @@ Next: A7.
 | A4 | Harness and oracle containment | done | 6–8 h | 2.5 h |
 | A5 | Static analysis | done | 2–3 h | 2.5 h |
 | A6 | Mutation operators | done | 3–4 h | 2.5 h |
-| A7 | Detect | next | 5–6 h | |
-| A8 | Claude's inputs | todo | 4–5 h | |
+| A7 | Detect | done | 5–6 h | 5 h |
+| A8 | Claude's inputs | next | 4–5 h | |
 | A9 | Third-party stratum | todo | 6–10 h | |
 | A10 | Blind benchmark | todo | 7–9 h | |
 | A11 | Fix | todo | 2 h | |

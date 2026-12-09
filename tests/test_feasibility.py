@@ -14,7 +14,9 @@ def test_every_mutant_applies_to_exactly_one_place(tmp_path):
     for line in (feasibility.DATA / "mutants.jsonl").read_text().splitlines():
         mutant = json.loads(line)
         binding = json.loads(
-            (feasibility.DATA / "bindings" / f"{mutant['base']}.json").read_text()
+            (
+                feasibility.ROOT / "data" / "bindings" / f"{mutant['base']}.json"
+            ).read_text()
         )
         base = feasibility.ROOT / binding["program"]
         work = tmp_path / mutant["id"]

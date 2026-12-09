@@ -258,14 +258,14 @@ def card_activation(effective: str, cite: str) -> Rule:
                 "activated": activated,
                 "consent_sought": sought,
                 "consent": consent,
-                "working_days_since_sought": wd if sought else 0,
+                "working_days_since_sought": wd,
                 "renewed": renewed,
                 "dues": dues,
             }
-            for days in ints_around(30)
             for activated in (False, True)
             for sought, consent in ((False, False), (True, False), (True, True))
             for wd in (ints_around(7) if sought else [0])
+            for days in (sorted({30 + wd, 31 + wd, 60}) if sought else ints_around(30))
             for renewed, dues in ((False, _d(0)), (True, _d(0)), (True, _d("120.00")))
         ]
 
@@ -286,9 +286,16 @@ def card_activation(effective: str, cite: str) -> Rule:
         outputs=("seek_consent", "close", "closure_charge"),
         readings=by_counting(required),
         probes=probes,
+        # Consent is sought only once 30 days have passed, and the working
+        # days since then are at most the calendar days (A7: ACTIVAT1 was
+        # judged on a card asked for consent on the day it was issued).
         valid=lambda x: (
             (x["consent_sought"] or not x["consent"])
             and (x["consent_sought"] or x["working_days_since_sought"] == 0)
+            and (
+                not x["consent_sought"]
+                or x["days_since_issue"] >= 30 + x["working_days_since_sought"]
+            )
         ),
         marks={"days_since_issue": (30,), "working_days_since_sought": (7,)},
         provisos={"absent consent": "consent", "without cost": "output closure_charge"},

@@ -174,7 +174,7 @@ def main(argv: list[str]) -> int:
     base_outputs: dict[str, dict[tuple, dict[str, Any]]] = {}
     results = []
     for case in cases:
-        binding = Binding.load(DATA / "bindings" / f"{case['base']}.json")
+        binding = Binding.load(ROOT / "data" / "bindings" / f"{case['base']}.json")
         if case["kind"] == "real":
             binding.effective = case["effective"]
         rule = get_rule(binding.rule, binding.effective)

@@ -205,12 +205,27 @@ def test_readings_differ_somewhere(r):
 
 
 def test_bindings_use_only_their_rules_terms():
-    for path in sorted((ROOT / "data" / "feasibility" / "bindings").glob("*.json")):
+    for path in sorted((ROOT / "data" / "bindings").glob("*.json")):
+        if not path.stem.isupper():  # unbound.json
+            continue
         b = json.loads(path.read_text())
         r = rule(b["rule"], b.get("effective"))
         names = {v.name for v in r.inputs}
-        bound = {line["input"] for line in b["accept"] if "input" in line}
-        assert bound | set(b.get("assume", {})) <= names, path.name
+        bound = {
+            name
+            for line in b["accept"]
+            if "input" in line
+            for name in [
+                line["input"],
+                *line.get("plus", []),
+                *line.get("minus", []),
+                *line.get("max", []),
+                *([line["months_from"]] if "months_from" in line else []),
+            ]
+        }
+        assumed = b.get("assume", {})
+        assert bound | set(assumed) <= names, path.name
+        assert {v["same_as"] for v in assumed.values() if "same_as" in v} <= names
         assert set(b["display"]) <= set(r.outputs), path.name
 
 
@@ -418,6 +433,11 @@ def test_card_activation_consent_then_free_closure():
     assert not r.broken(sought, {"close": True, "closure_charge": D("-0.01")})
     assert not r.broken({**sought, "consent": True}, {"close": False})
     assert not r.broken({**sought, "renewed": True, "dues": D(50)}, {"close": False})
+    # Consent is sought only after 30 days, and working days since then are
+    # at most calendar days (A7).
+    assert r.valid({**sought, "days_since_issue": 38})
+    assert not r.valid({**sought, "days_since_issue": 37})
+    assert not r.valid({**sought, "days_since_issue": 0})
 
 
 def test_dormant_closure_after_more_than_a_year():

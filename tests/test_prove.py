@@ -13,7 +13,7 @@ from cobol_archaeologist.bind import Binding, Interface, inputs_from_json
 from cobol_archaeologist.rules import rule
 
 ROOT = Path(__file__).resolve().parents[1]
-BINDINGS = ROOT / "data" / "feasibility" / "bindings"
+BINDINGS = ROOT / "data" / "bindings"
 SEED = ROOT / "data" / "programs" / "seed"
 needs_cobc = pytest.mark.skipif(shutil.which("cobc") is None, reason="cobc not on PATH")
 
@@ -163,3 +163,31 @@ def test_penalty_per_working_day_is_drift_once_it_is_per_calendar_day():
         r = rule(b.rule, effective)
         xs = sweep.inputs(r, b.program.read_text(), b.bound_inputs())
         assert len(prove.check(b, xs).findings) == expected, effective
+
+
+@needs_cobc
+def test_a_finding_only_truncated_intermediates_make_is_not_proven(tmp_path):
+    # GnuCOBOL 3.2's -std=ibm (arithmetic-osvs) computes 500 * (D - 7) as 0
+    # into a PIC 9(7)V99; IBM and full-precision intermediates give 500 (A7).
+    b = Binding.load(BINDINGS / "CLOSPEN5.json")
+    source = (SEED / "CLOSPEN5.cbl").read_text()
+    assert source.count("500 * WS-DELAY-DAYS") == 1
+    program = tmp_path / "CLOSPEN5.cbl"
+    program.write_text(
+        source.replace("500 * WS-DELAY-DAYS", "500 * (WS-ELAPSED-DAYS - 7)")
+    )
+    x = {"elapsed_days": 12, "weekend_days": 2, "holiday_days": 0}
+    (f,) = prove.check(b, [x], program=program, copybooks=[SEED]).findings
+    assert f.outputs["penalty"] == D(0)
+    assert f.arithmetic == "holds" and not f.proven
+    plain = prove.check(b, [x], copybooks=[SEED])
+    assert plain.findings == []  # the seed program pays 2500.00 either way
+
+
+@needs_cobc
+def test_called_programs_are_linked():
+    b = Binding.load(BINDINGS / "TPPA02.json")
+    check = prove.check(b, [{"capital_pct": D("15.01"), "profit_pct": D(0)}])
+    assert check.abends == 0 and check.findings == []
+    (o,) = check.observations
+    assert o.outputs == {"is_bo": True}

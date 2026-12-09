@@ -39,6 +39,12 @@ from cobol_archaeologist.rules import rule as get_rule
 REPLAYS = 3
 # IBM's TRUNC(BIN): binary fields hold what their bytes hold.
 OTHER_DIALECT = ("-std=ibm",)
+# Full-precision intermediates. ``-std=ibm`` truncates intermediate decimals
+# as IBM does (arithmetic-osvs), but GnuCOBOL 3.2 gets some of those wrong:
+# COMPUTE X = 500 * (D - 7) gives 0 into a PIC 9(9)V99 when D is 8. A
+# finding must hold under both, or it is not proven (A7).
+FULL_PRECISION = (*cobc.FLAGS, "-fno-arithmetic-osvs")
+ARITHMETIC_TRIES = 200
 
 
 @dataclass
@@ -69,12 +75,18 @@ class Finding:
     build: str = ""
     reached: bool | None = None  # governing paragraph reached; None if unnamed
     dialect: str | None = None  # under TRUNC(BIN): "breaks", "holds" or "no output"
+    arithmetic: str | None = None  # the same, with full-precision intermediates
 
     @property
     def proven(self) -> bool:
-        """Shown but not proven: a rule read only in a secondary source, or a
-        run that never reached the paragraph deciding the outputs."""
-        return self.source == "primary" and self.reached is not False
+        """Shown but not proven: a rule read only in a secondary source, a
+        run that never reached the paragraph deciding the outputs, or one that
+        holds once intermediates keep their full precision."""
+        return (
+            self.source == "primary"
+            and self.reached is not False
+            and self.arithmetic != "holds"
+        )
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -87,6 +99,7 @@ class Finding:
             "proven": self.proven,
             "reached": self.reached,
             "dialect": self.dialect,
+            "arithmetic": self.arithmetic,
             "inputs": _json(self.inputs),
             "lines": self.lines,
             "outputs": _json(self.outputs),
@@ -169,9 +182,8 @@ def observe(
     cache: dict[tuple[str, ...], tuple[dict[str, Any], bool, bool]] = {}
     observations: list[Observation] = []
     unrepresentable = 0
-    assumed = interface.binding.assumed(rule)
     for x in xs:
-        full = {**x, **assumed}
+        full = interface.binding.complete(rule, x)
         if not rule.valid(full):
             continue
         try:
@@ -203,6 +215,7 @@ class Target:
     build: cobc.Build
     interface: Interface
     include: list[Path] = field(default_factory=list)
+    modules: list[Path] = field(default_factory=list)  # called programs, linked in
 
 
 def target(
@@ -214,7 +227,8 @@ def target(
     copybooks = copybooks or [binding.program.parent]
     source = program.read_text(encoding="utf-8", errors="replace")
     interface = Interface(binding, source, copybooks)
-    build = cobc.compile_program(program, include=copybooks)
+    modules = cobc.callees(program, copybooks)
+    build = cobc.compile_program(program, include=copybooks, modules=modules)
     if not build.ok:
         raise RuntimeError(f"{program.name} does not compile: {build.messages}")
     return Target(
@@ -224,6 +238,7 @@ def target(
         build,
         interface,
         copybooks,
+        modules,
     )
 
 
@@ -259,15 +274,25 @@ def _reached(t: Target, obs: Observation, clock: str) -> bool | None:
     paragraph = t.binding.paragraph
     if not paragraph:
         return None
-    traced = cobc.compile_program(t.program, include=t.include, trace=True)
+    traced = cobc.compile_program(
+        t.program, include=t.include, trace=True, modules=t.modules
+    )
     run = cobc.run(traced, lines=obs.lines, clock=clock)
     return paragraph.upper() in {p.upper() for p in run.paragraphs()}
 
 
-def _dialect(t: Target, obs: list[Observation], clock: str) -> str:
-    """The same inputs under TRUNC(BIN): "breaks" if the finding stands
-    there too, "holds" if it does not, "no output" if nothing to judge."""
-    other = cobc.compile_program(t.program, include=t.include, flags=OTHER_DIALECT)
+def _dialect(
+    t: Target,
+    obs: list[Observation],
+    clock: str,
+    flags: tuple[str, ...] = OTHER_DIALECT,
+) -> str:
+    """The same inputs under other ``flags`` (TRUNC(BIN) by default):
+    "breaks" if the finding stands there too, "holds" if it does not, "no
+    output" if nothing to judge."""
+    other = cobc.compile_program(
+        t.program, include=t.include, flags=flags, modules=t.modules
+    )
     if not other.ok:
         return "no output"
     outputs = []
@@ -322,7 +347,17 @@ def judge(
     failing = [o for o in judged if rule.breaks_every_reading(o.x, o.outputs)]
     passing = [o for o in judged if not rule.broken(o.x, o.outputs)]
     if failing:
-        worst = min(failing, key=lambda o: _size(o.x))
+        # The smallest failing input that also fails with full-precision
+        # intermediates; the smallest one if none of the first few does.
+        ordered = sorted(failing, key=lambda o: _size(o.x))
+        arithmetic = {}
+        for o in ordered[:ARITHMETIC_TRIES]:
+            arithmetic[id(o)] = _dialect(t, [o], clock, FULL_PRECISION)
+            if arithmetic[id(o)] != "holds":
+                worst = o
+                break
+        else:
+            worst = ordered[0]
         if _replays(t, worst, clock):
             near = min(
                 passing, key=lambda o: _distance(worst.x, o.x, marked), default=None
@@ -337,12 +372,13 @@ def judge(
                     ),
                     failing_inputs=len(failing),
                     dialect=_dialect(t, [worst], clock),
+                    arithmetic=arithmetic[id(worst)],
                 )
             )
         else:
             result.unreproducible += 1
 
-    bound = {line.get("input") for line in binding.accept}
+    bound = binding.bound_inputs()
     watched = rule.invariant_outputs or rule.outputs
     for var in rule.invariant_to:
         if var not in bound:
@@ -376,6 +412,7 @@ def judge(
                     neighbour={"inputs": b.x, "outputs": b.outputs},
                     failing_inputs=len(pairs),
                     dialect=_dialect(t, [a, b], clock),
+                    arithmetic=_dialect(t, [a, b], clock, FULL_PRECISION),
                 )
             )
         else:

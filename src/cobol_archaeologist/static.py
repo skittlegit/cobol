@@ -258,7 +258,9 @@ class Analysis:
         if len(kids) == 2 and kids[0].type == "NOT":
             v = self._truth(kids[1])
             return None if v is None else not v
-        if types == ["qualified_word"]:
+        if types in (["qualified_word"], ["qualified_word", "subref"]):
+            # A subscripted condition name: every entry of a table no
+            # statement writes holds the same VALUE.
             return self._condition_name(kids[0].text.decode(errors="replace"))
         if len(kids) == 3 and kids[1].type in _COMPARE:
             a, b = self._operand(kids[0]), self._operand(kids[2])

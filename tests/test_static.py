@@ -110,12 +110,16 @@ def test_seed_d6_mutant_is_dead():
 
 
 def test_bindings_match_suggestions():
-    """Every A1 binding reads and prints fields static analysis lists."""
-    for path in sorted((FEASIBILITY / "bindings").glob("*.json")):
+    """Every binding reads and prints fields static analysis lists (a loop
+    reads its fields more than once: compared as distinct fields, in order)."""
+    for path in sorted((ROOT / "data" / "bindings").glob("*.json")):
+        if not path.stem.isupper():
+            continue
         binding = Binding.load(path)
         found = Analysis(binding.program)
-        accepted = [s.field for s in found.accepts]
-        assert [line["field"].upper() for line in binding.accept] == accepted, path
+        accepted = list(dict.fromkeys(s.field for s in found.accepts))
+        bound = list(dict.fromkeys(line["field"].upper() for line in binding.accept))
+        assert bound == accepted, path
         printed = {(s.label.strip(), s.field) for s in found.displays}
         for out in binding.display.values():
             assert (out["label"].strip(), out["field"].upper()) in printed, path
@@ -235,7 +239,7 @@ def test_seed_programs_agree_with_traces(path):
 
 
 def _sweep_agrees(name: str, mutant: dict | None) -> tuple[str, int, list[str]]:
-    binding = Binding.load(FEASIBILITY / "bindings" / f"{name}.json")
+    binding = Binding.load(ROOT / "data" / "bindings" / f"{name}.json")
     rule = get_rule(binding.rule, binding.effective)
     with tempfile.TemporaryDirectory() as tmp:
         program = _variant(binding.program, mutant, Path(tmp))
@@ -264,7 +268,11 @@ def test_sweeps_agree_with_traces():
         json.loads(line)
         for line in (FEASIBILITY / "mutants.jsonl").read_text().splitlines()
     ]
-    cases = [(p.stem, None) for p in sorted((FEASIBILITY / "bindings").glob("*.json"))]
+    cases = [
+        (p.stem, None)
+        for p in sorted((ROOT / "data" / "bindings").glob("*.json"))
+        if p.stem.isupper()
+    ]
     cases += [(m["base"], m) for m in mutants]
     with ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(lambda c: _sweep_agrees(*c), cases))
@@ -288,3 +296,17 @@ def test_carddemo_agrees_with_traces():
         assert not _disagreement(found, outcome.run), name
         checked += 1
     assert checked == 7
+
+
+def test_a_loop_bound_is_a_dependence():
+    # PERFORM VARYING ... UNTIL i > n: the outputs depend on n (A7).
+    a = Analysis(SEED / "T6CL02.cbl")
+    assert a.depends("WS-PENALTY-AMT", "WS-ELAPSED-DAYS")
+    assert Analysis(SEED / "CLOSPEN6.cbl").depends("WS-TOT-PENALTY", "WS-REQ-COUNT")
+
+
+def test_a_subscripted_condition_name_on_a_constant_table():
+    # Every BUSINESS-DAY flag keeps its VALUE 'N': the count never moves (A7).
+    a = Analysis(SEED / "T6CL05.cbl")
+    assert [(b.line, b.value) for b in a.never] == [(25, False)]
+    assert a.never_runs(26)
