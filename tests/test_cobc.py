@@ -120,3 +120,55 @@ def test_subprogram_is_recognised_and_checked_as_a_module(tmp_path):
     build = cobc.compile_program(sub)
     assert cobc.is_subprogram(build)
     assert cobc.syntax_ok(sub)
+
+
+def test_trace_parses_paragraphs_statements_and_copybook_lines():
+    text = (
+        "Source: '/x/TRC.cbl'\n"
+        "Program-Id:  TRC\n"
+        "Program-Id:  TRC             Entry: TRC                             Line:      8\n"
+        "Program-Id:  TRC         Paragraph: 1000-MAIN                       Line:      8\n"
+        "Program-Id:  TRC                    ACCEPT                          Line:      9\n"
+        "Program-Id:  TRC                    STOP RUN                        Line:     16\n"
+        "Source: '/x/TRCP.cpy'\n"
+        "Program-Id:  TRC                    MOVE                            Line:      1\n"
+    )
+    steps = cobc.parse_trace(text)
+    assert [s.statement for s in steps] == [
+        "Entry",
+        "Paragraph",
+        "ACCEPT",
+        "STOP RUN",
+        "MOVE",
+    ]
+    assert steps[1] == cobc.Step("TRC", "Paragraph", "1000-MAIN", "TRC.CBL", 8)
+    assert steps[2] == cobc.Step("TRC", "ACCEPT", "", "TRC.CBL", 9)
+    assert (steps[-1].file, steps[-1].line) == ("TRCP.CPY", 1)
+
+
+@needs_cobc
+def test_traced_run_reports_the_path_taken():
+    plain = cobc.compile_program(FIXTURES / "TRC.cbl")
+    traced = cobc.compile_program(FIXTURES / "TRC.cbl", trace=True)
+    assert traced.ok, traced.messages
+    assert traced.key != plain.key and cobc.TRACE_FLAG in traced.flags
+    high = cobc.run(traced, lines=["11"])
+    low = cobc.run(traced, lines=["10"])
+    assert "OUT=HIGH" in high.stdout and "OUT=LOW" in low.stdout
+    assert high.paragraphs() == ["1000-MAIN", "2000-HIGH"]
+    assert low.paragraphs() == ["1000-MAIN", "3000-LOW"]
+    assert ("TRCP.CPY", 1) in high.reached() and ("TRCP.CPY", 1) not in low.reached()
+    assert ("TRC.CBL", 20) in low.reached()
+    assert cobc.run(plain, lines=["11"]).trace is None
+
+
+@needs_cobc
+def test_parm_driver_passes_a_halfword_length_and_text(tmp_path):
+    callee = tmp_path / "PARMPRG.cbl"
+    callee.write_text(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PARMPRG.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01  LK-PARM.\n           05  LK-LEN            PIC S9(4) COMP.\n           05  LK-TEXT           PIC X(10).\n       PROCEDURE DIVISION USING LK-PARM.\n           DISPLAY 'LEN=' LK-LEN\n           DISPLAY 'TEXT=' LK-TEXT(1:LK-LEN)\n           GOBACK.\n"
+    )
+    build = cobc.compile_program(cobc.parm_driver(callee), modules=[callee])
+    assert build.ok, build.messages
+    out = _lines(cobc.run(build, lines=["2022-07-21"]))
+    assert int(out["LEN"]) == 10 and out["TEXT"] == "2022-07-21"

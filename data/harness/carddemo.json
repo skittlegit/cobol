@@ -1,0 +1,97 @@
+{
+  "root": "data/corpora/carddemo/app",
+  "programs": "cbl",
+  "copybooks": [
+    "cpy"
+  ],
+  "notes": "Shipped sample data for each DD name, with the copybook record that lays it out. The ASCII data keeps IBM's EBCDIC sign overpunch; corpus.shipped converts it to GnuCOBOL's form using that record.",
+  "data": {
+    "ACCTFILE": {
+      "file": "data/ASCII/acctdata.txt",
+      "copybook": "CVACT01Y.cpy",
+      "record": "ACCOUNT-RECORD"
+    },
+    "CARDFILE": {
+      "file": "data/ASCII/carddata.txt",
+      "copybook": "CVACT02Y.cpy",
+      "record": "CARD-RECORD"
+    },
+    "XREFFILE": {
+      "file": "data/ASCII/cardxref.txt",
+      "copybook": "CVACT03Y.cpy",
+      "record": "CARD-XREF-RECORD"
+    },
+    "CARDXREF": {
+      "file": "data/ASCII/cardxref.txt",
+      "copybook": "CVACT03Y.cpy",
+      "record": "CARD-XREF-RECORD"
+    },
+    "CUSTFILE": {
+      "file": "data/ASCII/custdata.txt",
+      "copybook": "CVCUS01Y.cpy",
+      "record": "CUSTOMER-RECORD"
+    },
+    "DALYTRAN": {
+      "file": "data/ASCII/dailytran.txt",
+      "copybook": "CVTRA06Y.cpy",
+      "record": "DALYTRAN-RECORD"
+    },
+    "DISCGRP": {
+      "file": "data/ASCII/discgrp.txt",
+      "copybook": "CVTRA02Y.cpy",
+      "record": "DIS-GROUP-RECORD"
+    },
+    "TCATBALF": {
+      "file": "data/ASCII/tcatbal.txt",
+      "copybook": "CVTRA01Y.cpy",
+      "record": "TRAN-CAT-BAL-RECORD"
+    },
+    "TRANCATG": {
+      "file": "data/ASCII/trancatg.txt",
+      "copybook": "CVTRA04Y.cpy",
+      "record": "TRAN-CAT-RECORD"
+    },
+    "TRANTYPE": {
+      "file": "data/ASCII/trantype.txt",
+      "copybook": "CVTRA03Y.cpy",
+      "record": "TRAN-TYPE-RECORD"
+    }
+  },
+  "batch": {
+    "CBACT01C": {
+      "expect": "runtime error",
+      "why": "calls COBDATFT, an assembler routine with no COBOL source; the run stops when it reaches the call"
+    },
+    "CBACT02C": {},
+    "CBACT03C": {},
+    "CBACT04C": {
+      "parm": "2022-07-21"
+    },
+    "CBCUS01C": {},
+    "CBEXPORT": {
+      "expect": "compile error",
+      "why": "RECORD KEY IS EXPORT-SEQUENCE-NUM names a WORKING-STORAGE item, not a field of the file's record; GnuCOBOL refuses it"
+    },
+    "CBIMPORT": {
+      "expect": "compile error",
+      "why": "the same record key defect as CBEXPORT"
+    },
+    "CBSTM03A": {
+      "flags": [
+        "-ftab-width=3"
+      ],
+      "expect": "runtime error",
+      "why": "reads z/OS control blocks (PSA, TCB, TIOT) through absolute addresses to list its DD names; outside z/OS that is an invalid address. The tab width is for CUSTREC.cpy, indented with tabs; lexical only."
+    },
+    "CBTRN01C": {},
+    "CBTRN02C": {
+      "exit": 4,
+      "why": "sets RETURN-CODE 4 when any transaction is rejected"
+    },
+    "CBTRN03C": {
+      "text": {
+        "DATEPARM": "2027-01-01 2027-12-31"
+      }
+    }
+  }
+}

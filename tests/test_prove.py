@@ -104,3 +104,43 @@ def test_charge_on_the_wrong_base_is_an_invariance_break():
     r = rule(b.rule)
     result = prove.check(b, sweep.inputs(r, b.program.read_text(), b.bound_inputs()))
     assert {f.kind for f in result.findings} == {"outcome", "invariance"}
+
+
+def _contain_binding(**extra) -> Binding:
+    return Binding(
+        program=ROOT / "tests" / "fixtures" / "cobc" / "CONTAIN.cbl",
+        rule="unsolicited-penalty",
+        accept=[{"field": "WS-CHARGES", "input": "charges"}],
+        display={
+            "penalty": {"label": "PENALTY: ", "field": "WS-PEN-OUT"},
+            "reversed": {"label": "REVERSED: ", "field": "WS-CHARGES"},
+        },
+        **extra,
+    )
+
+
+@needs_cobc
+def test_refused_inputs_are_not_judged():
+    xs = [{"charges": D("950.00")}]
+    assert prove.check(_contain_binding(), xs).findings  # penalty 0 on a refusal
+    result = prove.check(_contain_binding(rejects=["REJECT"]), xs)
+    assert not result.findings and result.rejected == 1
+
+
+@needs_cobc
+def test_a_run_that_skips_the_governing_paragraph_is_not_proven():
+    b = _contain_binding(paragraph="2000-PENALTY")
+    skipped = prove.check(b, [{"charges": D(12)}]).findings
+    assert len(skipped) == 1 and skipped[0].reached is False and not skipped[0].proven
+    truncated = prove.check(b, [{"charges": D("600.00")}]).findings
+    assert truncated[0].reached is True and truncated[0].proven
+
+
+@needs_cobc
+def test_findings_record_truncation_sensitivity_and_build():
+    (f,) = prove.check(_contain_binding(), [{"charges": D("600.00")}]).findings
+    assert f.outputs["penalty"] == D("200.00")  # 1200.00 cut to 3 integer digits
+    assert f.dialect == "holds"  # TRUNC(BIN) keeps 1200.00
+    assert f.build and f.to_json()["build"] == f.build
+    (g,) = prove.check(_contain_binding(), [{"charges": D(12)}]).findings
+    assert g.dialect == "breaks"  # no penalty under either mode

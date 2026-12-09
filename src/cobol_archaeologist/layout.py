@@ -38,13 +38,47 @@ class Item:
     occurs: int = 1
     children: list[Item] = field(default_factory=list)
     conditions: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    redefines: str | None = None
 
     @property
     def size(self) -> int:
         """Characters one occurrence holds in display form."""
         if self.pic is not None:
             return self.pic.digits
-        return sum(child.size * child.occurs for child in self.children)
+        return sum(c.size * c.occurs for c in self.children if c.redefines is None)
+
+    @property
+    def storage(self) -> int:
+        """Bytes one occurrence takes in a record."""
+        if self.pic is not None:
+            digits = self.pic.digits
+            if self.usage in ("COMP-3", "PACKED-DECIMAL"):
+                return digits // 2 + 1
+            if self.usage in ("COMP", "COMP-5", "BINARY"):
+                return 2 if digits <= 4 else 4 if digits <= 9 else 8
+            return digits
+        return sum(c.storage * c.occurs for c in self.children if c.redefines is None)
+
+
+def offsets(record: Item) -> dict[str, tuple[int, int]]:
+    """Byte offset and length of every named item in ``record`` (the first
+    occurrence of anything under an OCCURS)."""
+    found: dict[str, tuple[int, int]] = {}
+
+    def walk(item: Item, at: int) -> None:
+        if item.name != "FILLER":
+            found.setdefault(item.name, (at, item.storage * item.occurs))
+        here = at
+        starts: dict[str, int] = {}
+        for child in item.children:
+            start = starts.get(child.redefines, here) if child.redefines else here
+            starts[child.name] = start
+            walk(child, start)
+            if child.redefines is None:
+                here = start + child.storage * child.occurs
+
+    walk(record, 0)
+    return found
 
 
 _REPEAT = re.compile(r"([9XAVSP])\((\d+)\)")
@@ -66,6 +100,7 @@ _ENTRY = re.compile(r"^\s*(\d{1,2})\s+([A-Z0-9-]+)(.*)$", re.IGNORECASE)
 _PIC = re.compile(r"\bPIC(?:TURE)?\s+(?:IS\s+)?(\S+?)(?=\.?(?:\s|$))", re.IGNORECASE)
 _USAGE = re.compile(r"\b(COMP-3|COMP-5|COMP|BINARY|PACKED-DECIMAL)\b", re.IGNORECASE)
 _OCCURS = re.compile(r"\bOCCURS\s+(\d+)", re.IGNORECASE)
+_REDEFINES = re.compile(r"\bREDEFINES\s+([A-Z0-9-]+)", re.IGNORECASE)
 _VALUE = re.compile(r"\bVALUES?\s+(?:IS\s+|ARE\s+)?(.+?)\.?\s*$", re.IGNORECASE)
 _LITERAL = re.compile(r"'[^']*'|\"[^\"]*\"|[+-]?\d*\.?\d+|[A-Z-]+", re.IGNORECASE)
 
@@ -130,6 +165,8 @@ def fields(source: str, copybooks: list[Path] | None = None) -> dict[str, Item]:
             item.usage = usage[1].upper()
         if occurs := _OCCURS.search(rest):
             item.occurs = int(occurs[1])
+        if redefines := _REDEFINES.search(rest):
+            item.redefines = redefines[1].upper()
         if value := _VALUE.search(rest):
             item.value = value[1].strip().strip("'\"")
         while stack and stack[-1].level >= level:

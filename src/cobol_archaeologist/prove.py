@@ -3,9 +3,24 @@
 A finding is an input on which the program's output is outside what every
 reading of the rule allows (an outcome break), or a pair of inputs differing
 only in something the clause says the output must not depend on, with
-different outputs (an invariance break). Each finding carries its smallest
-failing input, the nearest input that passes, and a replay: the failing input
-is run three more times in fresh directories and must give the same output.
+different outputs (an invariance break).
+
+Containment, so a finding means what it says:
+
+- the input is data only: values encoded through the field's PICTURE;
+- a run the program refuses (a ``rejects`` line of its binding) or that
+  abends is not judged;
+- the failing input is replayed three times in fresh directories and must
+  give the same output;
+- if the binding names the paragraph that decides the outputs, a traced run
+  of the failing input must reach it;
+- the failing input is run again under IBM's other truncation mode,
+  TRUNC(BIN); a finding that does not survive it is marked dialect-sensitive;
+- the finding records the build key: a hash of the compiler, flags, program
+  and copybooks.
+
+A finding is proven when its rule version rests on a primary source and the
+paragraph check, if any, passed.
 """
 
 from __future__ import annotations
@@ -22,6 +37,8 @@ from cobol_archaeologist.rules import Rule
 from cobol_archaeologist.rules import rule as get_rule
 
 REPLAYS = 3
+# IBM's TRUNC(BIN): binary fields hold what their bytes hold.
+OTHER_DIALECT = ("-std=ibm",)
 
 
 @dataclass
@@ -30,6 +47,7 @@ class Observation:
     lines: list[str]
     outputs: dict[str, Any]
     abended: bool = False
+    rejected: bool = False
 
 
 @dataclass
@@ -48,12 +66,15 @@ class Finding:
     failing_inputs: int
     flags: tuple[str, ...]
     clock: str
+    build: str = ""
+    reached: bool | None = None  # governing paragraph reached; None if unnamed
+    dialect: str | None = None  # under TRUNC(BIN): "breaks", "holds" or "no output"
 
     @property
     def proven(self) -> bool:
-        """A finding against a rule read only in a secondary source is shown
-        but not counted as proven."""
-        return self.source == "primary"
+        """Shown but not proven: a rule read only in a secondary source, or a
+        run that never reached the paragraph deciding the outputs."""
+        return self.source == "primary" and self.reached is not False
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -64,6 +85,8 @@ class Finding:
             "kind": self.kind,
             "source": self.source,
             "proven": self.proven,
+            "reached": self.reached,
+            "dialect": self.dialect,
             "inputs": _json(self.inputs),
             "lines": self.lines,
             "outputs": _json(self.outputs),
@@ -71,6 +94,7 @@ class Finding:
             "neighbour": _json(self.neighbour),
             "failing_inputs": self.failing_inputs,
             "flags": list(self.flags),
+            "build": self.build,
             "clock": self.clock,
         }
 
@@ -82,6 +106,7 @@ class Check:
     runs: int = 0
     unrepresentable: int = 0
     abends: int = 0
+    rejected: int = 0
     unreproducible: int = 0
     findings: list[Finding] = field(default_factory=list)
     observations: list[Observation] = field(default_factory=list)
@@ -111,7 +136,14 @@ def _size(x: dict[str, Any]) -> Decimal:
     return total
 
 
-def _distance(a: dict[str, Any], b: dict[str, Any]) -> tuple[int, Decimal]:
+def _distance(
+    a: dict[str, Any],
+    b: dict[str, Any],
+    marked: set[str] | frozenset[str] = frozenset(),
+) -> tuple[int, int, Decimal]:
+    """How far apart two inputs are: how many values differ, how many of
+    those are not thresholds of the rule (a neighbour across a threshold
+    shows the boundary best), then by how much."""
     differing = [k for k in a if a[k] != b.get(k)]
     spread = Decimal(0)
     for k in differing:
@@ -122,7 +154,7 @@ def _distance(a: dict[str, Any], b: dict[str, Any]) -> tuple[int, Decimal]:
             spread += abs(Decimal(x) - Decimal(y))
         else:
             spread += 1
-    return len(differing), spread
+    return len(differing), sum(k not in marked for k in differing), spread
 
 
 def observe(
@@ -134,7 +166,7 @@ def observe(
 ) -> tuple[list[Observation], int]:
     """Run every input the program can represent; returns the observations
     and how many inputs it could not represent."""
-    cache: dict[tuple[str, ...], tuple[dict[str, Any], bool]] = {}
+    cache: dict[tuple[str, ...], tuple[dict[str, Any], bool, bool]] = {}
     observations: list[Observation] = []
     unrepresentable = 0
     assumed = interface.binding.assumed(rule)
@@ -151,20 +183,14 @@ def observe(
         if key not in cache:
             run = cobc.run(build, lines=lines, clock=clock)
             abended = run.timed_out or run.exit_code != 0
-            cache[key] = (interface.outputs(run.stdout), abended)
-        outputs, abended = cache[key]
-        observations.append(Observation(full, lines, outputs, abended))
+            cache[key] = (
+                interface.outputs(run.stdout),
+                abended,
+                interface.rejected(run.stdout),
+            )
+        outputs, abended, rejected = cache[key]
+        observations.append(Observation(full, lines, outputs, abended, rejected))
     return observations, unrepresentable
-
-
-def _replays(
-    build: cobc.Build, interface: Interface, obs: Observation, clock: str
-) -> bool:
-    for _ in range(REPLAYS):
-        run = cobc.run(build, lines=obs.lines, clock=clock)
-        if interface.outputs(run.stdout) != obs.outputs:
-            return False
-    return True
 
 
 @dataclass
@@ -176,6 +202,7 @@ class Target:
     program: Path
     build: cobc.Build
     interface: Interface
+    include: list[Path] = field(default_factory=list)
 
 
 def target(
@@ -191,7 +218,12 @@ def target(
     if not build.ok:
         raise RuntimeError(f"{program.name} does not compile: {build.messages}")
     return Target(
-        binding, get_rule(binding.rule, binding.effective), program, build, interface
+        binding,
+        get_rule(binding.rule, binding.effective),
+        program,
+        build,
+        interface,
+        copybooks,
     )
 
 
@@ -211,42 +243,100 @@ def check(
     return result
 
 
+# ------------------------------------------------------------- containment
+
+
+def _replays(t: Target, obs: Observation, clock: str) -> bool:
+    for _ in range(REPLAYS):
+        run = cobc.run(t.build, lines=obs.lines, clock=clock)
+        if t.interface.outputs(run.stdout) != obs.outputs:
+            return False
+    return True
+
+
+def _reached(t: Target, obs: Observation, clock: str) -> bool | None:
+    """Whether a traced run of ``obs`` enters the binding's paragraph."""
+    paragraph = t.binding.paragraph
+    if not paragraph:
+        return None
+    traced = cobc.compile_program(t.program, include=t.include, trace=True)
+    run = cobc.run(traced, lines=obs.lines, clock=clock)
+    return paragraph.upper() in {p.upper() for p in run.paragraphs()}
+
+
+def _dialect(t: Target, obs: list[Observation], clock: str) -> str:
+    """The same inputs under TRUNC(BIN): "breaks" if the finding stands
+    there too, "holds" if it does not, "no output" if nothing to judge."""
+    other = cobc.compile_program(t.program, include=t.include, flags=OTHER_DIALECT)
+    if not other.ok:
+        return "no output"
+    outputs = []
+    for o in obs:
+        run = cobc.run(other, lines=o.lines, clock=clock)
+        if run.timed_out or run.exit_code != 0 or t.interface.rejected(run.stdout):
+            return "no output"
+        outputs.append(t.interface.outputs(run.stdout))
+    if not all(outputs):
+        return "no output"
+    if len(obs) == 1:
+        return (
+            "breaks" if t.rule.breaks_every_reading(obs[0].x, outputs[0]) else "holds"
+        )
+    watched = t.rule.invariant_outputs or t.rule.outputs
+    a, b = ({k: v for k, v in out.items() if k in watched} for out in outputs)
+    return "breaks" if a != b else "holds"
+
+
 def judge(
     t: Target, observations: list[Observation], clock: str = cobc.DEFAULT_CLOCK
 ) -> Check:
     """Findings from observations already made on ``t``."""
-    rule, build, interface, binding = t.rule, t.build, t.interface, t.binding
+    rule, build, binding = t.rule, t.build, t.binding
     result = Check(program=t.program.name, rule=rule.id)
     result.observations = observations
     result.runs = len({tuple(o.lines) for o in observations})
     result.abends = sum(o.abended for o in observations)
-    judged = [o for o in observations if not o.abended and o.outputs]
+    result.rejected = sum(o.rejected and not o.abended for o in observations)
+    judged = [o for o in observations if not o.abended and not o.rejected and o.outputs]
     program = t.program
+    marked = set(rule.marks)
+
+    def finding(kind: str, worst: Observation, **extra: Any) -> Finding:
+        return Finding(
+            program=program.name,
+            rule=rule.id,
+            cite=rule.cite,
+            effective=rule.effective,
+            kind=kind,
+            source=rule.source,
+            inputs=worst.x,
+            lines=worst.lines,
+            outputs=worst.outputs,
+            flags=build.flags,
+            clock=clock,
+            build=build.key,
+            reached=_reached(t, worst, clock),
+            **extra,
+        )
 
     failing = [o for o in judged if rule.breaks_every_reading(o.x, o.outputs)]
     passing = [o for o in judged if not rule.broken(o.x, o.outputs)]
     if failing:
         worst = min(failing, key=lambda o: _size(o.x))
-        if _replays(build, interface, worst, clock):
-            near = min(passing, key=lambda o: _distance(worst.x, o.x), default=None)
+        if _replays(t, worst, clock):
+            near = min(
+                passing, key=lambda o: _distance(worst.x, o.x, marked), default=None
+            )
             result.findings.append(
-                Finding(
-                    program=program.name,
-                    rule=rule.id,
-                    cite=rule.cite,
-                    effective=rule.effective,
-                    kind="outcome",
-                    source=rule.source,
-                    inputs=worst.x,
-                    lines=worst.lines,
-                    outputs=worst.outputs,
+                finding(
+                    "outcome",
+                    worst,
                     required=rule.broken(worst.x, worst.outputs),
                     neighbour=(
                         {"inputs": near.x, "outputs": near.outputs} if near else None
                     ),
                     failing_inputs=len(failing),
-                    flags=build.flags,
-                    clock=clock,
+                    dialect=_dialect(t, [worst], clock),
                 )
             )
         else:
@@ -271,20 +361,11 @@ def judge(
         if not pairs:
             continue
         a, b = min(pairs, key=lambda p: _size(p[0].x) + _size(p[1].x))
-        if _replays(build, interface, a, clock) and _replays(
-            build, interface, b, clock
-        ):
+        if _replays(t, a, clock) and _replays(t, b, clock):
             result.findings.append(
-                Finding(
-                    program=program.name,
-                    rule=rule.id,
-                    cite=rule.cite,
-                    effective=rule.effective,
-                    kind="invariance",
-                    source=rule.source,
-                    inputs=a.x,
-                    lines=a.lines,
-                    outputs=a.outputs,
+                finding(
+                    "invariance",
+                    a,
                     required={
                         "all": {
                             o: f"must not depend on {var}"
@@ -294,8 +375,7 @@ def judge(
                     },
                     neighbour={"inputs": b.x, "outputs": b.outputs},
                     failing_inputs=len(pairs),
-                    flags=build.flags,
-                    clock=clock,
+                    dialect=_dialect(t, [a, b], clock),
                 )
             )
         else:

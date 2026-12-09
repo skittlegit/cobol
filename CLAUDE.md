@@ -24,10 +24,18 @@ history with it.
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
-Source (`src/cobol_archaeologist/`): `cobc.py` (the GnuCOBOL oracle),
-`cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`, `paragraphs.py`
-(parser), `callgraph.py`, `dataflow.py`, `slicer.py` (static analysis),
-`refs.py` (shared shapes), `stats.py`.
+Source (`src/cobol_archaeologist/`):
+- **Oracle and harness:** `cobc.py` (GnuCOBOL: builds, runs, traces,
+  linking, PARM driver), `files.py` (file definitions, indexed loader),
+  `corpus.py` (corpus programs on their data, spec in `data/harness/`),
+  `layout.py` (PICTURE, encode and decode, record offsets).
+- **Rules and proof:** `rules.py` (the rulebook), `bind.py` (rule ↔ program
+  bindings), `sweep.py` (boundary inputs), `prove.py` (findings and
+  containment), `feasibility.py` (the A1 run).
+- **Parser:** `cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`,
+  `paragraphs.py`.
+- **Static analysis:** `callgraph.py`, `dataflow.py`, `slicer.py`.
+- **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules
 

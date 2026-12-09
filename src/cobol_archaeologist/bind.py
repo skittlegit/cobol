@@ -7,6 +7,9 @@ output to the ``label`` the program prints before it and the ``field`` it
 prints, with an optional ``map`` from printed text to the rule's value or a
 date ``format``.
 ``assume`` fixes rule inputs the program does not see, each with a reason.
+``rejects`` lists the start of any line the program prints when it refuses
+an input (its own validation); such runs are not judged. ``paragraph`` names
+the paragraph that decides the outputs; a failing run must reach it.
 
 The binding is a claim about the program. ``prove`` reports it with every
 finding, and A4 adds sanity runs that reject bindings the program contradicts.
@@ -34,6 +37,8 @@ class Binding:
     effective: str | None = None
     assume: dict[str, Any] = field(default_factory=dict)
     notes: str = ""
+    rejects: list[str] = field(default_factory=list)
+    paragraph: str | None = None
 
     @classmethod
     def load(cls, path: Path, root: Path | None = None) -> Binding:
@@ -47,6 +52,8 @@ class Binding:
             effective=data.get("effective"),
             assume={k: v["value"] for k, v in data.get("assume", {}).items()},
             notes=data.get("notes", ""),
+            rejects=data.get("rejects", []),
+            paragraph=data.get("paragraph"),
         )
 
     def bound_inputs(self) -> set[str]:
@@ -90,6 +97,14 @@ class Interface:
                 value = line["map"][key]
             out.append(encode(item, value))
         return out
+
+    def rejected(self, stdout: str) -> bool:
+        """Whether the program refused the input (a ``rejects`` line)."""
+        return any(
+            line.startswith(prefix)
+            for line in stdout.splitlines()
+            for prefix in self.binding.rejects
+        )
 
     def outputs(self, stdout: str) -> dict[str, Any]:
         """Rule outputs read from the last line printed under each label."""
