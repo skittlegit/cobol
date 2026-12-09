@@ -125,9 +125,9 @@ def observe(
     observations: list[Observation] = []
     unrepresentable = 0
     for x in xs:
-        if not rule.valid(x):
-            continue
         full = {**x, **interface.binding.assume}
+        if not rule.valid(full):
+            continue
         try:
             lines = interface.lines(full)
         except ValueError:
@@ -153,6 +153,34 @@ def _replays(
     return True
 
 
+@dataclass
+class Target:
+    """A compiled program with its binding, ready to run."""
+
+    binding: Binding
+    rule: Rule
+    program: Path
+    build: cobc.Build
+    interface: Interface
+
+
+def target(
+    binding: Binding, program: Path | None = None, copybooks: list[Path] | None = None
+) -> Target:
+    """Compile the bound program (or ``program``, a variant with the same
+    interface) and resolve its binding."""
+    program = Path(program or binding.program)
+    copybooks = copybooks or [binding.program.parent]
+    source = program.read_text(encoding="utf-8", errors="replace")
+    interface = Interface(binding, source, copybooks)
+    build = cobc.compile_program(program, include=copybooks)
+    if not build.ok:
+        raise RuntimeError(f"{program.name} does not compile: {build.messages}")
+    return Target(
+        binding, get_rule(binding.rule, binding.effective), program, build, interface
+    )
+
+
 def check(
     binding: Binding,
     xs: list[dict[str, Any]],
@@ -162,20 +190,24 @@ def check(
 ) -> Check:
     """Run ``xs`` on the bound program (or on ``program``, a variant with the
     same interface) and report findings against the binding's rule."""
-    program = Path(program or binding.program)
-    copybooks = copybooks or [binding.program.parent]
-    rule = get_rule(binding.rule, binding.effective)
-    source = program.read_text(encoding="utf-8", errors="replace")
-    interface = Interface(binding, source, copybooks)
-    build = cobc.compile_program(program, include=copybooks)
-    if not build.ok:
-        raise RuntimeError(f"{program.name} does not compile: {build.messages}")
-    result = Check(program=program.name, rule=rule.id)
-    observations, result.unrepresentable = observe(build, interface, rule, xs, clock)
+    t = target(binding, program, copybooks)
+    observations, unrepresentable = observe(t.build, t.interface, t.rule, xs, clock)
+    result = judge(t, observations, clock)
+    result.unrepresentable = unrepresentable
+    return result
+
+
+def judge(
+    t: Target, observations: list[Observation], clock: str = cobc.DEFAULT_CLOCK
+) -> Check:
+    """Findings from observations already made on ``t``."""
+    rule, build, interface, binding = t.rule, t.build, t.interface, t.binding
+    result = Check(program=t.program.name, rule=rule.id)
     result.observations = observations
     result.runs = len({tuple(o.lines) for o in observations})
     result.abends = sum(o.abended for o in observations)
     judged = [o for o in observations if not o.abended and o.outputs]
+    program = t.program
 
     failing = [o for o in judged if rule.breaks_every_reading(o.x, o.outputs)]
     passing = [o for o in judged if not rule.broken(o.x, o.outputs)]
