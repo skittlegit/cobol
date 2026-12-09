@@ -115,11 +115,19 @@ def statements(t: prove.Target) -> dict[int, str]:
     ELSE and WHEN are left out: a trace shows the statements under them."""
     analysis = Analysis(t.program, t.include)
     model = analysis._model
-    return {
-        u.line_start: u.text.splitlines()[0].strip()
-        for u in model.units
-        if u.kind not in ("ELSE", "WHEN") and not analysis.never_runs(u.line_start)
-    }
+    out = {}
+    for u in model.units:
+        if u.kind in ("ELSE", "WHEN") or analysis.never_runs(u.line_start):
+            continue
+        # A nested IF's unit starts on the ELSE before it; the trace shows
+        # the IF on its own line.
+        rows = u.text.splitlines()
+        skip = next(
+            (i for i, row in enumerate(rows) if row.strip().upper() != "ELSE"),
+            0,
+        )
+        out[u.line_start + skip] = rows[skip].strip() if rows else ""
+    return out
 
 
 def reached(t: prove.Target, xs: list[dict[str, Any]]) -> set[int]:
@@ -214,6 +222,8 @@ def claude_inputs(name: str, rule: Rule) -> list[dict[str, Any]]:
 def coverage() -> list[dict[str, Any]]:
     rows = []
     for path in detect.bindings():
+        if not (OUT / "session" / "programs" / path.stem).is_dir():
+            continue  # bound after the session (A9)
         _binding, t, xs = _swept(path)
         mine = claude_inputs(path.stem, t.rule)
         runs = statements(t)
@@ -325,6 +335,53 @@ def compare() -> list[dict[str, Any]]:
     return rows
 
 
+MISSED_RANDOM = 2000
+
+
+def missed() -> list[dict[str, Any]]:
+    """Re-run every observable mutant both arms missed on the sweep, Claude's
+    inputs and :data:`MISSED_RANDOM` more random inputs, and say whether any
+    run breaks every reading, some readings, or none."""
+    rows = json.loads((OUT / "compare.json").read_text())
+    names = {r["program"] for r in rows}
+    mutants = {m.id: (n, m) for n, m in dev_mutants(sorted(names))}
+    out = []
+    for r in rows:
+        if not r.get("observable") or r["sweep+claude"] or r["sweep+random"]:
+            continue
+        name, m = mutants[r["id"]]
+        binding = Binding.load(detect.BINDINGS / f"{name}.json")
+        with tempfile.TemporaryDirectory(prefix="a8_") as tmp:
+            program, include = _variant(name, m, Path(tmp))
+            t = prove.target(binding, program, include)
+            xs = sweep.inputs(t.rule, program.read_text(), binding.bound_inputs())
+            every = (
+                xs
+                + claude_inputs(name, t.rule)
+                + random_inputs(t.rule, MISSED_RANDOM, zlib.crc32(m.id.encode()))
+            )
+            obs, _ = prove.observe(t.build, t.interface, t.rule, every)
+            judged = [o for o in obs if not o.abended and not o.rejected and o.outputs]
+            check = prove.judge(t, obs)
+        row = {
+            "program": name,
+            **m.to_json(),
+            "runs": len({tuple(o.lines) for o in obs}),
+            "every reading": sum(
+                t.rule.breaks_every_reading(o.x, o.outputs) for o in judged
+            ),
+            "some readings": sum(bool(t.rule.broken(o.x, o.outputs)) for o in judged),
+            "proven": any(f.proven for f in check.findings),
+        }
+        out.append(row)
+        print(
+            f"{name:10} {m.operator:5} every={row['every reading']} "
+            f"some={row['some readings']} proven={row['proven']:d}",
+            flush=True,
+        )
+    return out
+
+
 def report(rows: list[dict[str, Any]], cover: list[dict[str, Any]]) -> str:
     judged = [r for r in rows if "skipped" not in r and r["observable"]]
     a = sum(r["sweep+claude"] for r in judged)
@@ -393,7 +450,16 @@ def main(argv: list[str]) -> int:
         cover = json.loads((OUT / "coverage.json").read_text())
         (OUT / "results.md").write_text(report(rows, cover))
         return 0
-    print("usage: directed packet <folder> | coverage | compare")
+    if argv[:1] == ["missed"]:
+        rows = missed()
+        (OUT / "missed.json").write_text(json.dumps(rows, indent=1) + "\n")
+        return 0
+    if argv[:1] == ["report"]:
+        rows = json.loads((OUT / "compare.json").read_text())
+        cover = json.loads((OUT / "coverage.json").read_text())
+        (OUT / "results.md").write_text(report(rows, cover))
+        return 0
+    print("usage: directed packet <folder> | coverage | compare | missed | report")
     return 2
 
 

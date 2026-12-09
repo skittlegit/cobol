@@ -2,7 +2,22 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A7 done. Every one of the 126 seed and temporal
+**Current result:** A8 done. A separate Claude session (Opus, offline,
+$4.35) wrote 743 inputs for the 67 bound programs:
+- They reach no statement the sweep missed (605 of 612 run; the seven left
+  cannot run under their bindings).
+- They add one proven finding: T6BO05, which the sweep missed.
+- With an equal run budget on 185 observable dev mutants, they find 117 and
+  random inputs 115. The arms differ on two mutants, so exact McNemar p = 0.5:
+  no difference.
+- All 68 mutants both arms missed change outputs within the rule, or break
+  only some readings. Every mutant that breaks every reading was found (117
+  of 117).
+
+So the recall gate is restated on *violating* mutants (method change 1 of 3,
+in `docs/plan.md`). It goes to the gate review before A10.
+
+A7 done. Every one of the 126 seed and temporal
 programs is either bound (67) or has a recorded reason it is not (59). The
 sweep proves 33 findings on 32 unmodified programs, and every one is a real
 defect with a class from the evidence:
@@ -19,7 +34,7 @@ Five problems surfaced and were fixed:
 - Two static-analysis gaps.
 - A card-activation validity gap that gave one false finding.
 
-The sweep misses one drifted program (T6BO05), which is left for A8.
+The sweep misses one drifted program (T6BO05); Claude's inputs in A8 find it.
 
 A3 done. A blind Claude session encoded all 20 rules
 from the clause text alone, and a second session re-ran two rules whose
@@ -51,7 +66,7 @@ A2: 20 rules in 47 versions, and A1 re-run on them with no verdict changed.
 A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
-Next: A8.
+Next: A9.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -63,15 +78,16 @@ Next: A8.
 | A5 | Static analysis | done | 2–3 h | 2.5 h |
 | A6 | Mutation operators | done | 3–4 h | 2.5 h |
 | A7 | Detect | done | 5–6 h | 5 h |
-| A8 | Claude's inputs | next | 4–5 h | |
-| A9 | Third-party stratum | todo | 6–10 h | |
+| A8 | Claude's inputs | done | 4–5 h | 4 h |
+| A9 | Third-party stratum | next | 6–10 h | |
 | A10 | Blind benchmark | todo | 7–9 h | |
 | A11 | Fix | todo | 2 h | |
 | A12 | Report and README | todo | 3 h | |
 
 ## Waiting on the user
 
-- **Before A10's test run:** approval of the gates in `docs/plan.md`.
+- **Before A10's test run:** approval of the gates in `docs/plan.md`,
+  including the recorded method changes.
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no
   proven findings.

@@ -25,6 +25,7 @@ history with it.
 | `data/blind/` | Blind sessions: packets, their rulebooks, notes and transcripts. |
 | `data/bindings/` | One binding per bound program; `unbound.json` gives every other program a reason. |
 | `data/detect/` | The A7 detection results over every bound program. |
+| `data/directed/` | A8: Claude's inputs session, coverage and the equal-budget comparison. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
 Source (`src/cobol_archaeologist/`):
@@ -42,7 +43,8 @@ Source (`src/cobol_archaeologist/`):
   binding suggestions), over `dataflow.py` (fields, def/use) and `slicer.py`
   (the statement model).
 - **Evaluation:** `blind.py` (the blind second encoding: packet and
-  comparison), `mutate.py` (mutation operators, benign edits, change events).
+  comparison), `mutate.py` (mutation operators, benign edits, change events),
+  `directed.py` (Claude's inputs: packet, coverage, equal-budget comparison).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

@@ -85,19 +85,35 @@ they never change after.
 | Findings that reproduce three times from their command in a fresh directory | 100% |
 | Findings on benign edits (at least 100) | 0 |
 | Findings on conformant programs not explained by a proven real defect | 0 |
-| Recall on observable mutants, overall | ≥ 0.80, and 95% exact lower bound ≥ 0.70 |
-| Recall per class D1–D6, at least 30 mutants each | ≥ 0.70 |
+| Proven findings on mutants that break no reading, or only some readings | 0 |
+| Recall on violating mutants, overall | ≥ 0.80, and 95% exact lower bound ≥ 0.70 |
+| Recall per class D1–D6, at least 30 violating mutants each | ≥ 0.70 |
 | Sweep plus Claude vs sweep alone, equal run budget | Exact McNemar p < 0.05 |
 | Real RBI change events, at least 20: flagged under the version in force, not under the version written for | ≥ 0.80 |
 | Third-party stratum, at least 30 mutants | Recall ≥ 0.60 and 0 unexplained findings |
 | Rules from secondary sources only, or where the two encodings disagree | Produce no proven findings |
 
+A drift mutant is **violating** when some input in its label set breaks
+every reading of the rule on the mutant and not on its base. The label set
+is the sweep's inputs, Claude's, and 2,000 random inputs seeded by the
+mutant's id; the rulebook decides, never Claude. A mutant that changes what
+the program prints but breaks no reading, or only some, is a conformant
+change: it must draw no proven finding.
+
 The test seed is the hash of the freeze commit. Dev uses a fixed seed, with at
-most three recorded method changes before the freeze.
+most three recorded method changes before the freeze:
+
+1. **A8, recall label** (proposed with the gates). The gates first counted
+   recall on *observable* mutants, those whose outputs differ from their
+   base on some input. On dev, all 68 observable mutants that both arms
+   missed broke no reading of the rule, or only some, on 2,000 more random
+   inputs. Every mutant that broke every reading was found (117 of 117).
+   Recall is restated on violating mutants, and conformant changes gained
+   their own gate.
 
 **Reported, not gated:** read-only claims that turned out false once they had
-to be proven (scored on the same labels); recall with unobservable mutants
-included; dialect-sensitive findings; line agreement; coverage.
+to be proven (scored on the same labels); recall on observable mutants
+and with unobservable mutants included; dialect-sensitive findings; line agreement; coverage.
 
 ## Risks
 
