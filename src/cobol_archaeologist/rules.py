@@ -2,7 +2,9 @@
 
 A rule takes values for its inputs (in the regulation's terms, not the
 program's) and says, for each reasonable reading of the clause, which outputs
-are allowed. A program breaks a rule on an input only when its output is
+are allowed. A rule constrains only what its clause requires or forbids: an
+outcome more favourable to the customer than the clause demands (a larger
+penalty paid, consent sought when not needed, an earlier review) is allowed. A program breaks a rule on an input only when its output is
 outside what every reading allows. ``invariant_to`` lists inputs the clause
 says an output must not depend on; that is checked with a pair of runs.
 
@@ -33,6 +35,10 @@ class Allowed:
 
 def exactly(expected: Any) -> Allowed:
     return Allowed(lambda value: value == expected, f"= {expected}")
+
+
+def one_of(*allowed: Any) -> Allowed:
+    return Allowed(lambda value: value in allowed, f"one of {list(allowed)}")
 
 
 def at_least(floor: Any) -> Allowed:
@@ -179,7 +185,9 @@ LATE_CHARGE = Rule(
 
 def _refund_cutoff_required(x: dict[str, Any]) -> dict[str, Allowed]:
     cutoff = min(x["credit_limit"] * _d("0.01"), _d(5000))
-    return {"consent_required": exactly(x["refund"] > cutoff)}
+    if x["refund"] > cutoff:
+        return {"consent_required": exactly(True)}
+    return {"consent_required": ANYTHING}
 
 
 def _refund_cutoff_probes() -> list[dict[str, Any]]:
@@ -220,7 +228,7 @@ UNSOLICITED_PENALTY = Rule(
     effective="2025-11-28",
     inputs=(Var("charges", "amount"),),
     outputs=("penalty",),
-    readings={"twice the charges": lambda x: {"penalty": exactly(2 * x["charges"])}},
+    readings={"twice the charges": lambda x: {"penalty": at_least(2 * x["charges"])}},
     probes=lambda: [
         {"charges": _d(v)} for v in ("0", "0.01", "1", "499.99", "1250.50")
     ],
@@ -260,7 +268,7 @@ def _cic_update_required(x: dict[str, Any]) -> dict[str, Allowed]:
         return {"action": exactly("hold")}
     if x["days_since_settlement"] > 30:
         return {"action": exactly("sla_breached")}
-    return {"action": exactly("within_sla")}
+    return {"action": one_of("within_sla", "sla_breached")}
 
 
 CIC_UPDATE = Rule(
@@ -287,7 +295,7 @@ def _grievance_readings() -> dict[str, Reading]:
     def reading(first_day: int) -> Reading:
         def required(x: dict[str, Any]) -> dict[str, Allowed]:
             days = (x["check_date"] - x["complaint_date"]).days
-            return {"eligible": exactly(days >= first_day)}
+            return {"eligible": exactly(True) if days >= first_day else ANYTHING}
 
         return required
 
@@ -341,7 +349,7 @@ def bo_partnership(effective: str) -> Rule:
 
     def required(x: dict[str, Any]) -> dict[str, Allowed]:
         owner = x["capital_pct"] > threshold or x["profit_pct"] > threshold
-        return {"is_bo": exactly(owner)}
+        return {"is_bo": exactly(True) if owner else ANYTHING}
 
     return Rule(
         id="bo-partnership",
@@ -368,10 +376,12 @@ def _kyc_periodic_readings() -> dict[str, Reading]:
     every = {"high": 2, "medium": 8, "low": 10}
 
     def due_at_mark(x: dict[str, Any]) -> dict[str, Allowed]:
-        return {"due": exactly(x["years_since_kyc"] >= every[x["risk"]])}
+        due = x["years_since_kyc"] >= every[x["risk"]]
+        return {"due": exactly(True) if due else ANYTHING}
 
     def overdue_after_mark(x: dict[str, Any]) -> dict[str, Allowed]:
-        return {"due": exactly(x["years_since_kyc"] > every[x["risk"]])}
+        due = x["years_since_kyc"] > every[x["risk"]]
+        return {"due": exactly(True) if due else ANYTHING}
 
     return {"due at the mark": due_at_mark, "due after the mark": overdue_after_mark}
 
