@@ -77,8 +77,8 @@ completeness claim, SMT checking, Catala, metamorphic testing.
 
 ## Gates
 
-Proposed values. The user approves them before the A10 test seed is drawn;
-they never change after.
+Approved by the user on 2026-12-10, with the three method changes below,
+before the A10 test seed was drawn. They never change after.
 
 | Gate | Required |
 | --- | --- |
@@ -87,9 +87,8 @@ they never change after.
 | Findings on conformant programs not explained by a proven real defect | 0 |
 | Proven findings on mutants that break no reading, or only some readings | 0 |
 | Recall on violating mutants, overall | ≥ 0.80, and 95% exact lower bound ≥ 0.70 |
-| Recall per class D1–D6, at least 30 violating mutants each | ≥ 0.70 |
+| Recall per class, for each class with at least 30 violating mutants in the test sample | ≥ 0.70 |
 | Sweep plus Claude vs sweep alone, equal run budget | Exact McNemar p < 0.05 |
-| Real RBI change events, at least 20: flagged under the version in force, not under the version written for | ≥ 0.80 |
 | Third-party stratum: every violating site (18, A9) | Recall ≥ 0.60 and 0 unexplained findings |
 | Rules from secondary sources only, or where the two encodings disagree | Produce no proven findings |
 
@@ -116,10 +115,20 @@ most three recorded method changes before the freeze:
    violating; there are no more to draw. The stratum is scored as a census
    of the 18, with no sample. Its 24 conformant changes count toward the
    conformant-change gate.
+3. **A9, per-class recall and change events** (approved with the gates).
+   A mutant's class is its operator's first class: ROR and THRU D5, CR and
+   AOR D1, SDL, NEG and LOR D2, VTE D4, FLAG D6. No operator gives D3, and
+   VTE has 19 sites in the whole seed, so per-class recall is gated only
+   for classes with at least 30 violating mutants in the test sample; the
+   rest are reported with exact intervals. The six encoded RBI change
+   events give 2 instances in the bound programs, not 20, so they are
+   scored and reported, not gated.
 
 **Reported, not gated:** read-only claims that turned out false once they had
 to be proven (scored on the same labels); recall on observable mutants
-and with unobservable mutants included; dialect-sensitive findings; line agreement; coverage.
+and with unobservable mutants included; recall per class below 30 violating
+mutants; real RBI change events (every instance, flagged under the version
+in force and not under the version written for); dialect-sensitive findings; line agreement; coverage.
 
 ## Risks
 

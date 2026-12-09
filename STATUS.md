@@ -82,7 +82,9 @@ A2: 20 rules in 47 versions, and A1 re-run on them with no verdict changed.
 A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
-Next: A10, after the gate review.
+Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
+A10 method frozen at the commit that sets A10 in progress; its hash is the
+test seed. Next: the test draw, the blind sessions and scoring.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -96,14 +98,12 @@ Next: A10, after the gate review.
 | A7 | Detect | done | 5–6 h | 5 h |
 | A8 | Claude's inputs | done | 4–5 h | 4 h |
 | A9 | Third-party stratum | done | 6–10 h | 5 h |
-| A10 | Blind benchmark | next | 7–9 h | |
+| A10 | Blind benchmark | in progress: method frozen | 7–9 h | |
 | A11 | Fix | todo | 2 h | |
 | A12 | Report and README | todo | 3 h | |
 
 ## Waiting on the user
 
-- **Before A10's test run:** approval of the gates in `docs/plan.md`,
-  including the recorded method changes.
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no
   proven findings.

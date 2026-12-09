@@ -152,6 +152,44 @@ def reached(t: prove.Target, xs: list[dict[str, Any]]) -> set[int]:
     return lines
 
 
+def write_program(
+    dest: Path, binding_path: Path, t: prove.Target, xs: list[dict[str, Any]]
+) -> None:
+    """One program's folder of a session packet: its source, copybooks and
+    called programs, its binding and ``sweep.json``."""
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy(t.program, dest / t.program.name)
+    for extra in [*cobc._copybooks(t.program.read_text(), t.include), *t.modules]:
+        shutil.copy(extra, dest / Path(extra).name)
+    data = json.loads(binding_path.read_text(encoding="utf-8"))
+    data["program"] = t.program.name
+    (dest / "binding.json").write_text(json.dumps(data, indent=2) + "\n")
+    runs = statements(t)
+    missed = sorted(set(runs) - reached(t, xs))
+    tried = {
+        v.name: sorted(
+            {json.dumps(value_to_json(x[v.name])) for x in xs if v.name in x}
+        )
+        for v in t.rule.inputs
+    }
+    (dest / "sweep.json").write_text(
+        json.dumps(
+            {
+                "rule": t.rule.id,
+                "version in force": t.rule.effective,
+                "interface": _interface(t.rule),
+                "values tried": {
+                    k: [json.loads(v) for v in vs] for k, vs in tried.items()
+                },
+                "inputs tried": len(xs),
+                "statements never run": {str(n): runs[n] for n in missed},
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
+
 def packet(folder: Path) -> None:
     folder = Path(folder)
     (folder / "programs").mkdir(parents=True, exist_ok=True)
@@ -159,39 +197,24 @@ def packet(folder: Path) -> None:
     shutil.copy(ROOT / "src" / "cobol_archaeologist" / "rules.py", folder / "rules.py")
     for path in detect.bindings():
         _binding, t, xs = _swept(path)
-        dest = folder / "programs" / path.stem
-        dest.mkdir(exist_ok=True)
-        shutil.copy(t.program, dest / t.program.name)
-        for extra in [*cobc._copybooks(t.program.read_text(), t.include), *t.modules]:
-            shutil.copy(extra, dest / Path(extra).name)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data["program"] = t.program.name
-        (dest / "binding.json").write_text(json.dumps(data, indent=2) + "\n")
-        runs = statements(t)
-        missed = sorted(set(runs) - reached(t, xs))
-        tried = {
-            v.name: sorted(
-                {json.dumps(value_to_json(x[v.name])) for x in xs if v.name in x}
-            )
-            for v in t.rule.inputs
-        }
-        (dest / "sweep.json").write_text(
-            json.dumps(
-                {
-                    "rule": t.rule.id,
-                    "version in force": t.rule.effective,
-                    "interface": _interface(t.rule),
-                    "values tried": {
-                        k: [json.loads(v) for v in vs] for k, vs in tried.items()
-                    },
-                    "inputs tried": len(xs),
-                    "statements never run": {str(n): runs[n] for n in missed},
-                },
-                indent=2,
-            )
-            + "\n"
-        )
+        write_program(folder / "programs" / path.stem, path, t, xs)
     (folder / "TASK.md").write_text(TASK)
+
+
+def valid_inputs(rule: Rule, rows: list[Any]) -> list[dict[str, Any]]:
+    """The rows that name exactly the rule's inputs and parse, as inputs;
+    the rest are dropped, never repaired."""
+    names = {v.name for v in rule.inputs}
+    out = []
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != names:
+            continue
+        try:
+            [x] = inputs_from_json(rule, [row])
+        except (ValueError, TypeError, ArithmeticError, KeyError):
+            continue
+        out.append(x)
+    return out
 
 
 def claude_inputs(name: str, rule: Rule) -> list[dict[str, Any]]:
@@ -201,17 +224,7 @@ def claude_inputs(name: str, rule: Rule) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     rows = json.loads(path.read_text(encoding="utf-8"))[:PER_PROGRAM]
-    names = {v.name for v in rule.inputs}
-    out = []
-    for row in rows:
-        if set(row) != names:
-            continue
-        try:
-            [x] = inputs_from_json(rule, [row])
-        except (ValueError, TypeError, ArithmeticError):
-            continue
-        out.append(x)
-    return out
+    return valid_inputs(rule, rows)
 
 
 # ------------------------------------------------------------- coverage
