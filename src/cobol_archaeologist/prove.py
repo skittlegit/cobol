@@ -33,6 +33,7 @@ from typing import Any
 
 from cobol_archaeologist import cobc
 from cobol_archaeologist.bind import Binding, Interface, value_to_json
+from cobol_archaeologist.bind import interface as make_interface
 from cobol_archaeologist.rules import Rule
 from cobol_archaeologist.rules import rule as get_rule
 
@@ -193,13 +194,8 @@ def observe(
             continue
         key = tuple(lines)
         if key not in cache:
-            run = cobc.run(build, lines=lines, clock=clock)
-            abended = run.timed_out or run.exit_code != 0
-            cache[key] = (
-                interface.outputs(run.stdout),
-                abended,
-                interface.rejected(run.stdout),
-            )
+            seen = interface.execute(build, lines, clock)
+            cache[key] = (seen.outputs, seen.abended, seen.rejected)
         outputs, abended, rejected = cache[key]
         observations.append(Observation(full, lines, outputs, abended, rejected))
     return observations, unrepresentable
@@ -226,9 +222,9 @@ def target(
     program = Path(program or binding.program)
     copybooks = copybooks or [binding.program.parent]
     source = program.read_text(encoding="utf-8", errors="replace")
-    interface = Interface(binding, source, copybooks)
+    interface = make_interface(binding, source, copybooks)
     modules = cobc.callees(program, copybooks)
-    build = cobc.compile_program(program, include=copybooks, modules=modules)
+    build = interface.compile(program, copybooks, modules)
     if not build.ok:
         raise RuntimeError(f"{program.name} does not compile: {build.messages}")
     return Target(
@@ -263,8 +259,7 @@ def check(
 
 def _replays(t: Target, obs: Observation, clock: str) -> bool:
     for _ in range(REPLAYS):
-        run = cobc.run(t.build, lines=obs.lines, clock=clock)
-        if t.interface.outputs(run.stdout) != obs.outputs:
+        if t.interface.execute(t.build, obs.lines, clock).outputs != obs.outputs:
             return False
     return True
 
@@ -274,10 +269,8 @@ def _reached(t: Target, obs: Observation, clock: str) -> bool | None:
     paragraph = t.binding.paragraph
     if not paragraph:
         return None
-    traced = cobc.compile_program(
-        t.program, include=t.include, trace=True, modules=t.modules
-    )
-    run = cobc.run(traced, lines=obs.lines, clock=clock)
+    traced = t.interface.compile(t.program, t.include, t.modules, trace=True)
+    run = t.interface.execute(traced, obs.lines, clock).run
     return paragraph.upper() in {p.upper() for p in run.paragraphs()}
 
 
@@ -290,17 +283,15 @@ def _dialect(
     """The same inputs under other ``flags`` (TRUNC(BIN) by default):
     "breaks" if the finding stands there too, "holds" if it does not, "no
     output" if nothing to judge."""
-    other = cobc.compile_program(
-        t.program, include=t.include, flags=flags, modules=t.modules
-    )
+    other = t.interface.compile(t.program, t.include, t.modules, flags=flags)
     if not other.ok:
         return "no output"
     outputs = []
     for o in obs:
-        run = cobc.run(other, lines=o.lines, clock=clock)
-        if run.timed_out or run.exit_code != 0 or t.interface.rejected(run.stdout):
+        seen = t.interface.execute(other, o.lines, clock)
+        if seen.abended or seen.rejected:
             return "no output"
-        outputs.append(t.interface.outputs(run.stdout))
+        outputs.append(seen.outputs)
     if not all(outputs):
         return "no output"
     if len(obs) == 1:

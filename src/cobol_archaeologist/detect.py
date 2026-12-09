@@ -29,6 +29,7 @@ from typing import Any
 
 from cobol_archaeologist import prove, sweep
 from cobol_archaeologist.bind import Binding, value_to_json
+from cobol_archaeologist.corpus import Corpus
 from cobol_archaeologist.rules import VERSIONS, Rule
 from cobol_archaeologist.static import Analysis
 
@@ -167,7 +168,9 @@ def classify(
 def detect(path: Path) -> dict[str, Any]:
     binding = Binding.load(path)
     program = program_of(path.stem)
-    include = [program.parent, SEED]
+    include = (
+        Corpus(binding.corpus).include if binding.corpus else [program.parent, SEED]
+    )
     t = prove.target(binding, program, include)
     xs = sweep.inputs(
         t.rule, program.read_text(encoding="utf-8"), binding.bound_inputs()

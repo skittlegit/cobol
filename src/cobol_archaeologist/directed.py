@@ -132,9 +132,7 @@ def statements(t: prove.Target) -> dict[int, str]:
 
 def reached(t: prove.Target, xs: list[dict[str, Any]]) -> set[int]:
     """Program lines the inputs execute, from traced runs."""
-    traced = cobc.compile_program(
-        t.program, include=t.include, trace=True, modules=t.modules
-    )
+    traced = t.interface.compile(t.program, t.include, t.modules, trace=True)
     name = t.program.name.upper()
     lines: set[int] = set()
     seen: set[tuple[str, ...]] = set()
@@ -149,7 +147,7 @@ def reached(t: prove.Target, xs: list[dict[str, Any]]) -> set[int]:
         if key in seen:
             continue
         seen.add(key)
-        run = cobc.run(traced, lines=list(key))
+        run = t.interface.execute(traced, list(key)).run
         lines |= {line for file, line in run.reached() if file == name}
     return lines
 

@@ -51,12 +51,16 @@ class Corpus:
 
     @cached_property
     def _layouts(self) -> dict[str, Item]:
-        out = {}
-        for dd, entry in self.spec["data"].items():
-            text = (self.root / "cpy" / entry["copybook"]).read_text(errors="replace")
-            source = f"       DATA DIVISION.\n{text}\n       PROCEDURE DIVISION.\n"
-            out[dd] = fields(source)[entry["record"]]
-        return out
+        return {
+            dd: self.record(entry["copybook"], entry["record"])
+            for dd, entry in self.spec["data"].items()
+        }
+
+    def record(self, copybook: str, name: str) -> Item:
+        """The record ``name`` laid out by ``copybook``."""
+        text = (self.root / "cpy" / copybook).read_text(errors="replace")
+        source = f"       DATA DIVISION.\n{text}\n       PROCEDURE DIVISION.\n"
+        return fields(source)[name]
 
     def layout(self, dd: str) -> Item:
         return self._layouts[dd]
@@ -83,23 +87,33 @@ class Corpus:
             ]
         return out
 
-    def build(self, name: str, trace: bool = False) -> cobc.Build:
-        """The program with what it calls, and a PARM driver if it takes a
+    def build(
+        self,
+        name: str,
+        trace: bool = False,
+        program: Path | None = None,
+        flags: tuple[str, ...] = cobc.FLAGS,
+        include: list[Path] | None = None,
+    ) -> cobc.Build:
+        """The program (or ``program``, a variant of it, with copybooks first
+        from ``include``) with what it calls, and a PARM driver if it takes a
         PARM. A spec may add lexical flags (a tab width) for one program."""
         spec = self.spec["batch"].get(name, {})
-        program = self.program(name)
-        modules = cobc.callees(program, [program.parent])
-        flags = (*cobc.FLAGS, *spec.get("flags", ()))
+        original = self.program(name)
+        program = program or original
+        modules = cobc.callees(program, [original.parent])
+        flags = (*flags, *spec.get("flags", ()))
+        include = include or self.include
         if "parm" in spec:
             return cobc.compile_program(
                 cobc.parm_driver(program),
-                self.include,
+                include,
                 flags=flags,
                 trace=trace,
                 modules=[program, *modules],
             )
         return cobc.compile_program(
-            program, self.include, flags=flags, trace=trace, modules=modules
+            program, include, flags=flags, trace=trace, modules=modules
         )
 
     def run(

@@ -1,0 +1,58 @@
+{
+  "program": "data/programs/seed/CBACT04C.cbl",
+  "corpus": "carddemo",
+  "rule": "interest-base",
+  "records": {
+    "TCATBAL-FILE": {
+      "rows": [
+        {
+          "base": 0,
+          "set": [
+            {"field": "TRANCAT-TYPE-CD", "value": "01"},
+            {"field": "TRANCAT-CD", "value": 1},
+            {"field": "TRAN-CAT-BAL", "input": "outstanding"}
+          ]
+        },
+        {
+          "base": 0,
+          "set": [
+            {"field": "TRANCAT-TYPE-CD", "value": "02"},
+            {"field": "TRANCAT-CD", "value": 1},
+            {"field": "TRAN-CAT-BAL", "input": "payments", "times": -1}
+          ]
+        },
+        {
+          "base": 0,
+          "set": [
+            {"field": "TRANCAT-TYPE-CD", "value": "05"},
+            {"field": "TRANCAT-CD", "value": 1},
+            {"field": "TRAN-CAT-BAL", "input": "refunds", "times": -1}
+          ]
+        },
+        {
+          "base": 0,
+          "set": [
+            {"field": "TRANCAT-TYPE-CD", "value": "06"},
+            {"field": "TRANCAT-CD", "value": 1},
+            {"field": "TRAN-CAT-BAL", "input": "reversals", "times": -1}
+          ]
+        }
+      ]
+    }
+  },
+  "outputs": {
+    "interest": {
+      "file": "TRANSACT-FILE",
+      "layout": {"copybook": "CVTRA05Y.cpy", "record": "TRAN-RECORD"},
+      "sum": "TRAN-AMT"
+    }
+  },
+  "paragraph": "1300-COMPUTE-INTEREST",
+  "assume": {
+    "rate_pct": {
+      "value": "1.25",
+      "why": "The rate is reference data: account 1's disclosure group A000000000 holds 15.00% a year for purchases (01/0001), refunds (05/0001) and reversals (06/0001), and 0% for payments (02/0001); the program charges a month's interest as balance x rate / 1200, so 1.25% for the month."
+    }
+  },
+  "notes": "Account 1 with one balance per category, as CBTRN02C leaves them: purchases (the outstanding amount) positive, and payments, refunds and reversals negative, since CardDemo posts credits as negative amounts. Interest is the sum of the interest transactions CBACT04C writes for the account."
+}

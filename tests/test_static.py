@@ -268,10 +268,10 @@ def test_sweeps_agree_with_traces():
         json.loads(line)
         for line in (FEASIBILITY / "mutants.jsonl").read_text().splitlines()
     ]
-    cases = [
+    cases = [  # corpus programs: test_carddemo_agrees_with_traces
         (p.stem, None)
         for p in sorted((ROOT / "data" / "bindings").glob("*.json"))
-        if p.stem.isupper()
+        if p.stem.isupper() and Binding.load(p).corpus is None
     ]
     cases += [(m["base"], m) for m in mutants]
     with ThreadPoolExecutor(max_workers=16) as pool:

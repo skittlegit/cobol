@@ -90,7 +90,7 @@ they never change after.
 | Recall per class D1–D6, at least 30 violating mutants each | ≥ 0.70 |
 | Sweep plus Claude vs sweep alone, equal run budget | Exact McNemar p < 0.05 |
 | Real RBI change events, at least 20: flagged under the version in force, not under the version written for | ≥ 0.80 |
-| Third-party stratum, at least 30 mutants | Recall ≥ 0.60 and 0 unexplained findings |
+| Third-party stratum: every violating site (18, A9) | Recall ≥ 0.60 and 0 unexplained findings |
 | Rules from secondary sources only, or where the two encodings disagree | Produce no proven findings |
 
 A drift mutant is **violating** when some input in its label set breaks
@@ -110,6 +110,12 @@ most three recorded method changes before the freeze:
    inputs. Every mutant that broke every reading was found (117 of 117).
    Recall is restated on violating mutants, and conformant changes gained
    their own gate.
+2. **A9, stratum size** (proposed with the gates). The stratum gate asked
+   for at least 30 mutants. The two bindable CardDemo programs give 750
+   drift sites, of which 42 show through their bindings and 18 are
+   violating; there are no more to draw. The stratum is scored as a census
+   of the 18, with no sample. Its 24 conformant changes count toward the
+   conformant-change gate.
 
 **Reported, not gated:** read-only claims that turned out false once they had
 to be proven (scored on the same labels); recall on observable mutants

@@ -26,17 +26,19 @@ history with it.
 | `data/bindings/` | One binding per bound program; `unbound.json` gives every other program a reason. |
 | `data/detect/` | The A7 detection results over every bound program. |
 | `data/directed/` | A8: Claude's inputs session, coverage and the equal-budget comparison. |
+| `data/stratum/` | A9: the third-party stratum's mutant sites, sorted before scoring. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
 Source (`src/cobol_archaeologist/`):
 - **Oracle and harness:** `cobc.py` (GnuCOBOL: builds, runs, traces,
   linking, PARM driver), `files.py` (file definitions, indexed loader),
   `corpus.py` (corpus programs on their data, spec in `data/harness/`),
-  `layout.py` (PICTURE, encode and decode, record offsets).
+  `layout.py` (PICTURE, encode and decode, store and load, record offsets).
 - **Rules and proof:** `rules.py` (the rulebook), `bind.py` (rule ↔ program
-  bindings), `sweep.py` (boundary inputs), `prove.py` (findings and
-  containment), `feasibility.py` (the A1 run), `detect.py` (bind, sweep,
-  prove and classify every bound program).
+  bindings, through ACCEPT and DISPLAY or through files), `sweep.py`
+  (boundary inputs), `prove.py` (findings and containment), `feasibility.py`
+  (the A1 run), `detect.py` (bind, sweep, prove and classify every bound
+  program).
 - **Parser:** `cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`,
   `paragraphs.py`.
 - **Static analysis:** `static.py` (reachability, dependence, constants,
@@ -44,7 +46,8 @@ Source (`src/cobol_archaeologist/`):
   (the statement model).
 - **Evaluation:** `blind.py` (the blind second encoding: packet and
   comparison), `mutate.py` (mutation operators, benign edits, change events),
-  `directed.py` (Claude's inputs: packet, coverage, equal-budget comparison).
+  `directed.py` (Claude's inputs: packet, coverage, equal-budget comparison),
+  `stratum.py` (the third-party stratum).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

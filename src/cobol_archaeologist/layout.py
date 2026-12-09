@@ -248,3 +248,43 @@ def decode(item: Item, text: str) -> Decimal | str:
     sign = match[1] or match[3]
     number = Decimal(int(match[2])).scaleb(-item.pic.scale)
     return -number if sign == "-" else number
+
+
+def store(item: Item, value: object) -> bytes:
+    """``value`` as ``item`` holds it in a record: DISPLAY numbers as digits
+    with GnuCOBOL's trailing sign (the last digit 0-9 as p-y when negative),
+    text padded with spaces. ValueError if it does not fit."""
+    if item.pic is None or item.pic.kind == "X":
+        text = str(value).encode()
+        if len(text) > item.storage:
+            raise ValueError(f"{value!r} does not fit {item.name}")
+        return text.ljust(item.storage)
+    if item.pic.kind != "9" or item.usage != "DISPLAY":
+        raise ValueError(f"{item.name}: only DISPLAY numbers are written")
+    number = Decimal(str(value))
+    scaled = number.scaleb(item.pic.scale)
+    if scaled != scaled.to_integral_value():
+        raise ValueError(f"{item.name} holds {item.pic.scale} decimals, got {number}")
+    if number < 0 and not item.pic.signed:
+        raise ValueError(f"{item.name} is unsigned, got {number}")
+    digits = str(abs(int(scaled)))
+    if len(digits) > item.pic.digits:
+        raise ValueError(f"{number} has too many digits for {item.name}")
+    out = bytearray(digits.rjust(item.pic.digits, "0").encode())
+    if number < 0:
+        out[-1] = ord("p") + out[-1] - ord("0")
+    return bytes(out)
+
+
+def load(item: Item, data: bytes) -> Decimal | str:
+    """The value of ``item`` from its bytes in a record (see :func:`store`)."""
+    if item.pic is None or item.pic.kind == "X":
+        return data.decode(errors="replace").rstrip()
+    if item.pic.kind != "9" or item.usage != "DISPLAY":
+        raise ValueError(f"{item.name}: only DISPLAY numbers are read")
+    text = bytearray(data)
+    negative = text[-1] in range(ord("p"), ord("y") + 1)
+    if negative:
+        text[-1] = ord("0") + text[-1] - ord("p")
+    number = Decimal(int(text.decode())).scaleb(-item.pic.scale)
+    return -number if negative else number

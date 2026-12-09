@@ -1,0 +1,69 @@
+{
+  "program": "data/programs/seed/CBTRN02C.cbl",
+  "corpus": "carddemo",
+  "rule": "over-limit-consent",
+  "records": {
+    "DALYTRAN-FILE": {
+      "rows": [
+        {
+          "base": 0,
+          "set": [
+            {
+              "field": "DALYTRAN-AMT",
+              "value": "1.00"
+            }
+          ]
+        }
+      ]
+    },
+    "ACCOUNT-FILE": {
+      "keep": true,
+      "rows": [
+        {
+          "base": 6,
+          "set": [
+            {
+              "field": "ACCT-CREDIT-LIMIT",
+              "input": "credit_limit"
+            },
+            {
+              "field": "ACCT-CURR-CYC-CREDIT",
+              "input": "projected_balance",
+              "add": "-1.00"
+            },
+            {
+              "field": "ACCT-CURR-CYC-DEBIT",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "outputs": {
+    "posted": {
+      "file": "TRANSACT-FILE",
+      "layout": {
+        "copybook": "CVTRA05Y.cpy",
+        "record": "TRAN-RECORD"
+      },
+      "count": true,
+      "map": {
+        "0": false,
+        "1": true
+      }
+    }
+  },
+  "exits": [
+    0,
+    4
+  ],
+  "paragraph": "1500-B-LOOKUP-ACCT",
+  "assume": {
+    "consent": {
+      "value": false,
+      "why": "CardDemo keeps no record of a cardholder's consent to go over the limit, so every run is a transaction without it."
+    }
+  },
+  "notes": "One daily transaction of 1.00, the first shipped one (card 4859452612877065, account 7, which expires after the transaction date). 1500-B-LOOKUP-ACCT computes the balance after it as cycle credit - cycle debit + amount, so the account's cycle credit is the projected balance less 1.00 and its cycle debit 0. Posted means the transaction reached TRANSACT-FILE."
+}

@@ -2,7 +2,23 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A8 done. A separate Claude session (Opus, offline,
+**Current result:** A9 done. The third-party stratum is CardDemo's
+CBTRN02C and CBACT04C, bound through their files. CBSA's pinned commit holds
+no programs.
+- CBTRN02C keeps the credit limit: no finding in 585 runs.
+- CBACT04C has a real defect. Payment categories carry a 0% rate, so a
+  payment never reduces the interest on purchases. Proven: 0.99 outstanding
+  and a 400.00 payment still draw 0.01.
+- The A6 operators give 750 sites. 42 show through the bindings; the
+  rulebook labels 18 of those violating and 24 conformant changes.
+  Detection has not run on any of them.
+
+Fewer than 30 violating sites exist, so the stratum gate becomes a census of
+all 18 (method change 2 of 3). Every runner now goes through a binding's
+interface, and A7's 67 results are unchanged. 69 of the 126 programs are
+bound; the other 57 have recorded reasons.
+
+A8 done. A separate Claude session (Opus, offline,
 $4.35) wrote 743 inputs for the 67 bound programs:
 - They reach no statement the sweep missed (605 of 612 run; the seven left
   cannot run under their bindings).
@@ -66,7 +82,7 @@ A2: 20 rules in 47 versions, and A1 re-run on them with no verdict changed.
 A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
-Next: A9.
+Next: A10, after the gate review.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -79,8 +95,8 @@ Next: A9.
 | A6 | Mutation operators | done | 3–4 h | 2.5 h |
 | A7 | Detect | done | 5–6 h | 5 h |
 | A8 | Claude's inputs | done | 4–5 h | 4 h |
-| A9 | Third-party stratum | next | 6–10 h | |
-| A10 | Blind benchmark | todo | 7–9 h | |
+| A9 | Third-party stratum | done | 6–10 h | 5 h |
+| A10 | Blind benchmark | next | 7–9 h | |
 | A11 | Fix | todo | 2 h | |
 | A12 | Report and README | todo | 3 h | |
 

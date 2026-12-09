@@ -211,9 +211,18 @@ def test_bindings_use_only_their_rules_terms():
         b = json.loads(path.read_text())
         r = rule(b["rule"], b.get("effective"))
         names = {v.name for v in r.inputs}
+        lines = [
+            *b.get("accept", []),
+            *(
+                line
+                for spec in b.get("records", {}).values()
+                for row in spec["rows"]
+                for line in row.get("set", [])
+            ),
+        ]
         bound = {
             name
-            for line in b["accept"]
+            for line in lines
             if "input" in line
             for name in [
                 line["input"],
@@ -226,7 +235,8 @@ def test_bindings_use_only_their_rules_terms():
         assumed = b.get("assume", {})
         assert bound | set(assumed) <= names, path.name
         assert {v["same_as"] for v in assumed.values() if "same_as" in v} <= names
-        assert set(b["display"]) <= set(r.outputs), path.name
+        outputs = {*b.get("display", {}), *b.get("outputs", {})}
+        assert outputs and outputs <= set(r.outputs), path.name
 
 
 # ---------------------------------------------------------------- durations
