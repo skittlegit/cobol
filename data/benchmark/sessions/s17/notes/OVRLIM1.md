@@ -1,0 +1,2 @@
+Claim was "breaks" on the PIC 9(7) integer fields (paise lost). The harness refuses fractional amounts for these fields ("holds 0 decimals"), so that defect cannot be exercised as a valid input. On whole-rupee inputs the logic (post only if projected <= limit or consent on file) matches the rule: no findings.
+The claim was not proven, and I have left it as first written because the task allows only the first claim.

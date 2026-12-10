@@ -1,0 +1,4 @@
+# CBACT04C
+- Source reading: interest is balance x category rate / 1200 per category; payments (02/0001) carry 0% so line 214 skips them, meaning payments never reduce the interest base. That was the basis for the "breaks" claim.
+- Under the harness every run printed interest 0.00, even outstanding 1000 with no credits. Line 418 (disclosure group missing -> DEFAULT group) runs every time, so the account's group record is not found and the default rate in the fixture seems to give no interest. With interest always 0 the ceiling is never exceeded, so no findings could be proven (6 inputs run).
+- 1050-UPDATE-ACCOUNT (lines 196, 220, 352-370) never runs: the loop at 188-222 exits as soon as EOF is set inside line 190, so the ELSE at 220 is unreachable and the last (only) account is never rewritten. That is a known CardDemo defect, but it does not affect the bound output (interest transactions).

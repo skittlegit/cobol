@@ -2,7 +2,39 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A9 done. The third-party stratum is CardDemo's
+**Current result:** A10 done: the gates were evaluated once on the test
+seed (freeze commit `d9a9539c`). **Seven of nine pass; two fail.**
+
+| Gate | Result | Pass |
+| --- | --- | --- |
+| Findings reproduce 3x in a fresh directory | 177 of 177 | yes |
+| Findings on 100 benign edits | 0 | yes |
+| Findings on programs with no known defect | 1: CardDemo CBTRN02C | **no** |
+| Proven findings on non-violating mutants | 0 of 103 | yes |
+| Recall on violating drift | 126 of 126 = 1.00 (95% lower bound 0.97) | yes |
+| Per class (only D2 has 30 or more) | D2 69 of 69 | yes |
+| Sweep + Claude vs sweep + random, equal budget | both find all 126; p = 1.0 | **no** |
+| Third-party stratum | 13 of 18 = 0.72, 0 unexplained | yes |
+| Secondary or disputed rules | 0 proven | yes |
+
+- **The CBTRN02C failure is a real defect** the blind session found and
+  claimed before running anything. `WS-TEMP-BAL` is `S9(09)V99`, computed
+  from `S9(10)V99` account fields with no SIZE ERROR. So a projected balance
+  of 1,000,000,000.00 or more loses its top digit and passes the
+  credit-limit check. The gate as frozen counted only defects known before
+  A10 as explained, so it fails. It is not a false alarm.
+- **Claude's inputs added nothing on planted drift:** the sweep alone finds
+  every violating mutant. Claude's inputs mattered only on real programs:
+  T6BO05 and CBTRN02C are found with them and missed without.
+- **Read-only claims vs proof:** 200 claims of "breaks"; proof kept none of
+  the 19 that were wrong (4 benign, 10 conformant changes, 5 equivalent).
+  Line agreement: 138 of 145.
+- 26 sessions (Opus, offline, MCP tools only) cost $62.11. The usage limit
+  cut off 15 of them; each was rerun from a clean folder.
+
+Results: `data/benchmark/results.md`; method and detail: `docs/tasks/A10.md`.
+
+A9 done. The third-party stratum is CardDemo's
 CBTRN02C and CBACT04C, bound through their files. CBSA's pinned commit holds
 no programs.
 - CBTRN02C keeps the credit limit: no finding in 585 runs.
@@ -83,8 +115,8 @@ A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
-A10 method frozen at the commit that sets A10 in progress; its hash is the
-test seed. Next: the test draw, the blind sessions and scoring.
+A10 evaluated them once: 7 of 9 pass. Next: A11 (patches, CBTRN02C's
+included), then A12.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -98,7 +130,7 @@ test seed. Next: the test draw, the blind sessions and scoring.
 | A7 | Detect | done | 5–6 h | 5 h |
 | A8 | Claude's inputs | done | 4–5 h | 4 h |
 | A9 | Third-party stratum | done | 6–10 h | 5 h |
-| A10 | Blind benchmark | in progress: method frozen | 7–9 h | |
+| A10 | Blind benchmark | done (7 of 9 gates pass) | 7–9 h | 6 h |
 | A11 | Fix | todo | 2 h | |
 | A12 | Report and README | todo | 3 h | |
 
@@ -107,4 +139,5 @@ test seed. Next: the test draw, the blind sessions and scoring.
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no
   proven findings.
-- **After A10:** whether `main` becomes the default branch.
+- **After A10:** whether `main` becomes the default branch. The plan proposes
+  it only if every gate passes; two did not.
