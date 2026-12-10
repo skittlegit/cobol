@@ -1,0 +1,27 @@
+{
+ "program": "GRVAGE1",
+ "why": "The complainant may go to the Ombudsman 30 days after lodging (since 2024-03-07), not one calendar month. The patch keeps the month test and also escalates once 30 days have passed, counting the start day (the earlier of the two readings).",
+ "edits": [
+  {
+   "file": "GRVAGE1.cbl",
+   "line": 13,
+   "end": 13,
+   "before": "           05  WS-CMP-DD             PIC 9(2) VALUE ZERO.",
+   "after": "           05  WS-CMP-DD             PIC 9(2) VALUE ZERO.\n       01  WS-CMP-NUM REDEFINES WS-COMPLAINT-DATE PIC 9(8)."
+  },
+  {
+   "file": "GRVAGE1.cbl",
+   "line": 17,
+   "end": 17,
+   "before": "           05  WS-CHK-DD             PIC 9(2) VALUE ZERO.",
+   "after": "           05  WS-CHK-DD             PIC 9(2) VALUE ZERO.\n       01  WS-CHK-NUM REDEFINES WS-CHECK-DATE PIC 9(8)."
+  },
+  {
+   "file": "GRVAGE1.cbl",
+   "line": 42,
+   "end": 42,
+   "before": "           IF WS-CHECK-DATE > WS-DUE-DATE",
+   "after": "           IF WS-CHECK-DATE > WS-DUE-DATE\n              OR FUNCTION INTEGER-OF-DATE (WS-CHK-NUM)\n                 - FUNCTION INTEGER-OF-DATE (WS-CMP-NUM) >= 30"
+  }
+ ]
+}

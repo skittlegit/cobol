@@ -2,7 +2,13 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A10 done: the gates were evaluated once on the test
+**Current result:** A11 done: 34 of the 35 programs with a proven real
+defect are patched, and every patch passes the patch gate. On every gate
+input the rule now holds, and no output the rule already accepted changes.
+CBACT04C is recorded unpatched (its defect is in the rate table and the
+per-category design). Detail: `docs/tasks/A11.md`, `data/fix/results.md`.
+
+A10 done: the gates were evaluated once on the test
 seed (freeze commit `d9a9539c`). **Seven of nine pass; two fail.**
 
 | Gate | Result | Pass |
@@ -115,8 +121,8 @@ A1 passed (go): the sweep proved 37 of 37 planted violations by GnuCOBOL
 runs, with no false findings.
 
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
-A10 evaluated them once: 7 of 9 pass. Next: A11 (patches, CBTRN02C's
-included), then A12.
+A10 evaluated them once: 7 of 9 pass. A11 patched 34 of 35 defects.
+Next: A12.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -131,7 +137,7 @@ included), then A12.
 | A8 | Claude's inputs | done | 4–5 h | 4 h |
 | A9 | Third-party stratum | done | 6–10 h | 5 h |
 | A10 | Blind benchmark | done (7 of 9 gates pass) | 7–9 h | 6 h |
-| A11 | Fix | todo | 2 h | |
+| A11 | Fix | done (34 of 35 patched) | 2 h | 3 h |
 | A12 | Report and README | todo | 3 h | |
 
 ## Waiting on the user

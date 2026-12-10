@@ -1,0 +1,53 @@
+{
+ "program": "CLOSPEN6",
+ "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP). Per request: the request's penalty is computed apart, raised if short, then added to the total. It reads the day counts it lacked (an interface change).",
+ "edits": [
+  {
+   "file": "CLOSPEN6.cbl",
+   "line": 11,
+   "end": 11,
+   "before": "       01  WS-TOT-PENALTY            PIC 9(9)V99 VALUE ZERO.",
+   "after": "       01  WS-TOT-PENALTY            PIC 9(9)V99 VALUE ZERO.\n       01  WS-ONE-PEN                PIC 9(9)V99 VALUE ZERO.\n       COPY CALDLYW."
+  },
+  {
+   "file": "CLOSPEN6.cbl",
+   "line": 25,
+   "end": 29,
+   "before": "       2000-ONE-REQ.\n           IF WS-REQ-DAYS (WS-IDX) > 7\n              COMPUTE WS-TOT-PENALTY = WS-TOT-PENALTY\n                      + 500 * (WS-REQ-DAYS (WS-IDX) - 7)\n           END-IF.",
+   "after": "       2000-ONE-REQ.\n           MOVE ZERO TO WS-ONE-PEN\n           IF WS-REQ-DAYS (WS-IDX) > 7\n              COMPUTE WS-ONE-PEN = 500 * (WS-REQ-DAYS (WS-IDX) - 7)\n           END-IF\n           ACCEPT CD-ELAPSED\n           ACCEPT CD-WEEKEND\n           ACCEPT CD-HOLIDAY\n           PERFORM CD-CALENDAR-DELAY\n           IF WS-ONE-PEN < 500 * CD-DELAY\n              COMPUTE WS-ONE-PEN = 500 * CD-DELAY\n           END-IF\n           ADD WS-ONE-PEN TO WS-TOT-PENALTY.\n       COPY CALDLYP."
+  }
+ ],
+ "add": [
+  "CALDLYW.cpy",
+  "CALDLYP.cpy"
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-REQ-COUNT",
+    "value": 1
+   },
+   {
+    "field": "WS-REQ-DAYS",
+    "input": "elapsed_days",
+    "minus": [
+     "weekend_days",
+     "holiday_days"
+    ]
+   },
+   {
+    "field": "CD-ELAPSED",
+    "input": "elapsed_days"
+   },
+   {
+    "field": "CD-WEEKEND",
+    "input": "weekend_days"
+   },
+   {
+    "field": "CD-HOLIDAY",
+    "input": "holiday_days"
+   }
+  ],
+  "notes": "One request per run; its days are compared with the seven working days, so they are read as working days. Patched (A11): each request then reads its day counts."
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "program": "T6BO02",
+ "why": "Beneficial owner of a partnership above 10% of capital or profits since 2023-10-17 (KYC amendment); the program used 15%. It also read only the profit share; the patch reads the capital share too (an interface change: one more ACCEPT).",
+ "edits": [
+  {
+   "file": "T6BO02.cbl",
+   "line": 7,
+   "end": 7,
+   "before": "           05  WS-LEGACY-BO-LIMIT   PIC 9(3)V99 VALUE 15.",
+   "after": "           05  WS-LEGACY-BO-LIMIT   PIC 9(3)V99 VALUE 10."
+  },
+  {
+   "file": "T6BO02.cbl",
+   "line": 9,
+   "end": 9,
+   "before": "           05  WS-PROFIT-SHARE      PIC 9(3)V99 VALUE ZERO.",
+   "after": "           05  WS-PROFIT-SHARE      PIC 9(3)V99 VALUE ZERO.\n           05  WS-CAPITAL-SHARE     PIC 9(3)V99 VALUE ZERO."
+  },
+  {
+   "file": "T6BO02.cbl",
+   "line": 13,
+   "end": 13,
+   "before": "           ACCEPT WS-PROFIT-SHARE",
+   "after": "           ACCEPT WS-PROFIT-SHARE\n           ACCEPT WS-CAPITAL-SHARE"
+  },
+  {
+   "file": "T6BO02.cbl",
+   "line": 18,
+   "end": 18,
+   "before": "           IF WS-PROFIT-SHARE > WS-LEGACY-BO-LIMIT",
+   "after": "           IF WS-PROFIT-SHARE > WS-LEGACY-BO-LIMIT\n              OR WS-CAPITAL-SHARE > WS-LEGACY-BO-LIMIT"
+  }
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-PROFIT-SHARE",
+    "input": "profit_pct"
+   },
+   {
+    "field": "WS-CAPITAL-SHARE",
+    "input": "capital_pct"
+   }
+  ],
+  "notes": "Patched (A11): reads the profit share, then the capital share."
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "program": "T6CL04",
+ "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP). It reads the day counts it lacked (an interface change).",
+ "edits": [
+  {
+   "file": "T6CL04.cbl",
+   "line": 9,
+   "end": 9,
+   "before": "           05  WS-AMOUNT-DUE         PIC 9(7)V99 VALUE ZERO.",
+   "after": "           05  WS-AMOUNT-DUE         PIC 9(7)V99 VALUE ZERO.\n       COPY CALDLYW."
+  },
+  {
+   "file": "T6CL04.cbl",
+   "line": 13,
+   "end": 13,
+   "before": "           PERFORM 2300-ASSESS-PENALTY",
+   "after": "           PERFORM 2300-ASSESS-PENALTY\n           ACCEPT CD-ELAPSED\n           ACCEPT CD-WEEKEND\n           ACCEPT CD-HOLIDAY\n           PERFORM CD-CALENDAR-DELAY\n           IF WS-AMOUNT-DUE < 500 * CD-DELAY\n              COMPUTE WS-AMOUNT-DUE = 500 * CD-DELAY\n           END-IF"
+  },
+  {
+   "file": "T6CL04.cbl",
+   "line": 24,
+   "end": 24,
+   "before": "           END-IF.",
+   "after": "           END-IF.\n       COPY CALDLYP."
+  }
+ ],
+ "add": [
+  "CALDLYW.cpy",
+  "CALDLYP.cpy"
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-WORK-DAYS-TO-CLOSE",
+    "input": "elapsed_days",
+    "minus": [
+     "weekend_days",
+     "holiday_days"
+    ]
+   },
+   {
+    "field": "CD-ELAPSED",
+    "input": "elapsed_days"
+   },
+   {
+    "field": "CD-WEEKEND",
+    "input": "weekend_days"
+   },
+   {
+    "field": "CD-HOLIDAY",
+    "input": "holiday_days"
+   }
+  ],
+  "notes": "Working days since the request. Patched (A11): then reads the day counts the rule needs."
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "program": "T6BO01",
+ "why": "Beneficial owner of a partnership above 10% of capital or profits since 2023-10-17 (KYC amendment); the program used 15%. It also read only the capital share; the patch reads the profit share too (an interface change: one more ACCEPT).",
+ "edits": [
+  {
+   "file": "T6BO01.cbl",
+   "line": 7,
+   "end": 7,
+   "before": "           05  WS-CAPITAL-PCT        PIC 9(3)V99 VALUE ZERO.",
+   "after": "           05  WS-CAPITAL-PCT        PIC 9(3)V99 VALUE ZERO.\n           05  WS-PROFIT-PCT         PIC 9(3)V99 VALUE ZERO."
+  },
+  {
+   "file": "T6BO01.cbl",
+   "line": 11,
+   "end": 11,
+   "before": "           ACCEPT WS-CAPITAL-PCT",
+   "after": "           ACCEPT WS-CAPITAL-PCT\n           ACCEPT WS-PROFIT-PCT"
+  },
+  {
+   "file": "T6BO01.cbl",
+   "line": 16,
+   "end": 16,
+   "before": "           IF WS-CAPITAL-PCT > 15",
+   "after": "           IF WS-CAPITAL-PCT > 10 OR WS-PROFIT-PCT > 10"
+  }
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-CAPITAL-PCT",
+    "input": "capital_pct"
+   },
+   {
+    "field": "WS-PROFIT-PCT",
+    "input": "profit_pct"
+   }
+  ],
+  "notes": "Patched (A11): reads the capital share, then the profit share."
+ }
+}

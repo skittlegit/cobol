@@ -1,0 +1,40 @@
+{
+ "program": "T6BO04",
+ "why": "Beneficial owner of a partnership above 10% of capital or profits since 2023-10-17 (KYC amendment); the program used 15%. It also read only the capital share; the patch reads the profit share too (an interface change: one more ACCEPT).",
+ "edits": [
+  {
+   "file": "T6BO04.cbl",
+   "line": 7,
+   "end": 7,
+   "before": "           05  WS-CAPITAL-INTEREST   PIC 9(3)V99 VALUE ZERO.",
+   "after": "           05  WS-CAPITAL-INTEREST   PIC 9(3)V99 VALUE ZERO.\n           05  WS-PROFIT-INTEREST    PIC 9(3)V99 VALUE ZERO."
+  },
+  {
+   "file": "T6BO04.cbl",
+   "line": 11,
+   "end": 11,
+   "before": "           ACCEPT WS-CAPITAL-INTEREST",
+   "after": "           ACCEPT WS-CAPITAL-INTEREST\n           ACCEPT WS-PROFIT-INTEREST"
+  },
+  {
+   "file": "T6BO04.cbl",
+   "line": 17,
+   "end": 17,
+   "before": "              WHEN WS-CAPITAL-INTEREST > 15",
+   "after": "              WHEN WS-CAPITAL-INTEREST > 10\n                OR WS-PROFIT-INTEREST > 10"
+  }
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-CAPITAL-INTEREST",
+    "input": "capital_pct"
+   },
+   {
+    "field": "WS-PROFIT-INTEREST",
+    "input": "profit_pct"
+   }
+  ],
+  "notes": "Patched (A11): reads the capital share, then the profit share."
+ }
+}

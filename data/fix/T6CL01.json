@@ -1,0 +1,31 @@
+{
+ "program": "T6CL01",
+ "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP).",
+ "edits": [
+  {
+   "file": "T6CL01.cbl",
+   "line": 13,
+   "end": 13,
+   "before": "           05  WS-PENALTY-AMT        PIC 9(7)V99 VALUE ZERO.",
+   "after": "           05  WS-PENALTY-AMT        PIC 9(7)V99 VALUE ZERO.\n       COPY CALDLYW."
+  },
+  {
+   "file": "T6CL01.cbl",
+   "line": 19,
+   "end": 19,
+   "before": "           PERFORM 2000-CALCULATE-PENALTY",
+   "after": "           PERFORM 2000-CALCULATE-PENALTY\n           MOVE WS-ELAPSED-DAYS TO CD-ELAPSED\n           MOVE WS-WEEKEND-DAYS TO CD-WEEKEND\n           MOVE WS-HOLIDAY-DAYS TO CD-HOLIDAY\n           PERFORM CD-CALENDAR-DELAY\n           IF WS-PENALTY-AMT < 500 * CD-DELAY\n              COMPUTE WS-PENALTY-AMT = 500 * CD-DELAY\n           END-IF"
+  },
+  {
+   "file": "T6CL01.cbl",
+   "line": 28,
+   "end": 28,
+   "before": "           END-IF.",
+   "after": "           END-IF.\n       COPY CALDLYP."
+  }
+ ],
+ "add": [
+  "CALDLYW.cpy",
+  "CALDLYP.cpy"
+ ]
+}

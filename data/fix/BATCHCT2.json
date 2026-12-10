@@ -1,0 +1,61 @@
+{
+ "program": "BATCHCT2",
+ "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP). It reads the day counts it lacked (an interface change).",
+ "edits": [
+  {
+   "file": "BATCHCT2.cbl",
+   "line": 9,
+   "end": 9,
+   "before": "       01  WS-PENALTY                PIC 9(9)V99 VALUE ZERO.",
+   "after": "       01  WS-PENALTY                PIC 9(9)V99 VALUE ZERO.\n       COPY CALDLYW."
+  },
+  {
+   "file": "BATCHCT2.cbl",
+   "line": 16,
+   "end": 16,
+   "before": "           END-IF",
+   "after": "           END-IF\n           ACCEPT CD-ELAPSED\n           ACCEPT CD-WEEKEND\n           ACCEPT CD-HOLIDAY\n           PERFORM CD-CALENDAR-DELAY\n           IF WS-PENALTY < 500 * CD-DELAY\n              COMPUTE WS-PENALTY = 500 * CD-DELAY\n           END-IF"
+  },
+  {
+   "file": "BATCHCT2.cbl",
+   "line": 20,
+   "end": 20,
+   "before": "           COMPUTE WS-PENALTY = 500 * WS-DELAY-DAYS.",
+   "after": "           COMPUTE WS-PENALTY = 500 * WS-DELAY-DAYS.\n       COPY CALDLYP."
+  }
+ ],
+ "add": [
+  "CALDLYW.cpy",
+  "CALDLYP.cpy"
+ ],
+ "binding": {
+  "accept": [
+   {
+    "field": "WS-PEN-RUN-FLAG",
+    "value": "Y"
+   },
+   {
+    "field": "WS-DELAY-DAYS",
+    "input": "elapsed_days",
+    "minus": [
+     "weekend_days",
+     "holiday_days"
+    ],
+    "add": -7
+   },
+   {
+    "field": "CD-ELAPSED",
+    "input": "elapsed_days"
+   },
+   {
+    "field": "CD-WEEKEND",
+    "input": "weekend_days"
+   },
+   {
+    "field": "CD-HOLIDAY",
+    "input": "holiday_days"
+   }
+  ],
+  "notes": "Step 2 of the chain: the run flag is set (BATCHCT1 sets it on cycle day 1); the delay is working days past the seventh. Patched (A11): then reads the day counts the rule needs."
+ }
+}
