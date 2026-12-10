@@ -67,6 +67,7 @@ stops there, at roughly 10–14 hours in.
 | A10 | Blind benchmark | Gates evaluated once on the test seed; result recorded either way | 7–9 h |
 | A11 | Fix | Patches for proven findings pass the patch gate, or failures recorded | 2 h |
 | A12 | Report and README | Generated; regulation coverage from a chapter-level triage; a test checks the report is current | 3 h |
+| A13 | Conformant programs, again | The A10 conformant-programs gate run once more, blind, on a new seed: programs with no defect known at the freeze plus the A11 patches; result recorded either way | 3 h |
 
 **Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
 A6 is committed before A7 starts. **Total:** about 60–80 hours.
@@ -123,6 +124,15 @@ most three recorded method changes before the freeze:
    rest are reported with exact intervals. The six encoded RBI change
    events give 2 instances in the bound programs, not 20, so they are
    scored and reported, not gated.
+
+**A13 (added on 2026-12-10, after A10, at the user's request).** A10 failed
+the conformant-programs gate on a real defect no task knew before
+(CBTRN02C). A13 runs that one gate again on a new seed, with every defect
+known at its freeze and the 34 A11 patches added as cases. The gate itself
+is unchanged. The other gates keep their A10 result. The equal-budget
+McNemar gate is not rerun: a power test with no Claude input found 2
+planted defects that get past the sweep and random inputs, where p < 0.05
+needs at least 6 (`docs/tasks/A13.md`).
 
 **Reported, not gated:** read-only claims that turned out false once they had
 to be proven (scored on the same labels); recall on observable mutants

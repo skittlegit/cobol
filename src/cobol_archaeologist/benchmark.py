@@ -257,7 +257,13 @@ def materialise(case: Case, work: Path) -> tuple[Path, list[Path]]:
 
 
 def target(case: Case, work: Path) -> prove.Target:
-    """The case compiled; RuntimeError if it does not compile."""
+    """The case compiled; RuntimeError if it does not compile. A ``patched``
+    case (A13) is the program with its A11 patch."""
+    if case.kind == "patched":
+        from cobol_archaeologist import fix  # fix imports this module
+
+        patch = json.loads((fix.OUT / f"{case.program}.json").read_text("utf-8"))
+        return fix.patched(case.program, patch, work)
     binding = Binding.load(detect.BINDINGS / f"{case.program}.json")
     work.mkdir(parents=True, exist_ok=True)
     program, include = materialise(case, work)
@@ -424,10 +430,17 @@ def session_name(n: int) -> str:
     return f"s{n:02d}"
 
 
-def write_session(name: str, cases: list[Case]) -> list[dict[str, Any]]:
+def write_session(
+    name: str,
+    cases: list[Case],
+    root: Path | None = None,
+    notes: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
     """A session's folder (what it sees) and its private manifest (what its
-    server reads); returns the cases that do not compile, left out."""
-    folder, private = SESSIONS / name, PRIVATE / name
+    server reads), under ``root``; returns the cases that do not compile,
+    left out. ``notes`` replace a program's binding notes in the folder."""
+    root = root or SESSIONS
+    folder, private = root / name, root / "private" / name
     for sub in ("programs", "claims", "inputs", "notes"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
     private.mkdir(parents=True, exist_ok=True)
@@ -444,12 +457,15 @@ def write_session(name: str, cases: list[Case]) -> list[dict[str, Any]]:
         except (RuntimeError, ValueError) as exc:
             left_out.append({**case.to_json(), "why": str(exc)[:300]})
             continue
-        directed.write_program(
-            folder / "programs" / case.program,
-            detect.BINDINGS / f"{case.program}.json",
-            t,
-            swept(t),
-        )
+        binding = detect.BINDINGS / f"{case.program}.json"
+        if case.kind == "patched":
+            binding = work / "binding.json"  # written by fix.patched
+        if notes and case.program in notes:
+            data = json.loads(binding.read_text(encoding="utf-8"))
+            data["notes"] = notes[case.program]
+            binding = work / "packet-binding.json"
+            binding.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        directed.write_program(folder / "programs" / case.program, binding, t, swept(t))
         manifest["programs"][case.program] = {**case.to_json(), "work": str(work)}
     (private / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     command = (
@@ -501,20 +517,22 @@ def draw(commit: str) -> dict[str, Any]:
 # ----------------------------------------------------------------- collect
 
 
-def ledger(name: str) -> list[dict[str, Any]]:
-    path = PRIVATE / name / "ledger.jsonl"
+def ledger(name: str, root: Path | None = None) -> list[dict[str, Any]]:
+    path = (root or SESSIONS) / "private" / name / "ledger.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def session_inputs(name: str, program: str, rule: Rule) -> dict[str, Any]:
+def session_inputs(
+    name: str, program: str, rule: Rule, root: Path | None = None
+) -> dict[str, Any]:
     """What a session gave for ``program``: its first claim, then the inputs
     it ran through the tools and those it wrote, each once, in order."""
-    entries = [e for e in ledger(name) if e.get("program") == program]
+    entries = [e for e in ledger(name, root) if e.get("program") == program]
     claim = next((e["claim"] for e in entries if e["event"] == "claim"), None)
     ran = [row for e in entries if e["event"] == "call" for row in e["accepted"]]
-    path = SESSIONS / name / "inputs" / f"{program}.json"
+    path = (root or SESSIONS) / name / "inputs" / f"{program}.json"
     try:
         written = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

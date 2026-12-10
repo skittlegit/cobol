@@ -2,7 +2,13 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** every task A0–A12 is done. The report is
+**Current result:** A13 is frozen and its sessions are next. A13 reruns
+A10's conformant-programs gate once, blind, on a new seed: CBTRN02C is now a
+known defect, and the 34 A11 patches are extra cases. McNemar is not rerun.
+A power test found at most 2 planted defects that get past the sweep and
+random inputs, and p < 0.05 needs 6 (`docs/tasks/A13.md`).
+
+A0–A12 are done. The report is
 [docs/report.md](docs/report.md), generated from the committed results.
 It has 36 proven findings on 35 unmodified programs, 7 of 9 benchmark gates
 passed, and 21 of 755 paragraphs encoded.
@@ -127,7 +133,7 @@ runs, with no false findings.
 
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
 A10 evaluated them once: 7 of 9 pass. A11 patched 34 of 35 defects.
-A12 wrote the report and README. All tasks are done.
+A12 wrote the report and README. Next: A13's sessions.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -144,6 +150,7 @@ A12 wrote the report and README. All tasks are done.
 | A10 | Blind benchmark | done (7 of 9 gates pass) | 7–9 h | 6 h |
 | A11 | Fix | done (34 of 35 patched) | 2 h | 3 h |
 | A12 | Report and README | done | 3 h | 2 h |
+| A13 | Conformant programs, again | frozen | 3 h | |
 
 ## Waiting on the user
 
