@@ -230,8 +230,65 @@ def _summary(
             f"- **Patches (A11):** {patched} of {len(defective)} defective programs patched and "
             "through the patch gate."
         ),
+        *_recheck_line(),
         "",
     ]
+
+
+def recheck() -> dict[str, Any] | None:
+    path = DATA / "recheck" / "scores.json"
+    return _load(path) if path.exists() else None
+
+
+def _recheck_line() -> list[str]:
+    r = recheck()
+    if r is None:
+        return []
+    g = r["gate"]
+    return [
+        (
+            f"- **Conformant programs, again (A13):** {len(g['with proven findings'])} proven "
+            f"findings on {g['cases']} programs with no known defect ({g['patched']} of them "
+            f"A11 patches); the gate {'passes' if g['pass'] else '**fails**'}."
+        )
+    ]
+
+
+def _recheck() -> list[str]:
+    r = recheck()
+    if r is None:
+        return []
+    g, rep = r["gate"], r["reported"]
+    breaks = [
+        row
+        for row in r["rows"]
+        if (row["session"]["claim"] or {}).get("claim") == "breaks"
+    ]
+    sessions = len({row["session name"] for row in r["rows"]})
+    out = [
+        "## Conformant programs, again (A13)",
+        "",
+        (
+            "A10's conformant-programs gate, run once more on a new seed: every bound "
+            f"program with no defect known at the freeze ({g['originals']}) and every A11 "
+            f"patch ({g['patched']}), in {sessions} "
+            "blind sessions run as in A10. "
+            f"Proven findings: {len(g['with proven findings'])}. "
+            f"**Pass:** {'yes' if g['pass'] else 'no'}. The other A10 gates keep their "
+            "A10 result; McNemar is not rerun, as a power test showed it cannot reach "
+            "p < 0.05 on these programs ([A13](tasks/A13.md))."
+        ),
+        "",
+        f"- **Claims:** {', '.join(f'{k} {v}' for k, v in rep['claims'].items())}.",
+        f"- **Cost:** ${rep['cost (USD)']:.2f}.",
+    ]
+    for row in breaks:
+        claim = row["session"]["claim"]
+        out.append(
+            f"- **{row['id']}**, claimed to break, not proven: {_cell(claim.get('why', ''))}"
+        )
+    out.append("")
+    return out
 
 
 def _gates(scores: dict[str, Any]) -> list[str]:
@@ -450,6 +507,13 @@ LIMITS = [
         "produces no proven findings until the RBI PDF is pinned."
     ),
     (
+        "- **Fields without decimals.** An input that does not fit the field it is read "
+        "into is refused, never run. So a share of 10.50% read into a whole-per-cent field "
+        "(T6BO05) or a balance with paise read into a whole-rupee one (OVRLIM1) cannot be "
+        "proven wrong, though A13's sessions claimed both. Whether the upstream data can "
+        "carry those values is outside the programs."
+    ),
+    (
         "- **CBACT04C is not patched.** Its interest defect lies in the shipped rate table "
         "(payments carry 0%) and in charging interest per category; a fix means changing "
         "how interest is computed per account."
@@ -473,6 +537,7 @@ def render() -> str:
         "",
         *_summary(real, scores, fixes),
         *_gates(scores),
+        *_recheck(),
         *_real(real, fixes),
         *_rules(real),
         *_coverage(),

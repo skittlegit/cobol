@@ -170,10 +170,11 @@ def sessions() -> list[str]:
 
 
 def cost(name: str) -> float:
-    """The session's cost, from the result line of its transcript."""
-    path = SESSIONS / "private" / name / "transcript.jsonl"
+    """The session's cost, from the result lines of its transcript and of
+    any run the usage limit cut off (``cut<N>/``)."""
+    private = SESSIONS / "private" / name
     total = 0.0
-    if path.exists():
+    for path in [private / "transcript.jsonl", *private.glob("cut*/transcript.jsonl")]:
         for line in path.read_text(encoding="utf-8").splitlines():
             if '"type":"result"' in line.replace(" ", ""):
                 total += json.loads(line).get("total_cost_usd", 0.0)
@@ -235,6 +236,13 @@ def archive() -> None:
         if transcript.exists():
             with gzip.open(dest / "transcript.jsonl.gz", "wb") as gz:
                 gz.write(transcript.read_bytes())
+        for cut in sorted(private.glob("cut*")):  # runs the usage limit cut off
+            shutil.copytree(cut, dest / cut.name, dirs_exist_ok=True)
+            if (dest / cut.name / "transcript.jsonl").exists():
+                raw = dest / cut.name / "transcript.jsonl"
+                with gzip.open(raw.with_suffix(".jsonl.gz"), "wb") as gz:
+                    gz.write(raw.read_bytes())
+                raw.unlink()
 
 
 def main(argv: list[str]) -> int:

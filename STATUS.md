@@ -2,11 +2,12 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A13 is frozen and its sessions are next. A13 reruns
-A10's conformant-programs gate once, blind, on a new seed: CBTRN02C is now a
-known defect, and the 34 A11 patches are extra cases. McNemar is not rerun.
-A power test found at most 2 planted defects that get past the sweep and
-random inputs, and p < 0.05 needs 6 (`docs/tasks/A13.md`).
+**Current result:** A13 done: the conformant-programs gate, rerun blind on
+a new seed, **passes**: no proven finding on 68 programs (34 with no known
+defect, 34 A11 patches). With it, 8 of A10's 9 gates pass on their last
+run. McNemar stays failed: a power test found at most 2 planted defects
+that get past the sweep and random inputs, and p < 0.05 needs 6
+(`docs/tasks/A13.md`).
 
 A0–A12 are done. The report is
 [docs/report.md](docs/report.md), generated from the committed results.
@@ -133,7 +134,8 @@ runs, with no false findings.
 
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
 A10 evaluated them once: 7 of 9 pass. A11 patched 34 of 35 defects.
-A12 wrote the report and README. Next: A13's sessions.
+A12 wrote the report and README. A13 reran the conformant-programs gate:
+it passes. All tasks are done.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -150,7 +152,7 @@ A12 wrote the report and README. Next: A13's sessions.
 | A10 | Blind benchmark | done (7 of 9 gates pass) | 7–9 h | 6 h |
 | A11 | Fix | done (34 of 35 patched) | 2 h | 3 h |
 | A12 | Report and README | done | 3 h | 2 h |
-| A13 | Conformant programs, again | frozen | 3 h | |
+| A13 | Conformant programs, again | done (gate passes) | 3 h | 3 h |
 
 ## Waiting on the user
 
@@ -158,4 +160,5 @@ A12 wrote the report and README. Next: A13's sessions.
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no
   proven findings.
 - **After A10:** whether `main` becomes the default branch. The plan proposes
-  it only if every gate passes; two did not.
+  it only if every gate passes. After A13, 8 of 9 pass; McNemar cannot pass
+  on these programs.

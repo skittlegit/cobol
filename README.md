@@ -25,10 +25,13 @@ committed results. In short:
   limit.
 - **Blind benchmark:** 7 of 9 pre-registered gates pass on the test seed.
   Recall on planted violating drift is 126/126, there are no findings on 100
-  benign edits, and every finding reproduces. Two gates fail:
-  - CBTRN02C, counted as conformant, held the real defect above.
+  benign edits, and every finding reproduces. Two gates failed:
+  - CBTRN02C, counted as conformant, held the real defect above. Rerun
+    blind on a new seed (A13), with the 34 patched programs added, the gate
+    passes: no finding on 68 programs.
   - Claude's inputs tie random inputs on planted drift. They made the
-    difference only on real code.
+    difference only on real code. A power test shows this gate cannot pass
+    on these programs, so it was not rerun.
 - **Patches:** 34 of the 35 defective programs are patched. Each patch passes
   a gate: the original fails, the patch fixes it, and no other output
   changes.
