@@ -32,7 +32,7 @@ committed results. In short:
   - Claude's inputs tie random inputs on planted drift. They made the
     difference only on real code. A power test shows this gate cannot pass
     on these programs, so it was not rerun.
-- **Patches:** 34 of the 35 defective programs are patched. Each patch passes
+- **Patches:** all 35 defective programs are patched. Each patch passes
   a gate: the original fails, the patch fixes it, and no other output
   changes.
 - **Coverage:** 21 of the 755 numbered paragraphs of the two 2025 Directions

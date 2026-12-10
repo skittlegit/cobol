@@ -514,9 +514,9 @@ LIMITS = [
         "carry those values is outside the programs."
     ),
     (
-        "- **CBACT04C is not patched.** Its interest defect lies in the shipped rate table "
-        "(payments carry 0%) and in charging interest per category; a fix means changing "
-        "how interest is computed per account."
+        "- **CBACT04C's patch is a cap, not a redesign.** The shipped rate table still "
+        "gives payments 0%, and interest is still charged per category; the patch caps "
+        "each account's interest at what the rule allows on its net balance."
     ),
     "",
 ]

@@ -11,12 +11,12 @@ from cobol_archaeologist import benchmark, fix, recheck
 def test_cases_are_every_program_without_a_known_defect_and_every_patch():
     cases = recheck.cases()
     kinds = Counter(c.kind for c in cases)
-    assert kinds["patched"] == len(fix.patches()) == 34
+    assert kinds["patched"] == len(fix.patches()) - len(recheck.AFTER_FREEZE) == 34
     assert len({c.program for c in cases}) == len(cases)
     originals = {c.program for c in cases if c.kind == "base"}
     assert not originals & set(recheck.KNOWN)
     assert {"CBTRN02C", "T6BO05", "BOIDENT1"} <= set(recheck.KNOWN)
-    assert "CBACT04C" not in {c.program for c in cases}  # defective, unpatched
+    assert "CBACT04C" not in {c.program for c in cases}  # patched after the freeze
 
 
 def test_deal_puts_every_case_in_one_session_of_at_most_the_limit():

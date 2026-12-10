@@ -20,9 +20,9 @@ def _small(tmp_path, monkeypatch):
     monkeypatch.setattr(fix, "RANDOM", 60)
 
 
-def test_every_known_defect_has_a_patch_but_cbact04c():
+def test_every_known_defect_has_a_patch():
     patched = {p.stem for p in fix.patches()}
-    assert set(benchmark.defective()) | {"CBTRN02C"} == patched | {"CBACT04C"}
+    assert set(benchmark.defective()) | {"CBTRN02C", "CBACT04C"} == patched
     for p in fix.patches():
         patch = json.loads(p.read_text())
         assert patch["why"] and patch["edits"]

@@ -48,12 +48,19 @@ KNOWN = {
 }
 
 
+AFTER_FREEZE = {"CBACT04C"}  # patched after A13 was frozen, so not a case
+
+
 def cases() -> list[benchmark.Case]:
     """The originals with no known defect, then the patched programs."""
     originals = [
         benchmark.Case("base", p.stem) for p in detect.bindings() if p.stem not in KNOWN
     ]
-    patched = [benchmark.Case("patched", p.stem) for p in fix.patches()]
+    patched = [
+        benchmark.Case("patched", p.stem)
+        for p in fix.patches()
+        if p.stem not in AFTER_FREEZE
+    ]
     return [*originals, *patched]
 
 
@@ -169,10 +176,10 @@ def sessions() -> list[str]:
     return sorted(drawn["sessions"])
 
 
-def cost(name: str) -> float:
+def cost(name: str, root: Path | None = None) -> float:
     """The session's cost, from the result lines of its transcript and of
     any run the usage limit cut off (``cut<N>/``)."""
-    private = SESSIONS / "private" / name
+    private = (root or SESSIONS) / "private" / name
     total = 0.0
     for path in [private / "transcript.jsonl", *private.glob("cut*/transcript.jsonl")]:
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -217,13 +224,16 @@ def report(rows: list[dict[str, Any]], g: dict[str, Any], rep: dict[str, Any]) -
     return "\n".join(out) + "\n"
 
 
-def archive() -> None:
+def archive(
+    names: list[str] | None = None, out: Path | None = None, root: Path | None = None
+) -> None:
     """What each session wrote, and its ledger, manifest and transcript,
-    into ``data/recheck/sessions``."""
-    for name in sessions():
-        dest = OUT / "sessions" / name
+    into ``<out>/sessions`` (``data/recheck`` by default)."""
+    out, root = out or OUT, root or SESSIONS
+    for name in sessions() if names is None else names:
+        dest = out / "sessions" / name
         dest.mkdir(parents=True, exist_ok=True)
-        folder, private = SESSIONS / name, SESSIONS / "private" / name
+        folder, private = root / name, root / "private" / name
         for sub in ("claims", "inputs", "notes"):
             if (folder / sub).exists():
                 shutil.copytree(folder / sub, dest / sub, dirs_exist_ok=True)

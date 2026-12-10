@@ -4,6 +4,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BATCHCT2 | 88 | 54 | 54 | 0 | 0 | 0 | yes |
 | BOIDENT1 | 2104 | 70 | 70 | 0 | 0 | 0 | yes |
+| CBACT04C | 3302 | 1165 | 1165 | 0 | 0 | 0 | yes |
 | CBTRN02C | 2600 | 2 | 2 | 0 | 0 | 0 | yes |
 | CLOSPEN1 | 206 | 56 | 56 | 0 | 0 | 0 | yes |
 | CLOSPEN2 | 207 | 39 | 39 | 0 | 0 | 0 | yes |
@@ -37,4 +38,4 @@
 | TPPA03 | 2122 | 60 | 60 | 0 | 0 | 0 | yes |
 | TPPA04 | 2104 | 61 | 61 | 0 | 0 | 0 | yes |
 
-**34 of 34 patches pass the gate.**
+**35 of 35 patches pass the gate.**

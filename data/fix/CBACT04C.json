@@ -1,0 +1,48 @@
+{
+ "program": "CBACT04C",
+ "why": "Interest only on the outstanding amount net of payments, refunds and reversals (RBI card Directions, para 23(6)). CBACT04C charges each category at its own rate, and the shipped disclosure group gives payments 0%, so a payment never lowers the interest on purchases. The patch adds up each account's category balances as it reads them and, once they are read, caps the account's interest at the net balance (never below nil) times the highest rate charged on a debit balance, writing the difference as one more interest transaction. The cap rounds its last cent up, as the rule allows, so interest the rule already accepts is left alone. The main loop ends on the read that finds end of file without closing off the last account, so the cap also runs after the loop; it resets its totals, so a second call is a no-op.",
+ "edits": [
+  {
+   "file": "CBACT04C.cbl",
+   "line": 170,
+   "end": 170,
+   "before": "           05 WS-FIRST-TIME             PIC X(01) VALUE 'Y'.                    ",
+   "after": "           05 WS-FIRST-TIME             PIC X(01) VALUE 'Y'.                    \n           05 WS-NET-BAL                PIC S9(11)V99 VALUE 0.\n           05 WS-MAX-RATE               PIC S9(04)V99 VALUE 0.\n           05 WS-INT-CEILING            PIC S9(11)V99 VALUE 0.\n           05 WS-INT-EXACT              PIC S9(11)V9(6) VALUE 0."
+  },
+  {
+   "file": "CBACT04C.cbl",
+   "line": 200,
+   "end": 200,
+   "before": "                       MOVE 0 TO WS-TOTAL-INT                                   ",
+   "after": "                       MOVE 0 TO WS-TOTAL-INT                                   \n                       MOVE 0 TO WS-NET-BAL\n                       MOVE 0 TO WS-MAX-RATE"
+  },
+  {
+   "file": "CBACT04C.cbl",
+   "line": 213,
+   "end": 213,
+   "before": "                     PERFORM 1200-GET-INTEREST-RATE                             ",
+   "after": "                     PERFORM 1200-GET-INTEREST-RATE                             \n                     ADD TRAN-CAT-BAL TO WS-NET-BAL\n                     IF TRAN-CAT-BAL > 0 AND DIS-INT-RATE > WS-MAX-RATE\n                       MOVE DIS-INT-RATE TO WS-MAX-RATE\n                     END-IF"
+  },
+  {
+   "file": "CBACT04C.cbl",
+   "line": 222,
+   "end": 222,
+   "before": "           END-PERFORM.                                                         ",
+   "after": "           END-PERFORM.                                                         \n      * The loop ends on the read that finds end of file, so the last\n      * account is never closed off there: cap its interest here.\n           IF WS-FIRST-TIME NOT = 'Y'\n              PERFORM 1060-CAP-INTEREST\n           END-IF."
+  },
+  {
+   "file": "CBACT04C.cbl",
+   "line": 352,
+   "end": 352,
+   "before": "           ADD WS-TOTAL-INT  TO ACCT-CURR-BAL                                   ",
+   "after": "           PERFORM 1060-CAP-INTEREST\n           ADD WS-TOTAL-INT  TO ACCT-CURR-BAL                                   "
+  },
+  {
+   "file": "CBACT04C.cbl",
+   "line": 372,
+   "end": 372,
+   "before": "       1100-GET-ACCT-DATA.                                                      ",
+   "after": "       1060-CAP-INTEREST.\n      * Interest is charged only on the outstanding amount net of\n      * payments, refunds and reversals: at most the net balance at\n      * the highest rate charged on a debit, the last cent rounded\n      * up.\n           IF WS-NET-BAL < 0\n              MOVE 0 TO WS-NET-BAL\n           END-IF\n           COMPUTE WS-INT-EXACT = (WS-NET-BAL * WS-MAX-RATE) / 1200\n           MOVE WS-INT-EXACT TO WS-INT-CEILING\n           IF WS-INT-CEILING < WS-INT-EXACT\n              ADD 0.01 TO WS-INT-CEILING\n           END-IF\n           IF WS-TOTAL-INT > WS-INT-CEILING\n              COMPUTE WS-MONTHLY-INT = WS-INT-CEILING - WS-TOTAL-INT\n              PERFORM 1300-B-WRITE-TX\n              MOVE WS-INT-CEILING TO WS-TOTAL-INT\n           END-IF\n           MOVE 0 TO WS-NET-BAL\n           MOVE 0 TO WS-MAX-RATE.\n      *---------------------------------------------------------------*\n       1100-GET-ACCT-DATA.                                                      "
+  }
+ ]
+}
