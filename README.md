@@ -32,6 +32,10 @@ committed results. In short:
   - Claude's inputs tie random inputs on planted drift. They made the
     difference only on real code. A power test shows this gate cannot pass
     on these programs, so it was not rerun.
+- **Contradiction drift (A15):** a D3 operator, missing from the first
+  benchmark, is found on 8 of 11 violating sites with no false alarms. A
+  bypass proof (skipping a check the previous version ran is the defect)
+  finds all 18 violating third-party sites, 13 before; this is post hoc.
 - **Patches:** all 35 defective programs are patched. Each patch passes
   a gate: the original fails, the patch fixes it, and no other output
   changes.

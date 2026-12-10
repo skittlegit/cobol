@@ -231,6 +231,7 @@ def _summary(
             "through the patch gate."
         ),
         *_recheck_line(),
+        *_contradiction_line(),
         "",
     ]
 
@@ -238,6 +239,75 @@ def _summary(
 def recheck() -> dict[str, Any] | None:
     path = DATA / "recheck" / "scores.json"
     return _load(path) if path.exists() else None
+
+
+def contradiction() -> dict[str, Any] | None:
+    path = DATA / "contradiction" / "results.json"
+    return _load(path) if path.exists() else None
+
+
+def _recall(g: dict[str, Any]) -> str:
+    lo, hi = g["interval"]
+    return f"{g['found']} of {g['violating']} (95% interval {lo:.2f}–{hi:.2f})"
+
+
+def _contradiction_line() -> list[str]:
+    r = contradiction()
+    if r is None:
+        return []
+    ok = all(r["pass"].values())
+    return [
+        (
+            f"- **Contradiction drift and the bypass (A15):** D3 recall "
+            f"{_recall(r['census'])}; stratum recall with the bypass "
+            f"{r['stratum (reported, seen in A10)']['found']} of 18, post hoc; "
+            f"{'all three gates pass' if ok else '**a gate fails**'}."
+        )
+    ]
+
+
+def _contradiction() -> list[str]:
+    r = contradiction()
+    if r is None:
+        return []
+    c, s, s4 = (
+        r["census"],
+        r["stratum (reported, seen in A10)"],
+        r["stratum without bypass"],
+    )
+    return [
+        "## Contradiction drift and the bypass proof (A15)",
+        "",
+        (
+            "A6 had no operator for D3. CON moves one place of a value the program "
+            "uses on several lines. Every CON site of every bound program was sorted "
+            "and labelled by the rulebook before detection, as A9 does. Detection is "
+            "the sweep alone ([A15](tasks/A15.md))."
+        ),
+        "",
+        (
+            f"- **D3 recall (gated, at least 0.60):** {_recall(c)}. "
+            f"Conformant changes with findings: {len(c['with findings'])} of "
+            f"{c['conformant changes']}."
+        ),
+        (
+            "- **The bypass:** a run that skips the governing paragraph proves a "
+            "finding when the previous version runs that paragraph on the same input "
+            f"and holds. On A9's stratum it finds {s['found']} of {s['violating']} "
+            f"violating sites against {s4['found']} without it, with "
+            f"{len(s['with findings'])} findings on {s['conformant changes']} "
+            "conformant changes. This is post hoc: the bypass was designed after "
+            "A10's five misses."
+        ),
+        (
+            "- **Misses:** all three missed D3 sites are in closure programs with a "
+            "real defect that do not read every day count the rule uses. Detection "
+            "drops the original's failing runs, and many inputs that differ only in "
+            "an unread count share a run, so the inputs that showed the new defect "
+            "were dropped with them."
+        ),
+        "",
+    ]
 
 
 def _recheck_line() -> list[str]:
@@ -538,6 +608,7 @@ def render() -> str:
         *_summary(real, scores, fixes),
         *_gates(scores),
         *_recheck(),
+        *_contradiction(),
         *_real(real, fixes),
         *_rules(real),
         *_coverage(),

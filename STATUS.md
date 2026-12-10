@@ -2,14 +2,20 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A13 done: the conformant-programs gate, rerun blind on
+**Current result:** A15 done, all three gates pass. The new D3 operator
+(CON) is found on 8 of 11 violating sites, with no false alarms. The bypass
+proof finds all 18 violating stratum sites (13 before), post hoc, with no
+finding on 24 conformant changes (`docs/tasks/A15.md`). A14 waits on the
+user's planted defects.
+
+A13 done: the conformant-programs gate, rerun blind on
 a new seed, **passes**: no proven finding on 68 programs (34 with no known
 defect, 34 A11 patches). With it, 8 of A10's 9 gates pass on their last
 run. McNemar stays failed: a power test found at most 2 planted defects
 that get past the sweep and random inputs, and p < 0.05 needs 6
 (`docs/tasks/A13.md`).
 
-A0–A12 are done. The report is
+A0–A13 and A15 are done. The report is
 [docs/report.md](docs/report.md), generated from the committed results.
 It has 36 proven findings on 35 unmodified programs, 7 of 9 benchmark gates
 passed, and 21 of 755 paragraphs encoded.
@@ -135,7 +141,7 @@ Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
 A10 evaluated them once: 7 of 9 pass. A11 patched all 35 defects.
 A12 wrote the report and README. A13 reran the conformant-programs gate:
 it passes. A14 (defects the user plants) waits on the user. A15 (D3 and
-the bypass proof) is frozen and runs next.
+the bypass proof) passes all three gates.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -154,7 +160,7 @@ the bypass proof) is frozen and runs next.
 | A12 | Report and README | done | 3 h | 2 h |
 | A13 | Conformant programs, again | done (gate passes) | 3 h | 3 h |
 | A14 | Drift planted by the user | waiting on the user's planting | 4 h | 1.5 h so far |
-| A15 | Contradiction drift and the bypass proof | frozen, not run | 4 h | 2 h so far |
+| A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 
 ## Waiting on the user
 
