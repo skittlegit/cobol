@@ -13,14 +13,17 @@ Containment, so a finding means what it says:
 - the failing input is replayed three times in fresh directories and must
   give the same output;
 - if the binding names the paragraph that decides the outputs, a traced run
-  of the failing input must reach it;
+  of the failing input must reach it, unless the run bypasses it: a previous
+  version of the program is given, reaches that paragraph on the same input
+  and does not break the rule there (the check this version skips is the
+  drift);
 - the failing input is run again under IBM's other truncation mode,
   TRUNC(BIN); a finding that does not survive it is marked dialect-sensitive;
 - the finding records the build key: a hash of the compiler, flags, program
   and copybooks.
 
 A finding is proven when its rule version rests on a primary source and the
-paragraph check, if any, passed.
+paragraph check, if any, passed or found a bypass.
 """
 
 from __future__ import annotations
@@ -75,17 +78,19 @@ class Finding:
     clock: str
     build: str = ""
     reached: bool | None = None  # governing paragraph reached; None if unnamed
+    bypass: bool = False  # not reached, but the previous version reached it and held
     dialect: str | None = None  # under TRUNC(BIN): "breaks", "holds" or "no output"
     arithmetic: str | None = None  # the same, with full-precision intermediates
 
     @property
     def proven(self) -> bool:
         """Shown but not proven: a rule read only in a secondary source, a
-        run that never reached the paragraph deciding the outputs, or one that
-        holds once intermediates keep their full precision."""
+        run that never reached the paragraph deciding the outputs (and is no
+        bypass of it), or one that holds once intermediates keep their full
+        precision."""
         return (
             self.source == "primary"
-            and self.reached is not False
+            and (self.reached is not False or self.bypass)
             and self.arithmetic != "holds"
         )
 
@@ -99,6 +104,7 @@ class Finding:
             "source": self.source,
             "proven": self.proven,
             "reached": self.reached,
+            "bypass": self.bypass,
             "dialect": self.dialect,
             "arithmetic": self.arithmetic,
             "inputs": _json(self.inputs),
@@ -274,6 +280,20 @@ def _reached(t: Target, obs: Observation, clock: str) -> bool | None:
     return paragraph.upper() in {p.upper() for p in run.paragraphs()}
 
 
+def _bypass(previous: Target, obs: Observation, clock: str) -> bool:
+    """Whether the previous version, on the same input, reaches the
+    paragraph and gives outputs that do not break the rule."""
+    if _reached(previous, obs, clock) is not True:
+        return False
+    seen = previous.interface.execute(previous.build, obs.lines, clock)
+    return (
+        not seen.abended
+        and not seen.rejected
+        and bool(seen.outputs)
+        and not previous.rule.broken(obs.x, seen.outputs)
+    )
+
+
 def _dialect(
     t: Target,
     obs: list[Observation],
@@ -304,9 +324,13 @@ def _dialect(
 
 
 def judge(
-    t: Target, observations: list[Observation], clock: str = cobc.DEFAULT_CLOCK
+    t: Target,
+    observations: list[Observation],
+    clock: str = cobc.DEFAULT_CLOCK,
+    previous: Target | None = None,
 ) -> Check:
-    """Findings from observations already made on ``t``."""
+    """Findings from observations already made on ``t``; ``previous``, an
+    earlier version of the same program, allows a bypass of the paragraph."""
     rule, build, binding = t.rule, t.build, t.binding
     result = Check(program=t.program.name, rule=rule.id)
     result.observations = observations
@@ -318,6 +342,7 @@ def judge(
     marked = set(rule.marks)
 
     def finding(kind: str, worst: Observation, **extra: Any) -> Finding:
+        reached = _reached(t, worst, clock)
         return Finding(
             program=program.name,
             rule=rule.id,
@@ -331,7 +356,10 @@ def judge(
             flags=build.flags,
             clock=clock,
             build=build.key,
-            reached=_reached(t, worst, clock),
+            reached=reached,
+            bypass=reached is False
+            and previous is not None
+            and _bypass(previous, worst, clock),
             **extra,
         )
 

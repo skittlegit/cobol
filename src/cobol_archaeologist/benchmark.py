@@ -258,7 +258,12 @@ def materialise(case: Case, work: Path) -> tuple[Path, list[Path]]:
 
 def target(case: Case, work: Path) -> prove.Target:
     """The case compiled; RuntimeError if it does not compile. A ``patched``
-    case (A13) is the program with its A11 patch."""
+    case (A13) is the program with its A11 patch; a ``planted`` case (A14) is
+    the user's copy of a kit program."""
+    if case.kind == "planted":
+        from cobol_archaeologist import planted  # planted imports this module
+
+        return planted.target(case.program, work)
     if case.kind == "patched":
         from cobol_archaeologist import fix  # fix imports this module
 
@@ -458,8 +463,8 @@ def write_session(
             left_out.append({**case.to_json(), "why": str(exc)[:300]})
             continue
         binding = detect.BINDINGS / f"{case.program}.json"
-        if case.kind == "patched":
-            binding = work / "binding.json"  # written by fix.patched
+        if case.kind in ("patched", "planted"):
+            binding = work / "binding.json"  # written by fix.patched or planted
         if notes and case.program in notes:
             data = json.loads(binding.read_text(encoding="utf-8"))
             data["notes"] = notes[case.program]

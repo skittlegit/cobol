@@ -17,6 +17,12 @@ searching text, and every mutant is one edit to a range of original lines.
 | THRU | an 88-level THRU bound one unit up or down | D5 |
 | VTE | an entry dropped from an 88-level value list | D4 stale reference data |
 | FLAG | a constant Y/N flag tested in a condition flipped | D6 dead compliance code |
+| CON | one place of a value the code uses in several moved one unit (A15) | D3 contradiction |
+
+CON is kept apart, in :data:`CONTRADICTION`: its edits are CR edits on
+values that occur on more than one line, so the frozen A6 population is
+unchanged, and two parts of the program then hold different versions of
+the value.
 
 **Benign edits** change no behaviour; no finding may follow from one:
 CMT (a comment line), CASE (a code line in lower case), INDENT (a statement
@@ -329,6 +335,30 @@ def cr(src: Source) -> Iterator[Mutant]:
                 yield src.edit("CR", [(*_span(src, num), new)], f"{text} -> {new}")
 
 
+def con(src: Source) -> Iterator[Mutant]:
+    """Each occurrence of a value other than 0 and 1 that occurs, as a
+    procedure literal or a VALUE, on two or more lines, moved one unit up or
+    down while the others stay."""
+    nums = _numbers(src) + _value_numbers(src)
+    lines: dict[Decimal, set[int]] = {}
+    for num in nums:
+        value = Decimal(src.text_of(num).strip())
+        lines.setdefault(value, set()).add(_span(src, num)[0])
+    for num in nums:
+        text = src.text_of(num)
+        value = Decimal(text.strip())
+        if value in (0, 1) or len(lines[value]) < 2:
+            continue
+        for by in (1, -1):
+            new = _shift(text, by)
+            if new is not None:
+                yield src.edit(
+                    "CON",
+                    [(*_span(src, num), new)],
+                    f"{text} -> {new}, its other {len(lines[value]) - 1} kept",
+                )
+
+
 def sdl(src: Source) -> Iterator[Mutant]:
     for stmt in src.nodes(*_STATEMENTS):
         if _within_procedure(src, stmt):
@@ -552,6 +582,7 @@ DRIFT: dict[str, Operator] = {
     "VTE": vte,
     "FLAG": flag,
 }
+CONTRADICTION: dict[str, Operator] = {"CON": con}
 BENIGN: dict[str, Operator] = {
     "CMT": cmt,
     "CASE": case,

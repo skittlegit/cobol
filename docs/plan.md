@@ -68,6 +68,8 @@ stops there, at roughly 10–14 hours in.
 | A11 | Fix | Patches for proven findings pass the patch gate, or failures recorded | 2 h |
 | A12 | Report and README | Generated; regulation coverage from a chapter-level triage; a test checks the report is current | 3 h |
 | A13 | Conformant programs, again | The A10 conformant-programs gate run once more, blind, on a new seed: programs with no defect known at the freeze plus the A11 patches; result recorded either way | 3 h |
+| A14 | Drift planted by the user | The user plants defects in a kit of A13's programs; A13's blind sessions on the copies; detection before labels; two gates (false alarms, recall ≥ 0.60); result recorded either way | 4 h |
+| A15 | Contradiction drift and the bypass proof | A D3 operator (CON) and a census of its sites; a bypass of the governing paragraph proves a finding when the previous version runs it; three gates; result recorded either way | 4 h |
 
 **Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
 A6 is committed before A7 starts. **Total:** about 60–80 hours.
@@ -133,6 +135,15 @@ is unchanged. The other gates keep their A10 result. The equal-budget
 McNemar gate is not rerun: a power test with no Claude input found 2
 planted defects that get past the sweep and random inputs, where p < 0.05
 needs at least 6 (`docs/tasks/A13.md`).
+
+**A14 and A15 (added on 2026-12-10, at the user's request).** A14 tests
+the method on defects a person planted, not Claude (`docs/tasks/A14.md`).
+A15 adds a D3 operator, which A6 lacked, and one method change: a run that
+skips the governing paragraph proves a finding when a previous version of
+the program reaches that paragraph on the same input and holds there. The
+change answers the five stratum sites A10 missed. Its stratum number is
+post hoc and reported; A10's frozen scoring is unchanged
+(`docs/tasks/A15.md`).
 
 **Reported, not gated:** read-only claims that turned out false once they had
 to be proven (scored on the same labels); recall on observable mutants

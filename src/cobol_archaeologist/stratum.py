@@ -70,17 +70,22 @@ def bound() -> list[str]:
 def _setup(name: str) -> tuple[Binding, Path, list[Path]]:
     binding = Binding.load(detect.BINDINGS / f"{name}.json")
     program = detect.program_of(name)
-    return binding, program, Corpus(binding.corpus or "").include
+    if binding.corpus is None:  # a seed program (A15)
+        return binding, program, [program.parent, detect.SEED]
+    return binding, program, Corpus(binding.corpus).include
 
 
-def sites(name: str) -> list[mutate.Mutant]:
-    """Every A6 drift mutant of the program and the copybooks it copies."""
+def sites(
+    name: str, operators: dict[str, mutate.Operator] | None = None
+) -> list[mutate.Mutant]:
+    """Every mutant the ``operators`` (the A6 drift ones by default) make on
+    the program and the copybooks it copies."""
     _, program, include = _setup(name)
     files = [program, *cobc._copybooks(program.read_text(errors="replace"), include)]
     out = []
     for f in files:
         src = mutate.Source.read(f)
-        out += mutate.dedupe(src, mutate.mutants(src, mutate.DRIFT))
+        out += mutate.dedupe(src, mutate.mutants(src, operators or mutate.DRIFT))
     return out
 
 
@@ -138,7 +143,9 @@ def _start(name: str, sample: list[tuple[str, ...]], before: dict) -> None:
     _WORK.update(name=name, sample=sample, before=before)
 
 
-def sort_sites(name: str) -> list[dict[str, Any]]:
+def sort_sites(
+    name: str, operators: dict[str, mutate.Operator] | None = None
+) -> list[dict[str, Any]]:
     binding, program, include = _setup(name)
     base = prove.target(binding, program, include)
     xs = inputs(base)
@@ -155,7 +162,7 @@ def sort_sites(name: str) -> list[dict[str, Any]]:
     start = _procedure_start(program)
     rows: list[dict[str, Any]] = []
     todo: list[tuple[int, mutate.Mutant]] = []
-    for m in sites(name):
+    for m in sites(name, operators):
         row: dict[str, Any] = {"program": name, **m.to_json()}
         in_program = m.file == program.name
         if mutate.unobservable(analysis, m):
@@ -239,12 +246,17 @@ def _failing(t: prove.Target, obs: list[prove.Observation]) -> set[tuple[str, ..
 
 
 def detected(
-    name: str, program: Path, xs: list[dict[str, Any]] | None = None
+    name: str,
+    program: Path,
+    xs: list[dict[str, Any]] | None = None,
+    bypass: bool = False,
 ) -> prove.Check:
     """Detection on ``program``, a variant of a stratum program, with the
     sweep's inputs (or ``xs``). Inputs on which the base already breaks every
     reading are left out, so a proven finding is one the variant adds. For
-    A10, which scores the violating sites."""
+    A10, which scores the violating sites. With ``bypass`` the base is the
+    previous version, so a run that skips the governing paragraph the base
+    reaches can prove a finding (A15)."""
     binding, base_program, include = _setup(name)
     base = prove.target(binding, base_program, include)
     if xs is None:
@@ -255,7 +267,8 @@ def detected(
     failing = _failing(base, base_obs)
     t = prove.target(binding, program, [program.parent, *include])
     obs, _ = prove.observe(t.build, t.interface, t.rule, xs)
-    return prove.judge(t, [o for o in obs if tuple(o.lines) not in failing])
+    kept = [o for o in obs if tuple(o.lines) not in failing]
+    return prove.judge(t, kept, previous=base if bypass else None)
 
 
 def _label_inputs(t: prove.Target, m: mutate.Mutant) -> list[dict[str, Any]]:
@@ -297,16 +310,18 @@ def _label(m: mutate.Mutant) -> dict[str, Any]:
     }
 
 
-def label(rows: list[dict[str, Any]]) -> None:
+def label(
+    rows: list[dict[str, Any]], operators: dict[str, mutate.Operator] | None = None
+) -> None:
     """Label every observable site from the rulebook alone, never running
     detection: **violating** when some input in its label set (the sweep's
     and :data:`LABEL_RANDOM` random inputs seeded by the mutant's id) breaks
     every reading on the mutant and not on the base; **depends on reading**
     when inputs break only some readings that way; else a **conformant
     change** (other outputs, all within the rule)."""
-    for name in bound():
+    for name in sorted({r["program"] for r in rows}):
         todo = [r for r in rows if r["program"] == name and r["status"] == "observable"]
-        mutants = {m.id: m for m in sites(name)}
+        mutants = {m.id: m for m in sites(name, operators)}
         with multiprocessing.get_context("fork").Pool(
             WORKERS, initializer=_start, initargs=(name, [], {})
         ) as pool:

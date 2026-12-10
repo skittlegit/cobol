@@ -134,7 +134,8 @@ runs, with no false findings.
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
 A10 evaluated them once: 7 of 9 pass. A11 patched all 35 defects.
 A12 wrote the report and README. A13 reran the conformant-programs gate:
-it passes. All tasks are done.
+it passes. A14 (defects the user plants) waits on the user. A15 (D3 and
+the bypass proof) is frozen and runs next.
 
 | ID | Task | State | Est. | Actual |
 | --- | --- | --- | --- | --- |
@@ -152,8 +153,14 @@ it passes. All tasks are done.
 | A11 | Fix | done (35 of 35 patched) | 2 h | 4 h |
 | A12 | Report and README | done | 3 h | 2 h |
 | A13 | Conformant programs, again | done (gate passes) | 3 h | 3 h |
+| A14 | Drift planted by the user | waiting on the user's planting | 4 h | 1.5 h so far |
+| A15 | Contradiction drift and the bypass proof | frozen, not run | 4 h | 2 h so far |
 
 ## Waiting on the user
+
+- **A14:** plant defects in `C:\Users\deepa\cobol-planted\` as its
+  `GUIDE.md` says, keep the key outside that folder, and say "planted,
+  done". Do not mark the changes with comments.
 
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no

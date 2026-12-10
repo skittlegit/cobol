@@ -31,6 +31,8 @@ history with it.
 | `data/fix/` | A11: one patch per defective program, added copybooks, the patch-gate results. |
 | `data/report/` | A12: the chapter triage behind the coverage table. |
 | `data/recheck/` | A13: packet notes, the power test, the draw, scores and sessions. |
+| `data/planted/` | A14: the draw, scores, sessions and the user's changed copies. |
+| `data/contradiction/` | A15: the D3 census and the stratum scored with the bypass. |
 | `docs/report.md` | The generated report; regenerate, never edit. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
@@ -56,7 +58,9 @@ Source (`src/cobol_archaeologist/`):
   labels, sessions, gates), `server.py` (the blind session's MCP tools).
 - **Fix and report:** `fix.py` (A11: patches and the patch gate),
   `report.py` (A12: `docs/report.md` from committed results), `recheck.py`
-  (A13: the conformant-programs gate, run again).
+  (A13: the conformant-programs gate, run again), `planted.py` (A14:
+  defects the user plants, the kit and its scoring), `contradiction.py`
+  (A15: the D3 census and the bypass proof).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

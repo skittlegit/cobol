@@ -143,6 +143,22 @@ def test_a_run_that_skips_the_governing_paragraph_is_not_proven():
 
 
 @needs_cobc
+def test_a_skipped_paragraph_the_previous_version_ran_is_a_bypass(tmp_path):
+    b = _contain_binding(paragraph="2000-PENALTY")
+    source = b.program.read_text()
+    skip = "           IF WS-CHARGES = 12\n              GO TO 9000-END\n           END-IF\n"
+    assert skip in source
+    old = tmp_path / "CONTAIN.cbl"
+    old.write_text(source.replace(skip, ""))  # the version before the skip
+    now = prove.target(b)
+    obs, _ = prove.observe(now.build, now.interface, now.rule, [{"charges": D(12)}])
+    (f,) = prove.judge(now, obs, previous=prove.target(b, old)).findings
+    assert f.reached is False and f.bypass and f.proven
+    (g,) = prove.judge(now, obs, previous=now).findings  # it skips there too
+    assert not g.bypass and not g.proven
+
+
+@needs_cobc
 def test_findings_record_truncation_sensitivity_and_build():
     (f,) = prove.check(_contain_binding(), [{"charges": D("600.00")}]).findings
     assert f.outputs["penalty"] == D("200.00")  # 1200.00 cut to 3 integer digits

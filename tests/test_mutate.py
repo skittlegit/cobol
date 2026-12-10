@@ -187,3 +187,29 @@ def test_operators_run_on_every_seed_source():
                 assert [a[72:] for a in after] == [b[72:] for b in before], m
             counts[m.operator] += 1
     assert set(counts) == set(DRIFT) | set(BENIGN), counts
+
+
+def test_con_moves_one_place_of_a_value_used_on_several_lines(tmp_path, src):
+    # 100 is used twice (an amount and a per cent divisor): equal values pair.
+    hundred = [
+        (31, "100 -> 101, its other 1 kept"),
+        (31, "100 -> 99, its other 1 kept"),
+        (48, "100 -> 101, its other 1 kept"),
+        (48, "100 -> 99, its other 1 kept"),
+    ]
+    assert sorted(
+        (m.line, m.note) for m in mutate.mutants(src, mutate.CONTRADICTION)
+    ) == (hundred)
+    text = PROGRAM.read_text().replace("WS-COUNT >= 3", "WS-COUNT >= 7")
+    (tmp_path / "MUT.cbl").write_text(text)
+    found = mutate.mutants(Source.read(tmp_path / "MUT.cbl"), mutate.CONTRADICTION)
+    assert sorted((m.line, m.note) for m in found) == sorted(
+        [
+            (16, "7 -> 6, its other 1 kept"),
+            (16, "7 -> 8, its other 1 kept"),
+            (38, "7 -> 6, its other 1 kept"),
+            (38, "7 -> 8, its other 1 kept"),
+            *hundred,
+        ]
+    )
+    assert not {m.id for m in found} & {m.id for m in mutate.mutants(src, DRIFT)}
