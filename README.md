@@ -7,19 +7,62 @@ finding by running the program under GnuCOBOL.
 
 A finding is a concrete input on which the program breaks an executable rule.
 The rule, not a model, says what the regulation requires; the GnuCOBOL run
-says what the program does.
+says what the program does. Claude does the rest: it encodes the clauses,
+binds rules to programs, writes inputs for paths the sweep misses, and
+patches what it finds. No other model is used.
 
-This branch (`main`) is a redo in progress. See [STATUS.md](STATUS.md) and
-[docs/plan.md](docs/plan.md). The earlier version is on `master`.
+## Results
+
+The full report is [docs/report.md](docs/report.md), generated from the
+committed results. In short:
+
+- **Real defects:** 36 proven findings on 35 unmodified programs. They
+  include a beneficial-owner threshold left at 15% after the 2023 cut to 10%,
+  card-closure penalties still paid per working day of delay after the 2024
+  change to per calendar day, and two CardDemo
+  defects: CBACT04C's interest base and a CBTRN02C balance field one digit
+  too small, which lets a balance of 1,000,000,000.00 or more pass the credit
+  limit.
+- **Blind benchmark:** 7 of 9 pre-registered gates pass on the test seed.
+  Recall on planted violating drift is 126/126, there are no findings on 100
+  benign edits, and every finding reproduces. Two gates fail:
+  - CBTRN02C, counted as conformant, held the real defect above.
+  - Claude's inputs tie random inputs on planted drift. They made the
+    difference only on real code.
+- **Patches:** 34 of the 35 defective programs are patched. Each patch passes
+  a gate: the original fails, the patch fixes it, and no other output
+  changes.
+- **Coverage:** 21 of the 755 numbered paragraphs of the two 2025 Directions
+  are encoded. Only 72 sit in a chapter made wholly of computed decisions.
+
+Method, gates and every task: [docs/plan.md](docs/plan.md) and
+[STATUS.md](STATUS.md). The earlier version is on `master`.
 
 ## Setup
 
-Needs WSL (Ubuntu) with GnuCOBOL 3.2.0, Python 3.12 and `uv`.
+Needs WSL (Ubuntu) with GnuCOBOL 3.2.0, Python 3.12 and `uv`. Run everything
+inside WSL; native Windows GnuCOBOL can hang.
 
 ```bash
-bash scripts/fetch_corpora.sh
+bash scripts/fetch_corpora.sh                       # CardDemo and CBSA
 wsl -d Ubuntu -- bash scripts/wsl_run.sh pytest -q
 ```
+
+## Running it
+
+Each step is a module, run inside WSL with `scripts/wsl_run.sh`:
+
+```bash
+wsl -d Ubuntu -- bash scripts/wsl_run.sh cobol_archaeologist.detect           # A7: every bound program
+wsl -d Ubuntu -- bash scripts/wsl_run.sh cobol_archaeologist.detect CLOSPEN1  # one program
+wsl -d Ubuntu -- bash scripts/wsl_run.sh cobol_archaeologist.fix              # A11: the patch gate
+wsl -d Ubuntu -- bash scripts/wsl_run.sh cobol_archaeologist.report           # regenerate docs/report.md
+```
+
+Detection results go to `data/detect/`, patches and their gate results to
+`data/fix/`. The blind benchmark (`cobol_archaeologist.benchmark`) needs
+headless Claude sessions; how they were run is in
+[docs/tasks/A10.md](docs/tasks/A10.md).
 
 ## Licence
 

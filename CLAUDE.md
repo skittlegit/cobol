@@ -29,6 +29,8 @@ history with it.
 | `data/stratum/` | A9: the third-party stratum's mutant sites, sorted before scoring. |
 | `data/benchmark/` | A10: preliminary labels, the test draw, scores and results. |
 | `data/fix/` | A11: one patch per defective program, added copybooks, the patch-gate results. |
+| `data/report/` | A12: the chapter triage behind the coverage table. |
+| `docs/report.md` | The generated report; regenerate, never edit. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
 Source (`src/cobol_archaeologist/`):
@@ -51,7 +53,8 @@ Source (`src/cobol_archaeologist/`):
   `directed.py` (Claude's inputs: packet, coverage, equal-budget comparison),
   `stratum.py` (the third-party stratum), `benchmark.py` (A10: cases,
   labels, sessions, gates), `server.py` (the blind session's MCP tools).
-- **Fix:** `fix.py` (A11: patches and the patch gate).
+- **Fix and report:** `fix.py` (A11: patches and the patch gate),
+  `report.py` (A12: `docs/report.md` from committed results).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules
