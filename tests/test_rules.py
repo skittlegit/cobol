@@ -79,7 +79,7 @@ def test_every_clause_record_has_a_rule_or_a_reason():
     covered = {versions[0].record for versions in VERSIONS.values()}
     assert covered.isdisjoint(NOT_EXECUTABLE)
     assert covered | set(NOT_EXECUTABLE) == set(RECORDS)
-    assert len(RECORDS) == 24
+    assert len(RECORDS) == 30
 
 
 @pytest.mark.parametrize("r", ALL, ids=IDS)
@@ -727,3 +727,90 @@ def test_terms_change_needs_thirty_days_notice():
     assert not r.broken(on(31), {"new_terms": True})
     assert not r.broken(on(0), {"new_terms": False})
     assert rule("terms-change-notice", "2022-07-01").cite.endswith("para 24(f)")
+
+
+# ------------------------------------------------------------------- A19
+
+
+def test_otp_balance_cap_sums_every_deposit_account():
+    r = rule("otp-balance-cap")
+    x = {"savings_balance": D(60000), "term_balance": D("40000.01"), "cdd_done": False}
+    assert r.breaks_every_reading(x, {"ceased": False})
+    assert not r.broken({**x, "term_balance": D(40000)}, {"ceased": False})
+    assert not r.broken({**x, "cdd_done": True}, {"ceased": False})
+
+
+def test_otp_credit_cap_counts_the_new_credit():
+    r = rule("otp-credit-cap")
+    assert r.breaks_every_reading(
+        {"fy_credits": D(199000), "credit": D("1000.01")}, {"accepted": True}
+    )
+    assert not r.broken(
+        {"fy_credits": D(199000), "credit": D(1000)}, {"accepted": True}
+    )
+
+
+def test_otp_one_year_closes_deposits_and_stops_debits():
+    r = rule("otp-one-year")
+    x = {
+        "account": "deposit",
+        "opened_date": dt.date(2027, 1, 15),
+        "check_date": dt.date(2028, 1, 16),
+        "cdd_done": False,
+    }
+    assert r.breaks_every_reading(x, {"close": False, "debits_allowed": True})
+    b = {**x, "account": "borrowal"}
+    assert r.breaks_every_reading(b, {"close": False, "debits_allowed": True})
+    assert not r.broken(b, {"close": False, "debits_allowed": False})
+    on = {**x, "check_date": dt.date(2028, 1, 15)}
+    assert not r.breaks_every_reading(on, {"close": False})
+
+
+def test_small_account_limits_and_the_government_proviso():
+    r = rule("small-account-limits")
+    x = {
+        "txn": "credit",
+        "amount": D(1000),
+        "fy_credits": D(0),
+        "month_withdrawals": D(0),
+        "balance": D("49000.01"),
+        "govt_credit": False,
+    }
+    assert r.breaks_every_reading(x, {"allowed": True})
+    assert not r.broken({**x, "govt_credit": True}, {"allowed": True})
+    w = {**x, "txn": "withdrawal", "balance": D(0), "month_withdrawals": D("9000.01")}
+    assert r.breaks_every_reading(w, {"allowed": True})
+
+
+def test_small_account_period_twelve_months_or_twenty_four_with_an_ovd():
+    r = rule("small-account-period")
+    o = dt.date(2027, 3, 10)
+
+    def x(on, ovd=False):
+        return {"opened_date": o, "check_date": on, "ovd_applied": ovd}
+
+    assert r.breaks_every_reading(x(dt.date(2028, 3, 11)), {"operational": True})
+    assert not r.broken(x(dt.date(2028, 3, 11), True), {"operational": True})
+    assert r.breaks_every_reading(x(dt.date(2029, 3, 11), True), {"operational": True})
+    assert r.breaks_every_reading(x(dt.date(2027, 9, 1)), {"operational": False})
+    covid = {"opened_date": dt.date(2018, 1, 1), "check_date": dt.date(2020, 5, 1)}
+    assert not r.broken({**covid, "ovd_applied": False}, {"operational": True})
+
+
+def test_low_risk_grace_is_the_later_of_a_year_and_30_june_2026():
+    r = rule("low-risk-grace")
+    x = {"risk": "low", "kyc_due_date": dt.date(2025, 1, 10), "kyc_updated": False}
+    assert r.breaks_every_reading(
+        {**x, "check_date": dt.date(2026, 6, 30)}, {"transactions_allowed": False}
+    )
+    assert not r.broken(
+        {**x, "check_date": dt.date(2026, 7, 1)}, {"transactions_allowed": False}
+    )
+    late = {**x, "kyc_due_date": dt.date(2027, 3, 1)}
+    assert r.breaks_every_reading(
+        {**late, "check_date": dt.date(2028, 2, 28)}, {"transactions_allowed": False}
+    )
+    assert not r.broken(
+        {**late, "risk": "medium", "check_date": dt.date(2027, 6, 1)},
+        {"transactions_allowed": False},
+    )

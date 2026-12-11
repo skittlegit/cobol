@@ -1,0 +1,75 @@
+[
+  {
+    "rule": "otp-one-year",
+    "on": "2025-11-28",
+    "kind": "some",
+    "detail": "breaks some reading: ours True, theirs False",
+    "examples": [
+      "account=deposit, opened_date=2024-02-29, check_date=2025-02-28, cdd_done=False -> close=False, debits_allowed=False",
+      "account=deposit, opened_date=2024-02-29, check_date=2025-02-28, cdd_done=False -> close=False, debits_allowed=True",
+      "account=borrowal, opened_date=2024-02-29, check_date=2025-02-28, cdd_done=False -> close=False, debits_allowed=True",
+      "account=borrowal, opened_date=2024-02-29, check_date=2025-02-28, cdd_done=False -> close=True, debits_allowed=True"
+    ],
+    "count": 4
+  },
+  {
+    "rule": "small-account-period",
+    "on": "2025-11-28",
+    "kind": "every",
+    "detail": "breaks every reading: ours False, theirs True",
+    "examples": [
+      "opened_date=2024-02-29, check_date=2025-02-28, ovd_applied=False -> operational=False",
+      "opened_date=2024-02-29, check_date=2025-02-28, ovd_applied=True -> operational=False"
+    ],
+    "count": 2
+  },
+  {
+    "rule": "small-account-period",
+    "on": "2025-11-28",
+    "kind": "some",
+    "detail": "breaks some reading: ours True, theirs False",
+    "examples": [
+      "opened_date=2024-02-29, check_date=2025-02-28, ovd_applied=False -> operational=True",
+      "opened_date=2024-02-29, check_date=2026-02-28, ovd_applied=True -> operational=True"
+    ],
+    "count": 2
+  },
+  {
+    "rule": "low-risk-grace",
+    "on": "2025-11-28",
+    "kind": "some",
+    "detail": "breaks some reading: ours False, theirs True",
+    "examples": [
+      "risk=low, kyc_due_date=2025-01-01, check_date=2026-07-01, kyc_updated=False -> transactions_allowed=False",
+      "risk=low, kyc_due_date=2025-01-15, check_date=2026-07-01, kyc_updated=False -> transactions_allowed=False",
+      "risk=low, kyc_due_date=2025-01-28, check_date=2026-07-01, kyc_updated=False -> transactions_allowed=False",
+      "risk=low, kyc_due_date=2025-01-29, check_date=2026-07-01, kyc_updated=False -> transactions_allowed=False",
+      "risk=low, kyc_due_date=2025-01-30, check_date=2026-07-01, kyc_updated=False -> transactions_allowed=False"
+    ],
+    "count": 363
+  },
+  {
+    "rule": "low-risk-grace",
+    "on": "2025-11-28",
+    "kind": "valid",
+    "detail": "ours False, theirs True",
+    "examples": [
+      "risk=low, kyc_due_date=2024-03-15, check_date=2024-03-14, kyc_updated=False",
+      "risk=medium, kyc_due_date=2024-03-15, check_date=2024-03-14, kyc_updated=False",
+      "risk=high, kyc_due_date=2024-03-15, check_date=2024-03-14, kyc_updated=False",
+      "risk=low, kyc_due_date=2025-06-30, check_date=2025-06-29, kyc_updated=False",
+      "risk=medium, kyc_due_date=2025-06-30, check_date=2025-06-29, kyc_updated=False"
+    ],
+    "count": 24
+  },
+  {
+    "rule": "low-risk-grace",
+    "on": "2025-11-28",
+    "kind": "every",
+    "detail": "breaks every reading: ours False, theirs True",
+    "examples": [
+      "risk=low, kyc_due_date=2028-02-29, check_date=2029-02-28, kyc_updated=False -> transactions_allowed=False"
+    ],
+    "count": 1
+  }
+]

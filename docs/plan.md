@@ -73,6 +73,7 @@ stops there, at roughly 10–14 hours in.
 | A16 | Drift in programs with a defect | Failing inputs left out one by one, labels judged on the same input; a census of drift in the 33 seed programs with a real defect; two gates; result recorded either way | 3 h |
 | A17 | Rulebook growth, scoped | Paragraph-level pass over the chapters with computed decisions; candidates, costs and a recommended first scope; then the minimal scope: 3 rules encoded twice (once blind), 9 programs with a key committed first, A7's detection once | 2 h + 1 day |
 | A18 | The mainframe check | Chosen runs of every bound ACCEPT/DISPLAY program replayed under IBM Enterprise COBOL on z/OS; outputs compared case by case; result recorded either way | 2 h |
+| A19 | Drift classes for date rules, and the KYC accounts rules | An edge-based D1/D5 classifier for rules that declare edges, frozen with six KYC account rules (encoded twice, once blind) and nineteen programs with a key; detection and classification once; result recorded either way | 1 day |
 
 **Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
 A6 is committed before A7 starts. **Total:** about 60–80 hours.

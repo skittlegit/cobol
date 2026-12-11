@@ -1,0 +1,66 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SMLPER1.
+      * SMALL ACCOUNTS - OPERATIONAL PERIOD
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-OPEN-DATE              PIC 9(8) VALUE ZERO.
+       01  WS-CHECK-DATE             PIC 9(8) VALUE ZERO.
+       01  WS-OVD-FLAG               PIC X(1) VALUE 'N'.
+       01  WS-OPERATIONAL            PIC X(1) VALUE 'Y'.
+       01  WS-AM-IN.
+           05  WS-AM-YY              PIC 9(4) VALUE ZERO.
+           05  WS-AM-MM              PIC 9(2) VALUE ZERO.
+           05  WS-AM-DD              PIC 9(2) VALUE ZERO.
+       01  WS-AM-OUT.
+           05  WS-AO-YY              PIC 9(4) VALUE ZERO.
+           05  WS-AO-MM              PIC 9(2) VALUE ZERO.
+           05  WS-AO-DD              PIC 9(2) VALUE ZERO.
+       01  WS-AO-NUM REDEFINES WS-AM-OUT PIC 9(8).
+       01  WS-AM-N                   PIC 9(3) VALUE ZERO.
+       01  WS-AM-IX                  PIC 9(4) VALUE ZERO.
+       01  WS-AM-END                 PIC 9(2) VALUE ZERO.
+       PROCEDURE DIVISION.
+       1000-MAIN.
+           ACCEPT WS-OPEN-DATE
+           ACCEPT WS-CHECK-DATE
+           ACCEPT WS-OVD-FLAG
+           PERFORM 2000-PERIOD
+           DISPLAY 'OPER: ' WS-OPERATIONAL
+           STOP RUN.
+       2000-PERIOD.
+           MOVE WS-OPEN-DATE TO WS-AM-IN
+           IF WS-OVD-FLAG = 'Y'
+              MOVE 24 TO WS-AM-N
+           ELSE
+              MOVE 12 TO WS-AM-N
+           END-IF
+           PERFORM 9000-ADD-MONTHS
+           IF WS-CHECK-DATE > WS-AO-NUM
+              MOVE 'N' TO WS-OPERATIONAL
+           ELSE
+              MOVE 'Y' TO WS-OPERATIONAL
+           END-IF.
+       9000-ADD-MONTHS.
+           COMPUTE WS-AM-IX = WS-AM-MM - 1 + WS-AM-N
+           COMPUTE WS-AO-YY = WS-AM-YY + WS-AM-IX / 12
+           COMPUTE WS-AO-MM = FUNCTION MOD (WS-AM-IX, 12) + 1
+           EVALUATE WS-AO-MM
+              WHEN 4 WHEN 6 WHEN 9 WHEN 11
+                 MOVE 30 TO WS-AM-END
+              WHEN 2
+                 IF FUNCTION MOD (WS-AO-YY, 4) = 0
+                    AND (FUNCTION MOD (WS-AO-YY, 100) NOT = 0
+                         OR FUNCTION MOD (WS-AO-YY, 400) = 0)
+                    MOVE 29 TO WS-AM-END
+                 ELSE
+                    MOVE 28 TO WS-AM-END
+                 END-IF
+              WHEN OTHER
+                 MOVE 31 TO WS-AM-END
+           END-EVALUATE
+           IF WS-AM-DD > WS-AM-END
+              MOVE WS-AM-END TO WS-AO-DD
+           ELSE
+              MOVE WS-AM-DD TO WS-AO-DD
+           END-IF.

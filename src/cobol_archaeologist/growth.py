@@ -1,4 +1,4 @@
-"""A17: the first rules past the 21, on programs written for them.
+"""A17 and A19: rules past the first 21, on programs written for them.
 
 Three rules (KYC 65(2) CKYCR upload, KYC 67 stale instruments, card 79
 notice of changed terms) and nine programs in ``data/programs/growth``,
@@ -12,7 +12,11 @@ sweep, prove, classify. The score is whether each program with a defect
 has a proven finding of the intended class, and whether any program
 without one has a proven finding.
 
-    python -m cobol_archaeologist.growth
+A19 does the same for six KYC account rules (``data/accounts``,
+``data/programs/accounts``), and scores the drift class that the edge
+classifier (:func:`detect.edge_class`) gives.
+
+    python -m cobol_archaeologist.growth [A17|A19] [PROGRAM ...]
 """
 
 from __future__ import annotations
@@ -27,10 +31,15 @@ from cobol_archaeologist import detect
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "growth"
 BINDINGS = OUT / "bindings"
+BATCHES = {"A17": OUT, "A19": ROOT / "data" / "accounts"}
+TITLES = {
+    "A17": "three new rules on nine new programs",
+    "A19": "six KYC account rules on nineteen new programs",
+}
 
 
-def bindings() -> list[Path]:
-    return sorted(BINDINGS.glob("*.json"))
+def bindings(batch: str = "A17") -> list[Path]:
+    return sorted((BATCHES[batch] / "bindings").glob("*.json"))
 
 
 def score(results: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
@@ -64,9 +73,9 @@ def score(results: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def report(s: dict[str, Any]) -> str:
+def report(s: dict[str, Any], batch: str = "A17") -> str:
     lines = [
-        "# A17: three new rules on nine new programs",
+        f"# {batch}: {TITLES[batch]}",
         "",
         (
             f"- Programs with a defect: {s['found']} of {s['defective']} found, "
@@ -90,16 +99,19 @@ def report(s: dict[str, Any]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    paths = [p for p in bindings() if not argv or p.stem in argv]
+    batch = argv[0] if argv and argv[0] in BATCHES else "A17"
+    names = [a for a in argv if a not in BATCHES]
+    out = BATCHES[batch]
+    paths = [p for p in bindings(batch) if not names or p.stem in names]
     results = [detect.detect(p) for p in paths]
-    key = json.loads((OUT / "key.json").read_text(encoding="utf-8"))
+    key = json.loads((out / "key.json").read_text(encoding="utf-8"))
     s = score(results, key)
-    (OUT / "results.json").write_text(
+    (out / "results.json").write_text(
         json.dumps({"results": results, "score": s}, indent=1) + "\n",
         encoding="utf-8",
     )
-    (OUT / "results.md").write_text(report(s), encoding="utf-8")
-    print(report(s))
+    (out / "results.md").write_text(report(s, batch), encoding="utf-8")
+    print(report(s, batch))
     return 0
 
 

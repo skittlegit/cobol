@@ -179,6 +179,7 @@ the bypass proof) passes all three gates.
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
 | A17 | Rulebook growth, scoped | done, minimal scope (6 of 6 found, no false alarm, 0 of 6 classed as intended) | 2 h + 1 day | 4.5 h |
 | A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
+| A19 | Drift classes for date rules, KYC accounts rules | frozen; detection next | 1 day | 3 h so far |
 
 ## Waiting on the user
 

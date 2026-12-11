@@ -21,16 +21,18 @@ Writes ``data/detect/results.json`` and ``results.md``.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import sys
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from cobol_archaeologist import prove, sweep
+from cobol_archaeologist import prove, rules, sweep
 from cobol_archaeologist.bind import Binding, value_to_json
 from cobol_archaeologist.corpus import Corpus
-from cobol_archaeologist.rules import VERSIONS, Rule
+from cobol_archaeologist.rules import VERSIONS, Reading, Rule
 from cobol_archaeologist.static import Analysis
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,7 +49,7 @@ def bindings() -> list[Path]:
 
 
 def program_of(name: str) -> Path:
-    for folder in ("seed", "temporal", "growth"):
+    for folder in ("seed", "temporal", "growth", "accounts"):
         path = PROGRAMS / folder / f"{name}.cbl"
         if path.exists():
             return path
@@ -80,12 +82,174 @@ def _marks(rule: Rule) -> tuple[dict[str, set[Decimal]], dict[str, set[Decimal]]
     return now, old
 
 
+PERIOD_SCAN = 1100  # days: more than three years, past any period encoded
+SHIFTS = (0, 17, 47)  # days the start moves, to see whether an edge moves with it
+
+
+def _flip(at: Callable[[int], Any], lo: int, hi: int) -> int | None:
+    """The first step in ``(lo, hi]`` where ``at`` differs from ``at(lo)``,
+    by bisection (one flip is assumed); None if ``at(hi)`` is the same."""
+    first = at(lo)
+    if at(hi) == first:
+        return None
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if at(mid) == first:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def _scan(
+    rule: Rule, spec: str, x: dict[str, Any]
+) -> tuple[Callable[[int], dict[str, Any]], int, str] | None:
+    """How to move ``x`` along one of ``rule.edges``: the input at step k,
+    the last step to look at, and the unit."""
+    kinds = {v.name: v.kind for v in rule.inputs}
+    if "->" in spec:
+        start, end = spec.split("->")
+        return (
+            lambda k: {**x, end: x[start] + dt.timedelta(days=k)},
+            PERIOD_SCAN,
+            "days",
+        )
+    if kinds.get(spec) not in STEP or not rule.marks.get(spec):
+        return None
+    step = STEP[kinds[spec]]
+    top = int(2 * max(Decimal(str(m)) for m in rule.marks[spec]) / step) + 2
+
+    def at(k: int) -> dict[str, Any]:
+        value = k * step if kinds[spec] != "int" else k
+        return {**x, spec: value}
+
+    return at, top, f"steps of {step}"
+
+
+def _whole_months(starts: list[dt.date], flips: list[int]) -> int | None:
+    """The n for which every flip falls within a day of ``n`` calendar
+    months from its start, if there is one."""
+    if not starts:
+        return None
+    for n in range(1, 61):
+        if all(
+            abs((s + dt.timedelta(days=q) - rules.add_months(s, n)).days) <= 1
+            for s, q in zip(starts, flips, strict=True)
+        ):
+            return n
+    return None
+
+
+def _edges_at(
+    t: prove.Target, spec: str, x: dict[str, Any], out: str
+) -> tuple[int, list[int], str] | None:
+    """From input ``x``, moving ``spec``: the step where the program's
+    ``out`` flips, the steps where each reading's requirement on it flips,
+    and the unit. None if either has no flip in range."""
+    rule = t.rule
+    how = _scan(rule, spec, x)
+    if how is None:
+        return None
+    move, top, unit = how
+
+    def required(reading: Reading, k: int) -> str:
+        y = move(k)
+        if not rule.valid(y):
+            return "invalid"
+        allowed = reading(y).get(out)
+        return allowed.text if allowed else "anything"
+
+    rule_edges = sorted(
+        {
+            e
+            for reading in rule.readings.values()
+            if (e := _flip(lambda k, r=reading: required(r, k), 0, top)) is not None
+        }
+    )
+    if not rule_edges:
+        return None
+    cache: dict[int, Any] = {}
+
+    def ran(k: int) -> Any:
+        if k not in cache:
+            try:
+                lines = t.interface.lines(t.binding.complete(rule, move(k)))
+            except ValueError:
+                cache[k] = "unrepresentable"
+                return cache[k]
+            seen = t.interface.execute(t.build, lines)
+            cache[k] = (
+                "no output" if seen.abended or seen.rejected else seen.outputs.get(out)
+            )
+        return cache[k]
+
+    p = _flip(ran, 0, min(top, 2 * max(rule_edges) + 30))
+    return None if p is None else (p, rule_edges, unit)
+
+
+def edge_class(f: prove.Finding, t: prove.Target, out: str) -> tuple[str, str] | None:
+    """A19: where the program's ``out`` flips, against where the rule's
+    requirement on it does, moving one of ``rule.edges`` from the failing
+    input. Within one step of the rule's edge: D5, the right value compared
+    wrongly. A constant distance from every start, in days or in whole
+    calendar months: D1, a different value. A distance that moves with the
+    start date otherwise: D5, the edge computed wrongly. None when the
+    program has no edge in range."""
+    for spec in t.rule.edges:
+        period = "->" in spec
+        shifts = SHIFTS if period else (0,)
+        found: list[tuple[int, list[int], str]] = []
+        starts: list[dt.date] = []
+        for shift in shifts:
+            x = dict(f.inputs)
+            if period and shift:
+                for name in spec.split("->"):
+                    x[name] = x[name] + dt.timedelta(days=shift)
+            if period:
+                starts.append(x[spec.split("->")[0]])
+            at = _edges_at(t, spec, x, out)
+            if at is None:
+                break
+            found.append(at)
+        if len(found) != len(shifts):
+            continue
+        p, edges, unit = found[0]
+        flips = [q for q, _, _ in found]
+        rule_edges = [es for _, es, _ in found]
+        if any(abs(p - e) <= 1 for e in edges):
+            return "D5", (
+                f"moving {spec}, {out} flips at {p} ({unit}); the rule's edge is "
+                f"at {edges}: the right value, compared wrongly"
+            )
+        if len({q - es[0] for q, es in zip(flips, rule_edges, strict=True)}) == 1:
+            return "D1", (
+                f"moving {spec}, {out} flips at {p} ({unit}); the rule's edge is "
+                f"at {edges}: a different value"
+            )
+        months = _whole_months(starts, flips)
+        if months is not None:
+            return "D1", (
+                f"moving {spec}, {out} flips {months} calendar months from every "
+                f"start; the rule's edges are at {rule_edges} days: a different value"
+            )
+        return "D5", (
+            f"moving {spec}, {out} flips at {flips} from starts {list(shifts)} days "
+            f"apart; the rule's edges are at {rule_edges}: the edge is computed wrongly"
+        )
+    return None
+
+
 def classify(
-    f: prove.Finding, binding: Binding, rule: Rule, analysis: Analysis
+    f: prove.Finding,
+    binding: Binding,
+    rule: Rule,
+    analysis: Analysis,
+    t: prove.Target | None = None,
 ) -> tuple[str, str]:
     """The drift class of a finding and the evidence for it, in order:
     D6 dead code, D2 missing dependence, D4 reference data, D3 two versions,
-    D5 boundary, D1 stale value. "unclassified" when none applies."""
+    D5 boundary, D1 stale value. "unclassified" when none applies. A rule
+    with ``edges`` (A19) is classed D5 or D1 by :func:`edge_class` first."""
     outputs = sorted({o for broken in f.required.values() for o in broken})
     fields = [binding.display[o]["field"] for o in outputs if o in binding.display]
     near = (f.neighbour or {}).get("inputs") or {}
@@ -121,6 +285,12 @@ def classify(
     for name in sorted(differing):
         if kinds.get(name) == "enum" and name in binding.bound_inputs():
             return "D4", f"{name}={f.inputs[name]} is handled unlike {near[name]}"
+
+    if rule.edges and t is not None:
+        for out in outputs:
+            found = edge_class(f, t, out)
+            if found:
+                return found
 
     constants = program_constants(analysis)
     now, old = _marks(rule)
@@ -180,7 +350,7 @@ def detect(path: Path) -> dict[str, Any]:
     analysis = Analysis(program, include)
     findings = []
     for f in check.findings:
-        cls, evidence = classify(f, binding, t.rule, analysis)
+        cls, evidence = classify(f, binding, t.rule, analysis, t)
         findings.append({**f.to_json(), "class": cls, "evidence": evidence})
     judged = [o for o in observations if not o.abended and not o.rejected and o.outputs]
     some = [

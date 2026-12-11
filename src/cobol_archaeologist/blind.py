@@ -245,6 +245,37 @@ SOURCES: dict[str, list[Excerpt]] = {
         Excerpt("cc2024", "cc-md-2022-consol-2024::24(f)"),
         Excerpt("cc2025", "cc-dc-directions-2025::79"),
     ],
+    "otp-balance-cap": [
+        Excerpt("kyc2025", "kyc-directions-2025::25"),
+        Excerpt("kyc2025", "kyc-directions-2025::25(3)"),
+    ],
+    "otp-credit-cap": [
+        Excerpt("kyc2025", "kyc-directions-2025::25"),
+        Excerpt("kyc2025", "kyc-directions-2025::25(4)"),
+    ],
+    "otp-one-year": [
+        Excerpt("kyc2025", "kyc-directions-2025::25"),
+        Excerpt("kyc2025", "kyc-directions-2025::25(6)"),
+        Excerpt("kyc2025", "kyc-directions-2025::25(7)"),
+    ],
+    "small-account-limits": [
+        Excerpt("kyc2025", "kyc-directions-2025::28"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(1)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(2)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(3)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(4)(iv)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(4)(ix)"),
+    ],
+    "small-account-period": [
+        Excerpt("kyc2025", "kyc-directions-2025::28"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(4)(v)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(4)(vi)"),
+        Excerpt("kyc2025", "kyc-directions-2025::28(4)(vii)"),
+    ],
+    "low-risk-grace": [
+        Excerpt("kyc2025", "kyc-directions-2025::42(1)"),
+        Excerpt("kyc2025", "kyc-directions-2025::42(2)"),
+    ],
     "ovd-list": [
         Excerpt(
             "kyc2018",
@@ -556,6 +587,84 @@ INTERFACE: dict[str, dict[str, Any]] = {
             "new_terms": (
                 "bool",
                 "The program applies the changed terms to that transaction.",
+            ),
+        },
+    },
+    "otp-balance-cap": {
+        "inputs": {
+            "savings_balance": "Balance of the customer's savings and current "
+            "deposit accounts, in rupees.",
+            "term_balance": "Balance of the customer's term deposits, in rupees.",
+            "cdd_done": "The bank has completed CDD (identification under "
+            "paragraph 23, or 26 and 27) for the customer.",
+        },
+        "outputs": {
+            "ceased": ("bool", "The program stops operations on the account."),
+        },
+    },
+    "otp-credit-cap": {
+        "inputs": {
+            "fy_credits": "Credits already made in this financial year, all deposit "
+            "accounts together, in rupees.",
+            "credit": "A new credit, in rupees.",
+        },
+        "outputs": {
+            "accepted": ("bool", "The program accepts the new credit."),
+        },
+    },
+    "otp-one-year": {
+        "inputs": {
+            "account": "The kind of account opened with OTP e-KYC.",
+            "opened_date": "Day the account was opened.",
+            "check_date": "Day of the check.",
+            "cdd_done": "The bank has carried out identification under paragraph "
+            "23, or 26 and 27.",
+        },
+        "outputs": {
+            "close": ("bool", "The program closes the deposit account."),
+            "debits_allowed": (
+                "bool",
+                "The program allows further debits to the borrowal account.",
+            ),
+        },
+    },
+    "small-account-limits": {
+        "inputs": {
+            "txn": "The transaction asked for.",
+            "amount": "Its amount, in rupees.",
+            "fy_credits": "Credits already made in this financial year, in rupees.",
+            "month_withdrawals": "Withdrawals and transfers already made this "
+            "month, in rupees.",
+            "balance": "Balance before the transaction, in rupees.",
+            "govt_credit": "The credit is a Government grant, a welfare benefit or "
+            "a payment against procurement.",
+        },
+        "outputs": {
+            "allowed": ("bool", "The program allows the transaction."),
+        },
+    },
+    "small-account-period": {
+        "inputs": {
+            "opened_date": "Day the small account was opened.",
+            "check_date": "Day of the check.",
+            "ovd_applied": "The holder applied for an OVD, and gave evidence of it, "
+            "within the first 12 months.",
+        },
+        "outputs": {
+            "operational": ("bool", "The program keeps the account operational."),
+        },
+    },
+    "low-risk-grace": {
+        "inputs": {
+            "risk": "The individual customer's risk category.",
+            "kyc_due_date": "Day periodic updation of KYC fell due.",
+            "check_date": "Day of a transaction.",
+            "kyc_updated": "KYC has been updated since it fell due.",
+        },
+        "outputs": {
+            "transactions_allowed": (
+                "bool",
+                "The program allows the transaction.",
             ),
         },
     },

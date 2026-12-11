@@ -7,6 +7,8 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from cobol_archaeologist import blind, rules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,13 +176,29 @@ def test_packet_for_some_rules(tmp_path):
     assert list(json.loads((tmp_path / "interface.json").read_text())) == ["ovd-list"]
 
 
-def test_a17_ours_never_breaks_every_reading_where_the_blind_does_not():
-    # A17's three rules, encoded blind from their own packet. What remains is
-    # the recorded list: the blind side is stricter or dates the CKYCR text
-    # from outside its packet (docs/tasks/A17.md).
-    folder = ROOT / "data" / "blind" / "A17"
+@pytest.mark.parametrize(
+    ("task", "ids"),
+    [
+        ("A17", {"ckycr-upload", "stale-instrument", "terms-change-notice"}),
+        (
+            "A19",
+            {
+                "otp-balance-cap",
+                "otp-credit-cap",
+                "otp-one-year",
+                "small-account-limits",
+                "small-account-period",
+                "low-risk-grace",
+            },
+        ),
+    ],
+)
+def test_later_rules_never_break_every_reading_where_the_blind_does_not(task, ids):
+    # Rules added after A3, each set encoded blind from its own packet. What
+    # remains is the recorded list (docs/tasks/A17.md, A19.md).
+    folder = ROOT / "data" / "blind" / task
     theirs = blind.load(folder / "session" / "blind_rules.py")
-    assert set(theirs) == {"ckycr-upload", "stale-instrument", "terms-change-notice"}
+    assert set(theirs) == ids
     found = [d for d in blind.compare(theirs) if d.rule in theirs]
     assert not [
         d

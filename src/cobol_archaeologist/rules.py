@@ -109,6 +109,10 @@ class Rule:
     source: str = "primary"  # or "secondary": no proven findings
     until: str | None = None  # last day in force; None while current
     notes: str = ""
+    # What the classifier may move to find where an outcome flips (A19): an
+    # input with numeric marks, or "start->end", two dates a period runs
+    # between. Rules before A19 have none, so their classes do not change.
+    edges: tuple[str, ...] = ()
 
     def broken(self, x: dict[str, Any], y: dict[str, Any]) -> dict[str, dict[str, str]]:
         """For each reading the output breaks, what it required. Empty for a
@@ -1134,6 +1138,7 @@ def ckycr_upload(effective: str, cite: str) -> Rule:
 
     return Rule(
         id="ckycr-upload",
+        edges=("opened_date->check_date",),
         record="KYC-ckycr-upload",
         cite=cite,
         effective=effective,
@@ -1183,6 +1188,7 @@ def stale_instrument(effective: str, cite: str) -> Rule:
 
     return Rule(
         id="stale-instrument",
+        edges=("instrument_date->presented_date",),
         record="KYC-stale-instrument",
         cite=cite,
         effective=effective,
@@ -1214,6 +1220,7 @@ def terms_change_notice(effective: str, cite: str) -> Rule:
 
     return Rule(
         id="terms-change-notice",
+        edges=("notice_date->txn_date",),
         record="CC-terms-change",
         cite=cite,
         effective=effective,
@@ -1230,6 +1237,359 @@ def terms_change_notice(effective: str, cite: str) -> Rule:
                 "does not see"
             ),
             "notice through every channel: form, not a date",
+        ),
+    )
+
+
+# ------------------------------------------------------- A19: KYC accounts
+
+LAKH = _d(100000)
+CENT = _d("0.01")
+
+
+def _amounts_around(*marks: Decimal) -> list[Decimal]:
+    return sorted({m + d for m in marks for d in (-CENT, 0, CENT) if m + d >= 0})
+
+
+def otp_balance_cap(effective: str, cite: str) -> Rule:
+    """25(3): an account opened with Aadhaar OTP e-KYC: the aggregate
+    balance of all the customer's deposit accounts shall not exceed one
+    lakh; beyond it the bank ceases operations until CDD is complete."""
+
+    def required(x: dict[str, Any]) -> dict[str, Allowed]:
+        total = x["savings_balance"] + x["term_balance"]
+        if total > LAKH and not x["cdd_done"]:
+            return {"ceased": exactly(True)}
+        return {"ceased": ANYTHING}
+
+    def probes() -> list[dict[str, Any]]:
+        out = []
+        for term in (_d(0), _d(40000), _d("99999.99")):
+            for savings in _amounts_around(LAKH - term, LAKH):
+                for cdd in (False, True):
+                    out.append(
+                        {
+                            "savings_balance": savings,
+                            "term_balance": term,
+                            "cdd_done": cdd,
+                        }
+                    )
+        for term in _amounts_around(LAKH):
+            out.append(
+                {"savings_balance": _d(0), "term_balance": term, "cdd_done": False}
+            )
+        return out
+
+    return Rule(
+        id="otp-balance-cap",
+        record="KYC-otp-balance",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("savings_balance", "amount"),
+            Var("term_balance", "amount"),
+            Var("cdd_done", "bool"),
+        ),
+        outputs=("ceased",),
+        readings={"more than one lakh in all": required},
+        probes=probes,
+        marks={"savings_balance": (LAKH,), "term_balance": (LAKH,)},
+        edges=("savings_balance", "term_balance"),
+    )
+
+
+def otp_credit_cap(effective: str, cite: str) -> Rule:
+    """25(4): the same accounts: credits in a financial year, all deposit
+    accounts together, shall not exceed two lakh. The program decides
+    whether to accept one more credit."""
+    cap = 2 * LAKH
+
+    def required(x: dict[str, Any]) -> dict[str, Allowed]:
+        if x["fy_credits"] + x["credit"] > cap:
+            return {"accepted": exactly(False)}
+        return {"accepted": ANYTHING}
+
+    return Rule(
+        id="otp-credit-cap",
+        record="KYC-otp-credits",
+        cite=cite,
+        effective=effective,
+        inputs=(Var("fy_credits", "amount"), Var("credit", "amount")),
+        outputs=("accepted",),
+        readings={"more than two lakh in the year": required},
+        probes=lambda: [
+            {"fy_credits": f, "credit": c}
+            for c in (CENT, _d(1), _d(5000), _d(150000))
+            for f in _amounts_around(cap - c, cap)
+        ],
+        valid=lambda x: x["credit"] > 0,
+        marks={"fy_credits": (cap,)},
+        edges=("fy_credits",),
+        omitted=(
+            "the financial year itself: the run is given the year's credits so far",
+        ),
+    )
+
+
+def otp_one_year(effective: str, cite: str) -> Rule:
+    """25(6), 25(7): an OTP e-KYC account may not operate for more than one
+    year without identification; past it a deposit account is closed and a
+    borrowal account allows no further debits."""
+
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        if x["cdd_done"] or not passed_months(x["opened_date"], x["check_date"], 12, c):
+            return {}
+        if x["account"] == "deposit":
+            return {"close": exactly(True)}
+        return {"debits_allowed": exactly(False)}
+
+    return Rule(
+        id="otp-one-year",
+        record="KYC-otp-one-year",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("account", "enum", ("deposit", "borrowal")),
+            Var("opened_date", "date"),
+            Var("check_date", "date"),
+            Var("cdd_done", "bool"),
+        ),
+        outputs=("close", "debits_allowed"),
+        readings=by_counting(required),
+        provisos={"unless it carries out identification": "cdd_done"},
+        probes=lambda: [
+            {
+                "account": a,
+                "opened_date": o,
+                "check_date": add_months(o, 12) + d,
+                "cdd_done": cdd,
+            }
+            for a in ("deposit", "borrowal")
+            for o, _ in date_pairs([0], years=(2026, 2027))
+            for d in (dt.timedelta(days=k) for k in (-2, -1, 0, 1, 2, 40))
+            for cdd in (False, True)
+        ],
+        valid=lambda x: x["check_date"] >= x["opened_date"],
+        edges=("opened_date->check_date",),
+        omitted=(
+            (
+                "fresh Aadhaar OTP authentication when paragraphs 26 and 27 are used: "
+                "how identification is done, folded into cdd_done"
+            ),
+        ),
+    )
+
+
+def small_account_limits(effective: str, cite: str) -> Rule:
+    """28(1)-(3) with 28(4)(iv): before a transaction in a small account,
+    credits in the financial year stay within one lakh, withdrawals and
+    transfers in the month within 10,000, and the balance within 50,000,
+    except that the balance limit is not applied to Government grants,
+    welfare benefits and payments against procurements."""
+
+    def required(x: dict[str, Any]) -> dict[str, Allowed]:
+        a = x["amount"]
+        if x["txn"] == "credit":
+            over_year = x["fy_credits"] + a > LAKH
+            over_balance = x["balance"] + a > _d(50000) and not x["govt_credit"]
+            if over_year or over_balance:
+                return {"allowed": exactly(False)}
+        elif x["month_withdrawals"] + a > _d(10000):
+            return {"allowed": exactly(False)}
+        return {"allowed": ANYTHING}
+
+    def probes() -> list[dict[str, Any]]:
+        base = {
+            "fy_credits": _d(0),
+            "month_withdrawals": _d(0),
+            "balance": _d(0),
+            "govt_credit": False,
+        }
+        out = []
+        for amount in (CENT, _d(500)):
+            for f in _amounts_around(LAKH - amount, LAKH):
+                out.append({**base, "txn": "credit", "amount": amount, "fy_credits": f})
+            for b in _amounts_around(_d(50000) - amount, _d(50000)):
+                for g in (False, True):
+                    out.append(
+                        {
+                            **base,
+                            "txn": "credit",
+                            "amount": amount,
+                            "balance": b,
+                            "govt_credit": g,
+                        }
+                    )
+            for w in _amounts_around(_d(10000) - amount, _d(10000)):
+                out.append(
+                    {
+                        **base,
+                        "txn": "withdrawal",
+                        "amount": amount,
+                        "month_withdrawals": w,
+                    }
+                )
+        return out
+
+    return Rule(
+        id="small-account-limits",
+        record="KYC-small-account-limits",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("txn", "enum", ("credit", "withdrawal")),
+            Var("amount", "amount"),
+            Var("fy_credits", "amount"),
+            Var("month_withdrawals", "amount"),
+            Var("balance", "amount"),
+            Var("govt_credit", "bool"),
+        ),
+        outputs=("allowed",),
+        readings={"each limit, not exceeded": required},
+        provisos={
+            "Provided that the bank shall not consider this limit on balance": "govt_credit"
+        },
+        probes=probes,
+        valid=lambda x: x["amount"] > 0,
+        marks={
+            "fy_credits": (LAKH,),
+            "month_withdrawals": (_d(10000),),
+            "balance": (_d(50000),),
+        },
+        edges=("fy_credits", "month_withdrawals", "balance"),
+        omitted=(
+            (
+                "28(4)(ix): withdrawals from an account no longer eligible: a "
+                "permission, not a requirement"
+            ),
+        ),
+    )
+
+
+COVID_FROM, COVID_TO = dt.date(2020, 4, 1), dt.date(2020, 6, 30)
+
+
+def small_account_period(effective: str, cite: str) -> Rule:
+    """28(4)(v), (vii): a small account stays operational for 12 months,
+    which the bank may extend by 12 more if the holder has applied for an
+    OVD within the first 12; and from 2020-04-01 to 2020-06-30 whatever
+    its age."""
+
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        o, on = x["opened_date"], x["check_date"]
+        # (vii) overrides (v): operational from 2020-04-01 to 2020-06-30. And
+        # "shall remain operational initially": not closed in the first 12
+        # months (both from the A19 blind encoding).
+        if COVID_FROM <= on <= COVID_TO or not passed_months(o, on, 12, c):
+            return {"operational": exactly(True)}
+        if passed_months(o, on, 24, c):
+            return {"operational": exactly(False)}
+        if passed_months(o, on, 12, c) and not x["ovd_applied"]:
+            return {"operational": exactly(False)}
+        return {"operational": ANYTHING}
+
+    return Rule(
+        id="small-account-period",
+        record="KYC-small-account-period",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("opened_date", "date"),
+            Var("check_date", "date"),
+            Var("ovd_applied", "bool"),
+        ),
+        outputs=("operational",),
+        readings=by_counting(required),
+        provisos={"provided the account holder applies": "ovd_applied"},
+        probes=lambda: [
+            {
+                "opened_date": o,
+                "check_date": add_months(o, m) + dt.timedelta(days=d),
+                "ovd_applied": v,
+            }
+            for o, _ in date_pairs([0], years=(2026, 2027))
+            for m in (12, 24)
+            for d in (-2, -1, 0, 1, 2)
+            for v in (False, True)
+        ],
+        valid=lambda x: x["check_date"] >= x["opened_date"],
+        edges=("opened_date->check_date",),
+        omitted=(
+            (
+                "28(4)(vii): other periods the Central Government notifies: not "
+                "known in advance"
+            ),
+        ),
+    )
+
+
+GRACE_FLOOR = dt.date(2026, 6, 30)
+
+
+def low_risk_grace(effective: str, cite: str) -> Rule:
+    """42(2): a low-risk individual whose KYC has fallen due keeps every
+    transaction until one year after it fell due or 30 June 2026,
+    whichever is later. Readings: the year's last day allowed, or one day
+    shorter (the due date counted). 30 June 2026 is allowed in both."""
+
+    def reading(counting: str) -> Reading:
+        def required(x: dict[str, Any]) -> dict[str, Allowed]:
+            if x["risk"] != "low" or x["kyc_updated"]:
+                return {"transactions_allowed": ANYTHING}
+            year_end = add_months(x["kyc_due_date"], 12)
+            if counting == COUNTED:
+                year_end -= dt.timedelta(days=1)
+            floor = GRACE_FLOOR  # "up to" includes the day (GCA s. 9; A19 blind)
+            if x["check_date"] <= max(year_end, floor):
+                return {"transactions_allowed": exactly(True)}
+            return {"transactions_allowed": ANYTHING}
+
+        return required
+
+    def probes() -> list[dict[str, Any]]:
+        out = []
+        for due, _ in date_pairs([0], years=(2025, 2026, 2027)):
+            checks = [
+                add_months(due, 12) + dt.timedelta(days=d) for d in (-2, -1, 0, 1, 2)
+            ]
+            checks += [GRACE_FLOOR + dt.timedelta(days=d) for d in (-1, 0, 1)]
+            for on in checks:
+                if on < due:
+                    continue
+                for risk in ("low", "medium"):
+                    out.append(
+                        {
+                            "risk": risk,
+                            "kyc_due_date": due,
+                            "check_date": on,
+                            "kyc_updated": False,
+                        }
+                    )
+        return out
+
+    return Rule(
+        id="low-risk-grace",
+        record="KYC-low-risk-grace",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("risk", "enum", ("low", "medium", "high")),
+            Var("kyc_due_date", "date"),
+            Var("check_date", "date"),
+            Var("kyc_updated", "bool"),
+        ),
+        outputs=("transactions_allowed",),
+        readings={
+            "the year's last day allowed": reading(NOT_COUNTED),
+            "the year one day shorter": reading(COUNTED),
+        },
+        provisos={"whichever is later": "kyc_due_date"},
+        probes=probes,
+        valid=lambda x: x["check_date"] >= x["kyc_due_date"],
+        edges=("kyc_due_date->check_date",),
+        omitted=(
+            "individual customers only: the run is taken to be about one",
+            "regular monitoring of these accounts: a process, not an outcome",
         ),
     )
 
@@ -1374,6 +1734,13 @@ def _versions() -> dict[str, list[Rule]]:
             terms_change_notice(pre, f"{CC_2022}, para 24(f)"),
             terms_change_notice(ANCHOR, f"{CC_2025}, para 79"),
         ],
+        # A19: the KYC accounts set, from the 2025 text only.
+        [otp_balance_cap(ANCHOR, f"{KYC_2025}, para 25(3)")],
+        [otp_credit_cap(ANCHOR, f"{KYC_2025}, para 25(4)")],
+        [otp_one_year(ANCHOR, f"{KYC_2025}, para 25(6)")],
+        [small_account_limits(ANCHOR, f"{KYC_2025}, para 28(1)")],
+        [small_account_period(ANCHOR, f"{KYC_2025}, para 28(4)(v)")],
+        [low_risk_grace(ANCHOR, f"{KYC_2025}, para 42(2)")],
     ]
     return {versions[0].id: _chain(versions) for versions in books}
 
