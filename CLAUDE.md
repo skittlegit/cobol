@@ -33,6 +33,7 @@ history with it.
 | `data/recheck/` | A13: packet notes, the power test, the draw, scores and sessions. |
 | `data/planted/` | A14: the draw, scores, sessions and the user's changed copies. |
 | `data/contradiction/` | A15: the D3 census and the stratum scored with the bypass. |
+| `data/defective/` | A16: the drift census in programs with a real defect. |
 | `docs/report.md` | The generated report; regenerate, never edit. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |
 
@@ -60,7 +61,8 @@ Source (`src/cobol_archaeologist/`):
   `report.py` (A12: `docs/report.md` from committed results), `recheck.py`
   (A13: the conformant-programs gate, run again), `planted.py` (A14:
   defects the user plants, the kit and its scoring), `contradiction.py`
-  (A15: the D3 census and the bypass proof).
+  (A15: the D3 census and the bypass proof), `defective.py` (A16: drift in
+  programs that already have a defect).
 - **Shared:** `refs.py` (shared shapes), `stats.py`.
 
 ## Rules

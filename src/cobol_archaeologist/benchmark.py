@@ -320,9 +320,9 @@ def label(case: Case, extra: list[dict[str, Any]] | None = None) -> dict[str, An
             continue
         differ += o.outputs != b.outputs
         if t.rule.breaks_every_reading(o.x, o.outputs):
-            every += not t.rule.breaks_every_reading(b.x, b.outputs)
+            every += not t.rule.breaks_every_reading(o.x, b.outputs)
         elif t.rule.broken(o.x, o.outputs):
-            some += not t.rule.broken(b.x, b.outputs)
+            some += not t.rule.broken(o.x, b.outputs)
     if every:
         kind = "violating"
     elif some:

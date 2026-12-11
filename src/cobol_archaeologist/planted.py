@@ -323,9 +323,9 @@ def label(
         if not benchmark._judged(o) or b is None or not benchmark._judged(b):
             continue
         if t.rule.breaks_every_reading(o.x, o.outputs):
-            every += not t.rule.breaks_every_reading(b.x, b.outputs)
+            every += not t.rule.breaks_every_reading(o.x, b.outputs)
         elif t.rule.broken(o.x, o.outputs):
-            some += not t.rule.broken(b.x, b.outputs)
+            some += not t.rule.broken(o.x, b.outputs)
     kind = (
         "violating" if every else "depends on reading" if some else "conformant change"
     )

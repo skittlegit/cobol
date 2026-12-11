@@ -236,10 +236,15 @@ def _judged(o: prove.Observation) -> bool:
     return not o.abended and not o.rejected and bool(o.outputs)
 
 
-def _failing(t: prove.Target, obs: list[prove.Observation]) -> set[tuple[str, ...]]:
-    """Runs that break every reading of the rule."""
+def _input(o: prove.Observation) -> str:
+    return json.dumps(prove._json(o.x), sort_keys=True)
+
+
+def _failing(t: prove.Target, obs: list[prove.Observation], by: str) -> set[Any]:
+    """Inputs (``by="input"``) or runs (``by="run"``) that break every
+    reading of the rule."""
     return {
-        tuple(o.lines)
+        _input(o) if by == "input" else tuple(o.lines)
         for o in obs
         if _judged(o) and t.rule.breaks_every_reading(o.x, o.outputs)
     }
@@ -250,13 +255,17 @@ def detected(
     program: Path,
     xs: list[dict[str, Any]] | None = None,
     bypass: bool = False,
+    by: str = "input",
 ) -> prove.Check:
-    """Detection on ``program``, a variant of a stratum program, with the
+    """Detection on ``program``, a variant of a bound program, with the
     sweep's inputs (or ``xs``). Inputs on which the base already breaks every
-    reading are left out, so a proven finding is one the variant adds. For
-    A10, which scores the violating sites. With ``bypass`` the base is the
-    previous version, so a run that skips the governing paragraph the base
-    reaches can prove a finding (A15)."""
+    reading are left out, so a proven finding is one the variant adds. With
+    ``bypass`` the base is the previous version, so a run that skips the
+    governing paragraph the base reaches can prove a finding (A15).
+
+    A16 leaves out failing inputs one by one. A10 and A15 left out whole
+    runs (``by="run"``): inputs that differ only in what the program does not
+    read share a run, so one failing input dropped the rest with it."""
     binding, base_program, include = _setup(name)
     base = prove.target(binding, base_program, include)
     if xs is None:
@@ -264,10 +273,14 @@ def detected(
             base.rule, program.read_text(errors="replace"), binding.bound_inputs()
         )
     base_obs, _ = prove.observe(base.build, base.interface, base.rule, xs)
-    failing = _failing(base, base_obs)
+    failing = _failing(base, base_obs, by)
     t = prove.target(binding, program, [program.parent, *include])
     obs, _ = prove.observe(t.build, t.interface, t.rule, xs)
-    kept = [o for o in obs if tuple(o.lines) not in failing]
+    kept = [
+        o
+        for o in obs
+        if (_input(o) if by == "input" else tuple(o.lines)) not in failing
+    ]
     return prove.judge(t, kept, previous=base if bypass else None)
 
 
@@ -293,9 +306,9 @@ def _label(m: mutate.Mutant) -> dict[str, Any]:
         if not _judged(o) or b is None or not _judged(b):
             continue
         if t.rule.breaks_every_reading(o.x, o.outputs):
-            every += not t.rule.breaks_every_reading(b.x, b.outputs)
+            every += not t.rule.breaks_every_reading(o.x, b.outputs)
         elif t.rule.broken(o.x, o.outputs):
-            some += not t.rule.broken(b.x, b.outputs)
+            some += not t.rule.broken(o.x, b.outputs)
     if every:
         kind = "violating"
     elif some:
