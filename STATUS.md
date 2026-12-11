@@ -2,7 +2,13 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A15 done, all three gates pass. The new D3 operator
+**Current result:** A16 done. Drift planted in the 33 programs with a real
+defect is found on 212 of 212 violating sites. The false-alarm gate fails:
+3 conformant changes in LATEFEE1 carried its own invariance defect. That
+is fixed after the run, post hoc (`docs/tasks/A16.md`). A17 scopes the
+next rules.
+
+A15 done, all three gates pass. The new D3 operator
 (CON) is found on 8 of 11 violating sites, with no false alarms. The bypass
 proof finds all 18 violating stratum sites (13 before), post hoc, with no
 finding on 24 conformant changes (`docs/tasks/A15.md`). A14's first run found
@@ -162,7 +168,7 @@ the bypass proof) passes all three gates.
 | A13 | Conformant programs, again | done (gate passes) | 3 h | 3 h |
 | A14 | Drift planted by the user | first run void (kit unchanged); waiting on the user | 4 h | 3 h so far |
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
-| A16 | Drift in programs with a defect | frozen, not run | 3 h | 1 h so far |
+| A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
 | A17 | Rulebook growth, scoped | scoped; waiting on the user's choice | 2 h | 1.5 h |
 
 ## Waiting on the user

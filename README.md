@@ -36,6 +36,9 @@ committed results. In short:
   benchmark, is found on 8 of 11 violating sites with no false alarms. A
   bypass proof (skipping a check the previous version ran is the defect)
   finds all 18 violating third-party sites, 13 before; this is post hoc.
+- **Drift in programs that already have a defect (A16):** 212 of 212
+  found. The false-alarm gate failed on 3 changes that carried LATEFEE1's
+  own defect, fixed after the run.
 - **Patches:** all 35 defective programs are patched. Each patch passes
   a gate: the original fails, the patch fixes it, and no other output
   changes.

@@ -250,6 +250,24 @@ def _failing(t: prove.Target, obs: list[prove.Observation], by: str) -> set[Any]
     }
 
 
+def _varies(t: prove.Target, obs: list[prove.Observation]) -> bool:
+    """Whether some pair of runs breaks an invariance of the rule: the same
+    inputs but for an invariant one, and different outputs."""
+    watched = t.rule.invariant_outputs or t.rule.outputs
+    for var in t.rule.invariant_to:
+        seen: dict[str, str] = {}
+        for o in obs:
+            if not _judged(o):
+                continue
+            rest = json.dumps(
+                prove._json({k: v for k, v in o.x.items() if k != var}), sort_keys=True
+            )
+            out = json.dumps(prove._json({k: o.outputs.get(k) for k in watched}))
+            if seen.setdefault(rest, out) != out:
+                return True
+    return False
+
+
 def detected(
     name: str,
     program: Path,
@@ -262,6 +280,11 @@ def detected(
     reading are left out, so a proven finding is one the variant adds. With
     ``bypass`` the base is the previous version, so a run that skips the
     governing paragraph the base reaches can prove a finding (A15).
+
+    An invariance the base already breaks on ``xs`` is its own defect, so
+    then the variant's invariance findings are dropped and only outcome
+    findings can show what it adds (after A16, where LATEFEE1's carried
+    over).
 
     A16 leaves out failing inputs one by one. A10 and A15 left out whole
     runs (``by="run"``): inputs that differ only in what the program does not
@@ -281,7 +304,10 @@ def detected(
         for o in obs
         if (_input(o) if by == "input" else tuple(o.lines)) not in failing
     ]
-    return prove.judge(t, kept, previous=base if bypass else None)
+    check = prove.judge(t, kept, previous=base if bypass else None)
+    if _varies(base, base_obs):
+        check.findings = [f for f in check.findings if f.kind != "invariance"]
+    return check
 
 
 def _label_inputs(t: prove.Target, m: mutate.Mutant) -> list[dict[str, Any]]:

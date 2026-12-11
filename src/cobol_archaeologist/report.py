@@ -232,6 +232,7 @@ def _summary(
         ),
         *_recheck_line(),
         *_contradiction_line(),
+        *_defective_line(),
         "",
     ]
 
@@ -249,6 +250,57 @@ def contradiction() -> dict[str, Any] | None:
 def _recall(g: dict[str, Any]) -> str:
     lo, hi = g["interval"]
     return f"{g['found']} of {g['violating']} (95% interval {lo:.2f}–{hi:.2f})"
+
+
+def defective() -> dict[str, Any] | None:
+    path = DATA / "defective" / "results.json"
+    return _load(path) if path.exists() else None
+
+
+def _defective_line() -> list[str]:
+    r = defective()
+    if r is None:
+        return []
+    g = r["A6 drift, by input"]
+    passed = sum(r["pass"].values())
+    return [
+        (
+            f"- **Drift in programs with a defect (A16):** {_recall(g)} found; "
+            f"{passed} of {len(r['pass'])} gates pass "
+            f"({len(g['with findings'])} conformant changes with findings)."
+        )
+    ]
+
+
+def _defective() -> list[str]:
+    r = defective()
+    if r is None:
+        return []
+    g, old, con = r["A6 drift, by input"], r["A6 drift, by run"], r["CON, by input"]
+    return [
+        "## Drift in programs with a defect (A16)",
+        "",
+        (
+            "A census of every A6 and CON site in the 33 seed programs with a real "
+            "defect, sorted and labelled before detection; the original's failing "
+            "inputs are left out one by one, where A10 and A15 left out whole runs "
+            "([A16](tasks/A16.md))."
+        ),
+        "",
+        (
+            f"- **Recall (gated, at least 0.80, lower bound 0.70):** {_recall(g)}; "
+            f"leaving out whole runs found {old['found']}. CON: {_recall(con)}."
+        ),
+        (
+            f"- **Conformant changes with findings (gated, none):** "
+            f"{len(g['with findings'])} of {g['conformant changes']}: "
+            f"{', '.join(g['with findings'])}. **Fails.** These are LATEFEE1's own "
+            "invariance defect carried into its variants. Fixed after the run (post "
+            "hoc): a variant's invariance findings no longer count when the original "
+            "already breaks that invariance."
+        ),
+        "",
+    ]
 
 
 def _contradiction_line() -> list[str]:
@@ -615,6 +667,7 @@ def render() -> str:
         *_gates(scores),
         *_recheck(),
         *_contradiction(),
+        *_defective(),
         *_real(real, fixes),
         *_rules(real),
         *_coverage(),
