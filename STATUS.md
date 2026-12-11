@@ -15,8 +15,8 @@ A17 done for the minimal scope. Three new rules (KYC
 coverage to 24 of 755 paragraphs. On nine new programs, all 6 written with
 a defect are found and none of the 3 without one has a finding. The drift
 class is wrong on all 6: the classifier has no evidence for date rules
-(`docs/tasks/A17.md`). A18 has packaged the mainframe check, 1032 cases
-from 67 programs; it waits on a z/OS run.
+(`docs/tasks/A17.md`). A18 has packaged the mainframe check, 1646 cases
+from 95 programs; it waits on a z/OS run.
 
 A16 done. Drift planted in the 33 programs with a real
 defect is found on 212 of 212 violating sites. The false-alarm gate fails:
@@ -186,7 +186,7 @@ the bypass proof) passes all three gates.
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
 | A17 | Rulebook growth, scoped | done, minimal scope (6 of 6 found, no false alarm, 0 of 6 classed as intended) | 2 h + 1 day | 4.5 h |
-| A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
+| A18 | The mainframe check | package built (95 programs, 1646 cases); waiting on a z/OS run | 2 h | 2 h |
 | A19 | Drift classes for date rules, KYC accounts rules | done (13 of 13 found, no false alarm, 10 of 13 classed as intended) | 1 day | 5 h |
 
 ## Waiting on the user

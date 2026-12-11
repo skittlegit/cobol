@@ -43,7 +43,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from cobol_archaeologist import cobc, detect, prove, sweep
+from cobol_archaeologist import cobc, detect, growth, prove, sweep
 from cobol_archaeologist.bind import (
     Binding,
     RecordInterface,
@@ -174,7 +174,7 @@ def _display(t: prove.Target) -> dict[str, dict[str, Any]]:
 def program_cases(path: Path, result: dict[str, Any] | None) -> dict[str, Any]:
     """The cases of one bound program, run under GnuCOBOL; or the reason it
     is left out (``excluded``)."""
-    binding = Binding.load(path)
+    binding = Binding.load(path, detect.ROOT)
     program = detect.program_of(path.stem)
     name = program.stem
     if binding.corpus or binding.records:
@@ -269,12 +269,21 @@ def program_cases(path: Path, result: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _results(path: Path) -> dict[str, dict[str, Any]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data["results"] if isinstance(data, dict) else data
+    return {Path(r["program"]).stem: r for r in rows}
+
+
 def expected() -> dict[str, Any]:
-    results = {
-        Path(r["program"]).stem: r
-        for r in json.loads((detect.OUT / "results.json").read_text())
-    }
-    programs = [program_cases(p, results.get(p.stem)) for p in detect.bindings()]
+    """A7's bound programs, then A17's and A19's (each with its frozen run)."""
+    batches = [(detect.bindings(), detect.OUT)] + [
+        (growth.bindings(b), growth.BATCHES[b]) for b in ("A17", "A19")
+    ]
+    programs = []
+    for paths, out in batches:
+        results = _results(out / "results.json")
+        programs += [program_cases(p, results.get(p.stem)) for p in paths]
     members = [p["member"] for p in programs if "member" in p]
     if len(set(members)) != len(members):
         raise RuntimeError("two programs share a member name")

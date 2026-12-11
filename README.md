@@ -48,7 +48,7 @@ committed results. In short:
 - **KYC account rules (A19):** six more, with a classifier for date
   rules. On nineteen new programs, 13 of 13 defects are found with no
   false alarm, and 10 of 13 get the intended drift class.
-- **Mainframe check (A18):** 1032 cases from 67 programs packaged as z/OS
+- **Mainframe check (A18):** 1646 cases from 95 programs packaged as z/OS
   jobs; not yet run on a mainframe.
 - **Coverage:** 30 of the 755 numbered paragraphs of the two 2025 Directions
   are encoded. Only 72 sit in a chapter made wholly of computed decisions.
