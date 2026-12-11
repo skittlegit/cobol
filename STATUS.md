@@ -5,8 +5,9 @@ Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md
 **Current result:** A15 done, all three gates pass. The new D3 operator
 (CON) is found on 8 of 11 violating sites, with no false alarms. The bypass
 proof finds all 18 violating stratum sites (13 before), post hoc, with no
-finding on 24 conformant changes (`docs/tasks/A15.md`). A14's blind sessions
-are running on the user's planted defects.
+finding on 24 conformant changes (`docs/tasks/A15.md`). A14's first run found
+the kit unchanged (the user's edits never reached it); it still caught a
+hang at 99 days in two A11 patches, now fixed.
 
 A13 done: the conformant-programs gate, rerun blind on
 a new seed, **passes**: no proven finding on 68 programs (34 with no known
@@ -140,7 +141,7 @@ runs, with no false findings.
 Gates approved on 2026-12-10 (three method changes, in `docs/plan.md`).
 A10 evaluated them once: 7 of 9 pass. A11 patched all 35 defects.
 A12 wrote the report and README. A13 reran the conformant-programs gate:
-it passes. A14 (defects the user planted) is running. A15 (D3 and
+it passes. A14's first run found the kit unchanged. A15 (D3 and
 the bypass proof) passes all three gates.
 
 | ID | Task | State | Est. | Actual |
@@ -159,13 +160,17 @@ the bypass proof) passes all three gates.
 | A11 | Fix | done (35 of 35 patched) | 2 h | 4 h |
 | A12 | Report and README | done | 3 h | 2 h |
 | A13 | Conformant programs, again | done (gate passes) | 3 h | 3 h |
-| A14 | Drift planted by the user | sessions running | 4 h | 2 h so far |
+| A14 | Drift planted by the user | first run void (kit unchanged); waiting on the user | 4 h | 3 h so far |
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 | A16 | Drift in programs with a defect | frozen, not run | 3 h | 1 h so far |
+| A17 | Rulebook growth, scoped | scoped; waiting on the user's choice | 2 h | 1.5 h |
 
 ## Waiting on the user
 
-
+- **A14:** the kit at `C:\Users\deepa\Downloads\cobol-planted` is
+  byte-identical to the export, so the planted defects never reached it.
+  Plant them in that folder (or say where the edited copies are), keep the
+  key outside it, and say "planted, done" again.
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
   `data/regulations/sources/`. Until then the amended 23(5) rule produces no
   proven findings.

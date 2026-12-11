@@ -584,6 +584,12 @@ LIMITS = [
         "carry those values is outside the programs."
     ),
     (
+        "- **An abended run is never judged.** A program that hangs or abends where the "
+        "rule requires an outcome is not a finding. T6CL02 and T6CL05 hung at 99 elapsed "
+        "days (a two-digit loop index), found only by a blind session's claim in A14; "
+        "their patches now widen the index, the originals still hang."
+    ),
+    (
         "- **CBACT04C's patch is a cap, not a redesign.** The shipped rate table still "
         "gives payments 0%, and interest is still charged per category; the patch caps "
         "each account's interest at what the rule allows on its net balance."

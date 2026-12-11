@@ -1,7 +1,14 @@
 {
  "program": "T6CL02",
- "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP). It reads the day counts it lacked (an interface change).",
+ "why": "Penalty of Rs 500 per calendar day of delay after the seventh working day since 2024-03-07 (RBI card Directions, para 19). The patch keeps the program's penalty where it already meets the rule and raises it to 500 x the fewest calendar days of delay the counts allow (shared copybooks CALDLYW and CALDLYP). It reads the day counts it lacked (an interface change). The day loop's index WS-DAY-INDEX widens from 9(2) to 9(3): at 99 elapsed days a two-digit index wraps from 99 to 0, so the loop never ends and the run is killed (found in A14 by a blind session's claim).",
  "edits": [
+  {
+   "file": "T6CL02.cbl",
+   "line": 11,
+   "end": 11,
+   "before": "           05  WS-DAY-INDEX          PIC 9(2) VALUE ZERO.",
+   "after": "           05  WS-DAY-INDEX          PIC 9(3) VALUE ZERO."
+  },
   {
    "file": "T6CL02.cbl",
    "line": 14,
