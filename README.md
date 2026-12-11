@@ -42,7 +42,12 @@ committed results. In short:
 - **Patches:** all 35 defective programs are patched. Each patch passes
   a gate: the original fails, the patch fixes it, and no other output
   changes.
-- **Coverage:** 21 of the 755 numbered paragraphs of the two 2025 Directions
+- **New rules (A17):** three more paragraphs, each encoded twice (once
+  blind). On nine new programs, 6 of 6 defects are found with no false
+  alarm, but the drift class is wrong on all 6.
+- **Mainframe check (A18):** 1032 cases from 67 programs packaged as z/OS
+  jobs; not yet run on a mainframe.
+- **Coverage:** 24 of the 755 numbered paragraphs of the two 2025 Directions
   are encoded. Only 72 sit in a chapter made wholly of computed decisions.
 
 Method, gates and every task: [docs/plan.md](docs/plan.md) and

@@ -233,6 +233,7 @@ def _summary(
         *_recheck_line(),
         *_contradiction_line(),
         *_defective_line(),
+        *_growth_line(),
         "",
     ]
 
@@ -299,6 +300,62 @@ def _defective() -> list[str]:
             "hoc): a variant's invariance findings no longer count when the original "
             "already breaks that invariance."
         ),
+        "",
+    ]
+
+
+def growth() -> dict[str, Any] | None:
+    path = DATA / "growth" / "results.json"
+    return _load(path)["score"] if path.exists() else None
+
+
+def _growth_line() -> list[str]:
+    s = growth()
+    if s is None:
+        return []
+    return [
+        (
+            f"- **New rules on new programs (A17):** {s['found']} of {s['defective']} "
+            f"programs with a defect found, {s['false_alarms']} of {s['conformant']} "
+            "without one with a finding."
+        )
+    ]
+
+
+def _growth() -> list[str]:
+    s = growth()
+    if s is None:
+        return []
+    rows = [
+        f"| {r['program']} | {r['rule']} | {r['intended'] or 'none'} | "
+        f"{r['findings']} | {', '.join(r['classes']) or '-'} |"
+        for r in s["rows"]
+    ]
+    return [
+        "## New rules on new programs (A17)",
+        "",
+        (
+            "Three rules past the first 21 paragraphs (KYC 65(2) CKYCR upload, KYC 67 "
+            "stale instruments, card 79 notice of changed terms), each encoded twice, "
+            "the second time blind. Nine programs written for them, three per rule, "
+            "with the intended defects committed before detection "
+            "([A17](tasks/A17.md))."
+        ),
+        "",
+        (
+            f"- **Found:** {s['found']} of {s['defective']} programs with a defect; "
+            f"{s['false_alarms']} of {s['conformant']} without one have a finding."
+        ),
+        (
+            f"- **Class:** {s['class_right']} of {s['defective']} as intended. The "
+            "classifier's D1 and D5 evidence uses thresholds on numeric inputs; these "
+            "rules take dates, so it has none to use. Claude wrote both the programs "
+            "and the rules."
+        ),
+        "",
+        "| Program | Rule | Written with | Findings | Class |",
+        "| --- | --- | --- | --- | --- |",
+        *rows,
         "",
     ]
 
@@ -668,6 +725,7 @@ def render() -> str:
         *_recheck(),
         *_contradiction(),
         *_defective(),
+        *_growth(),
         *_real(real, fixes),
         *_rules(real),
         *_coverage(),

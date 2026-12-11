@@ -2,7 +2,15 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A16 done. Drift planted in the 33 programs with a real
+**Current result:** A17 done for the minimal scope. Three new rules (KYC
+65(2), KYC 67, card 79), each encoded twice (the second time blind), bring
+coverage to 24 of 755 paragraphs. On nine new programs, all 6 written with
+a defect are found and none of the 3 without one has a finding. The drift
+class is wrong on all 6: the classifier has no evidence for date rules
+(`docs/tasks/A17.md`). A18 has packaged the mainframe check, 1032 cases
+from 67 programs; it waits on a z/OS run.
+
+A16 done. Drift planted in the 33 programs with a real
 defect is found on 212 of 212 violating sites. The false-alarm gate fails:
 3 conformant changes in LATEFEE1 carried its own invariance defect. That
 is fixed after the run, post hoc (`docs/tasks/A16.md`). A17 scopes the
@@ -169,7 +177,7 @@ the bypass proof) passes all three gates.
 | A14 | Drift planted by the user | first run void (kit unchanged); waiting on the user | 4 h | 3 h so far |
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
-| A17 | Rulebook growth, scoped | minimal scope: 3 rules, blind encoding, 9 programs frozen; detection next | 2 h + 1 day | 3.5 h so far |
+| A17 | Rulebook growth, scoped | done, minimal scope (6 of 6 found, no false alarm, 0 of 6 classed as intended) | 2 h + 1 day | 4.5 h |
 | A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
 
 ## Waiting on the user

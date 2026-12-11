@@ -71,7 +71,7 @@ stops there, at roughly 10–14 hours in.
 | A14 | Drift planted by the user | The user plants defects in a kit of A13's programs; A13's blind sessions on the copies; detection before labels; two gates (false alarms, recall ≥ 0.60); result recorded either way | 4 h |
 | A15 | Contradiction drift and the bypass proof | A D3 operator (CON) and a census of its sites; a bypass of the governing paragraph proves a finding when the previous version runs it; three gates; result recorded either way | 4 h |
 | A16 | Drift in programs with a defect | Failing inputs left out one by one, labels judged on the same input; a census of drift in the 33 seed programs with a real defect; two gates; result recorded either way | 3 h |
-| A17 | Rulebook growth, scoped | Paragraph-level pass over the chapters with computed decisions; candidates, costs and a recommended first scope | 2 h |
+| A17 | Rulebook growth, scoped | Paragraph-level pass over the chapters with computed decisions; candidates, costs and a recommended first scope; then the minimal scope: 3 rules encoded twice (once blind), 9 programs with a key committed first, A7's detection once | 2 h + 1 day |
 | A18 | The mainframe check | Chosen runs of every bound ACCEPT/DISPLAY program replayed under IBM Enterprise COBOL on z/OS; outputs compared case by case; result recorded either way | 2 h |
 
 **Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
