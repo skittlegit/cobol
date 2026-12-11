@@ -72,6 +72,7 @@ stops there, at roughly 10–14 hours in.
 | A15 | Contradiction drift and the bypass proof | A D3 operator (CON) and a census of its sites; a bypass of the governing paragraph proves a finding when the previous version runs it; three gates; result recorded either way | 4 h |
 | A16 | Drift in programs with a defect | Failing inputs left out one by one, labels judged on the same input; a census of drift in the 33 seed programs with a real defect; two gates; result recorded either way | 3 h |
 | A17 | Rulebook growth, scoped | Paragraph-level pass over the chapters with computed decisions; candidates, costs and a recommended first scope | 2 h |
+| A18 | The mainframe check | Chosen runs of every bound ACCEPT/DISPLAY program replayed under IBM Enterprise COBOL on z/OS; outputs compared case by case; result recorded either way | 2 h |
 
 **Order:** A0 → A1 → (A2, A4, A5) → A3 → A6 → A7 → A8 → A9 → A10 → (A11, A12).
 A6 is committed before A7 starts. **Total:** about 60–80 hours.

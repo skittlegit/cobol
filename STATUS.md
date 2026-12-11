@@ -170,6 +170,7 @@ the bypass proof) passes all three gates.
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
 | A17 | Rulebook growth, scoped | scoped; waiting on the user's choice | 2 h | 1.5 h |
+| A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
 
 ## Waiting on the user
 
