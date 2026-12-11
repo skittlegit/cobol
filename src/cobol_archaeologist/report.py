@@ -234,6 +234,7 @@ def _summary(
         *_contradiction_line(),
         *_defective_line(),
         *_growth_line(),
+        *_accounts_line(),
         "",
     ]
 
@@ -304,8 +305,8 @@ def _defective() -> list[str]:
     ]
 
 
-def growth() -> dict[str, Any] | None:
-    path = DATA / "growth" / "results.json"
+def growth(folder: str = "growth") -> dict[str, Any] | None:
+    path = DATA / folder / "results.json"
     return _load(path)["score"] if path.exists() else None
 
 
@@ -319,6 +320,56 @@ def _growth_line() -> list[str]:
             f"programs with a defect found, {s['false_alarms']} of {s['conformant']} "
             "without one with a finding."
         )
+    ]
+
+
+def _accounts_line() -> list[str]:
+    s = growth("accounts")
+    if s is None:
+        return []
+    return [
+        (
+            f"- **KYC account rules and date classes (A19):** {s['found']} of "
+            f"{s['defective']} programs with a defect found, {s['class_right']} with the "
+            f"intended class; {s['false_alarms']} of {s['conformant']} without one with "
+            "a finding."
+        )
+    ]
+
+
+def _accounts() -> list[str]:
+    s = growth("accounts")
+    if s is None:
+        return []
+    rows = [
+        f"| {r['program']} | {r['rule']} | {r['intended'] or 'none'} | "
+        f"{r['findings']} | {', '.join(r['classes']) or '-'} |"
+        for r in s["rows"]
+    ]
+    return [
+        "## KYC account rules and drift classes for dates (A19)",
+        "",
+        (
+            "Six rules from the KYC accounts paragraphs (25(3), 25(4), 25(6), 28(1), "
+            "28(4)(v), 42(2)), each encoded twice, the second time blind, with a "
+            "classifier that reads D1 and D5 from where a date period's edge falls. "
+            "The classifier, the rules, nineteen programs and the key were committed "
+            "before detection ran ([A19](tasks/A19.md))."
+        ),
+        "",
+        (
+            f"- **Found:** {s['found']} of {s['defective']} programs with a defect; "
+            f"{s['false_alarms']} of {s['conformant']} without one have a finding."
+        ),
+        (
+            f"- **Class:** {s['class_right']} of {s['defective']} as intended, on the "
+            "frozen run. Claude wrote the programs, the key and the classifier."
+        ),
+        "",
+        "| Program | Rule | Written with | Findings | Class |",
+        "| --- | --- | --- | --- | --- |",
+        *rows,
+        "",
     ]
 
 
@@ -726,6 +777,7 @@ def render() -> str:
         *_contradiction(),
         *_defective(),
         *_growth(),
+        *_accounts(),
         *_real(real, fixes),
         *_rules(real),
         *_coverage(),

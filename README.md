@@ -45,9 +45,12 @@ committed results. In short:
 - **New rules (A17):** three more paragraphs, each encoded twice (once
   blind). On nine new programs, 6 of 6 defects are found with no false
   alarm, but the drift class is wrong on all 6.
+- **KYC account rules (A19):** six more, with a classifier for date
+  rules. On nineteen new programs, 13 of 13 defects are found with no
+  false alarm, and 10 of 13 get the intended drift class.
 - **Mainframe check (A18):** 1032 cases from 67 programs packaged as z/OS
   jobs; not yet run on a mainframe.
-- **Coverage:** 24 of the 755 numbered paragraphs of the two 2025 Directions
+- **Coverage:** 30 of the 755 numbered paragraphs of the two 2025 Directions
   are encoded. Only 72 sit in a chapter made wholly of computed decisions.
 
 Method, gates and every task: [docs/plan.md](docs/plan.md) and
