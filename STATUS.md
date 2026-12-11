@@ -7,8 +7,8 @@ Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md
 paragraphs. A new classifier reads D1 and D5 from where a date period's edge
 falls. On nineteen new programs, all 13 with a defect are found, none of the
 6 without one has a finding, and 10 of 13 get the intended class (A17: 0 of
-6). One miss comes from a gap in the static dependence through REDEFINES
-(`docs/tasks/A19.md`).
+6). One miss came from a gap in the static dependence through REDEFINES;
+with that fixed after the run, 11 of 13 (post hoc) (`docs/tasks/A19.md`).
 
 A17 done for the minimal scope. Three new rules (KYC
 65(2), KYC 67, card 79), each encoded twice (the second time blind), bring
@@ -187,7 +187,7 @@ the bypass proof) passes all three gates.
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
 | A17 | Rulebook growth, scoped | done, minimal scope (6 of 6 found, no false alarm, 0 of 6 classed as intended) | 2 h + 1 day | 4.5 h |
 | A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
-| A19 | Drift classes for date rules, KYC accounts rules | done (13 of 13 found, no false alarm, 10 of 13 classed as intended) | 1 day | 4 h |
+| A19 | Drift classes for date rules, KYC accounts rules | done (13 of 13 found, no false alarm, 10 of 13 classed as intended) | 1 day | 5 h |
 
 ## Waiting on the user
 

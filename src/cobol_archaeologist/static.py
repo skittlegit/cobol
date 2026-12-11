@@ -298,13 +298,21 @@ class Analysis:
 
     def _storage(self, field: dataflow.Field) -> set[int]:
         """Fields sharing storage with ``field``: the groups holding it, its
-        parts, and anything that REDEFINES one of those, with its parts."""
+        parts, anything that REDEFINES one of those, and anything one of those
+        REDEFINES, each with its parts and the groups holding it."""
         symbols = [f for f in self._model.symbols.fields if not f.is_condition]
-        overlap = {id(f) for f in symbols if _inside(f, field) or _inside(field, f)}
+
+        def around(g: dataflow.Field) -> set[int]:
+            return {id(f) for f in symbols if _inside(f, g) or _inside(g, f)}
+
+        overlap = around(field) | {id(field)}
         changed = True
         while changed:
             changed = False
             names = {f.name.upper() for f in symbols if id(f) in overlap}
+            redefined = {
+                f.redefines.upper() for f in symbols if id(f) in overlap and f.redefines
+            }
             for f in symbols:
                 if id(f) in overlap:
                     continue
@@ -313,8 +321,8 @@ class Analysis:
                     up.redefines and up.redefines.upper() in names
                 ):
                     up = up.parent
-                if up is not None:
-                    overlap.add(id(f))
+                if up is not None or f.name.upper() in redefined:
+                    overlap |= around(f) | {id(f)}
                     changed = True
         return overlap
 

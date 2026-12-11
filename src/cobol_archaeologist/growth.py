@@ -100,17 +100,19 @@ def report(s: dict[str, Any], batch: str = "A17") -> str:
 
 def main(argv: list[str]) -> int:
     batch = argv[0] if argv and argv[0] in BATCHES else "A17"
-    names = [a for a in argv if a not in BATCHES]
+    # A run after the frozen result is written apart from it.
+    stem = "posthoc" if "--posthoc" in argv else "results"
+    names = [a for a in argv if a not in BATCHES and a != "--posthoc"]
     out = BATCHES[batch]
     paths = [p for p in bindings(batch) if not names or p.stem in names]
     results = [detect.detect(p) for p in paths]
     key = json.loads((out / "key.json").read_text(encoding="utf-8"))
     s = score(results, key)
-    (out / "results.json").write_text(
+    (out / f"{stem}.json").write_text(
         json.dumps({"results": results, "score": s}, indent=1) + "\n",
         encoding="utf-8",
     )
-    (out / "results.md").write_text(report(s, batch), encoding="utf-8")
+    (out / f"{stem}.md").write_text(report(s, batch), encoding="utf-8")
     print(report(s, batch))
     return 0
 

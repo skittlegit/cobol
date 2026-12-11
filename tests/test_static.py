@@ -310,3 +310,11 @@ def test_a_subscripted_condition_name_on_a_constant_table():
     a = Analysis(SEED / "T6CL05.cbl")
     assert [(b.line, b.value) for b in a.never] == [(25, False)]
     assert a.never_runs(26)
+
+
+def test_a_redefines_reads_the_storage_it_redefines():
+    # WS-AO-NUM REDEFINES WS-AM-OUT, whose parts are computed from the
+    # opening date: the status depends on it (A19, post hoc).
+    a = Analysis(PROGRAMS / "accounts" / "SMLPER3.cbl")
+    assert a.depends("WS-AO-NUM", "WS-AO-YY")
+    assert a.depends("WS-OPERATIONAL", "WS-OPEN-DATE")
