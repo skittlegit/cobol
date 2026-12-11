@@ -15,7 +15,7 @@ def test_coverage_counts_every_paragraph_of_both_documents():
     rows = report.coverage()
     assert {r["document"] for r in rows} == {title for title, _ in report.DOCS.values()}
     assert sum(r["paragraphs"] for r in rows) == 755
-    assert sum(r["encoded"] for r in rows) == 21
+    assert sum(r["encoded"] for r in rows) == 24
     assert all(r["category"] in ("decisions", "mixed", "none") for r in rows)
 
 

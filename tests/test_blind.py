@@ -144,7 +144,7 @@ def test_a3_ours_never_breaks_every_reading_where_the_blind_does_not():
     # where theirs does not, and what remains is the resolved list.
     theirs = blind.load(A3 / "session1" / "blind_rules.py")
     theirs |= blind.load(A3 / "session2" / "blind_rules.py")
-    found = blind.compare(theirs)
+    found = [d for d in blind.compare(theirs) if d.rule in theirs]  # A17 rules later
     assert not [
         d
         for d in found
@@ -172,3 +172,24 @@ def test_packet_for_some_rules(tmp_path):
     blind.packet(tmp_path, ["ovd-list"])
     assert [p.name for p in (tmp_path / "sources").iterdir()] == ["ovd-list.md"]
     assert list(json.loads((tmp_path / "interface.json").read_text())) == ["ovd-list"]
+
+
+def test_a17_ours_never_breaks_every_reading_where_the_blind_does_not():
+    # A17's three rules, encoded blind from their own packet. What remains is
+    # the recorded list: the blind side is stricter or dates the CKYCR text
+    # from outside its packet (docs/tasks/A17.md).
+    folder = ROOT / "data" / "blind" / "A17"
+    theirs = blind.load(folder / "session" / "blind_rules.py")
+    assert set(theirs) == {"ckycr-upload", "stale-instrument", "terms-change-notice"}
+    found = [d for d in blind.compare(theirs) if d.rule in theirs]
+    assert not [
+        d
+        for d in found
+        if d.kind == "every" and d.detail.endswith("ours True, theirs False")
+    ]
+    resolved = json.loads((folder / "compare.json").read_text(encoding="utf-8"))
+
+    def key(d: dict) -> tuple:
+        return (d["rule"], d["on"], d["kind"], d["detail"], d["count"])
+
+    assert sorted(key(d.to_json()) for d in found) == sorted(key(d) for d in resolved)

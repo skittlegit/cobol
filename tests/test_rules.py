@@ -79,7 +79,7 @@ def test_every_clause_record_has_a_rule_or_a_reason():
     covered = {versions[0].record for versions in VERSIONS.values()}
     assert covered.isdisjoint(NOT_EXECUTABLE)
     assert covered | set(NOT_EXECUTABLE) == set(RECORDS)
-    assert len(RECORDS) == 21
+    assert len(RECORDS) == 24
 
 
 @pytest.mark.parametrize("r", ALL, ids=IDS)
@@ -675,3 +675,55 @@ def test_late_charge_and_total_amount_due_allow_less():
     y = {"debits": D(100), "credits": D(40)}
     assert tad.breaks_every_reading(y, {"tad": D(100)})
     assert not tad.broken(y, {"tad": D(60)})
+
+
+# ------------------------------------------------------------------- A17
+
+
+def test_ckycr_upload_overdue_after_ten_days():
+    r = rule("ckycr-upload")
+    opened = dt.date(2027, 1, 31)
+    x = {"opened_date": opened, "uploaded": False}
+    day10 = {**x, "check_date": opened + dt.timedelta(10)}
+    day11 = {**x, "check_date": opened + dt.timedelta(11)}
+    assert not r.breaks_every_reading(day10, {"overdue": False})
+    assert r.broken(day10, {"overdue": False})
+    assert r.breaks_every_reading(day11, {"overdue": False})
+    assert not r.broken({**day11, "uploaded": True}, {"overdue": False})
+    assert not r.broken({**x, "check_date": opened}, {"overdue": True})
+
+
+def test_stale_instrument_counts_calendar_months():
+    r = rule("stale-instrument")
+    feb = dt.date(2027, 2, 1)  # three months to 2027-05-01: 89 days
+    assert r.breaks_every_reading(
+        {"instrument_date": feb, "presented_date": dt.date(2027, 5, 2)}, {"pay": True}
+    )
+    on = {"instrument_date": feb, "presented_date": dt.date(2027, 5, 1)}
+    assert r.broken(on, {"pay": True}) and not r.breaks_every_reading(on, {"pay": True})
+    nov = dt.date(2027, 11, 30)  # clamped to 2028-02-29
+    assert not r.broken(
+        {"instrument_date": nov, "presented_date": dt.date(2028, 2, 28)}, {"pay": True}
+    )
+    assert r.breaks_every_reading(
+        {"instrument_date": nov, "presented_date": dt.date(2028, 3, 1)}, {"pay": True}
+    )
+    assert not r.broken(
+        {"instrument_date": feb, "presented_date": dt.date(2027, 9, 1)}, {"pay": False}
+    )
+    assert rule("stale-instrument", "2018-07-12").cite.endswith("para 59")
+
+
+def test_terms_change_needs_thirty_days_notice():
+    r = rule("terms-change-notice")
+    notice = dt.date(2027, 3, 1)
+
+    def on(days):
+        return {"notice_date": notice, "txn_date": notice + dt.timedelta(days)}
+
+    assert r.breaks_every_reading(on(29), {"new_terms": True})
+    assert r.broken(on(30), {"new_terms": True})
+    assert not r.breaks_every_reading(on(30), {"new_terms": True})
+    assert not r.broken(on(31), {"new_terms": True})
+    assert not r.broken(on(0), {"new_terms": False})
+    assert rule("terms-change-notice", "2022-07-01").cite.endswith("para 24(f)")

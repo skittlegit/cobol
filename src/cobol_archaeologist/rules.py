@@ -1116,6 +1116,124 @@ def sanctions_screening(effective: str, cite: str) -> Rule:
 
 # ------------------------------------------------------------- the rulebook
 
+
+def ckycr_upload(effective: str, cite: str) -> Rule:
+    """65(2) (56(b) of the 2016 MD, undated there): capture a new customer's
+    KYC records and upload them to the CKYCR within 10 days of the
+    account-based relationship starting. The sibling of 65(8)."""
+
+    start = dt.date.fromisoformat(effective)
+
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        # A relationship begun before the text took effect may be outside
+        # it (A17 blind encoding): such accounts are not judged.
+        days = (x["check_date"] - x["opened_date"]).days
+        if x["opened_date"] >= start and not x["uploaded"] and passed(days, 10, c):
+            return {"overdue": exactly(True)}
+        return {"overdue": ANYTHING}
+
+    return Rule(
+        id="ckycr-upload",
+        record="KYC-ckycr-upload",
+        cite=cite,
+        effective=effective,
+        inputs=(
+            Var("opened_date", "date"),
+            Var("check_date", "date"),
+            Var("uploaded", "bool"),
+        ),
+        outputs=("overdue",),
+        readings=by_counting(required),
+        probes=lambda: [
+            {"opened_date": a, "check_date": b, "uploaded": u}
+            for a, b in date_pairs((0, 8, 9, 10, 11, 12, 40), years=(2027,))
+            for u in (False, True)
+        ],
+        valid=lambda x: x["check_date"] >= x["opened_date"],
+        omitted=(
+            "capture in the CERSAI templates (65(4)): form, not a date the run sees",
+        ),
+    )
+
+
+def stale_instrument(effective: str, cite: str) -> Rule:
+    """67 (59 of the 2016 MD): no payment of a cheque, draft, pay order or
+    banker's cheque presented beyond three months from its date. A month is
+    a calendar month (General Clauses Act, s. 3(35)); readings: whether
+    the day three months on is still inside the period."""
+
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        if passed_months(x["instrument_date"], x["presented_date"], 3, c):
+            return {"pay": exactly(False)}
+        return {"pay": ANYTHING}
+
+    def probes() -> list[dict[str, Any]]:
+        out = []
+        for start, _ in date_pairs([0], years=(2026, 2027)):
+            end = add_months(start, 3)
+            for d in (-2, -1, 0, 1, 2, 30):
+                out.append(
+                    {
+                        "instrument_date": start,
+                        "presented_date": end + dt.timedelta(days=d),
+                    }
+                )
+            out.append({"instrument_date": start, "presented_date": start})
+        return out
+
+    return Rule(
+        id="stale-instrument",
+        record="KYC-stale-instrument",
+        cite=cite,
+        effective=effective,
+        inputs=(Var("instrument_date", "date"), Var("presented_date", "date")),
+        outputs=("pay",),
+        readings=by_counting(required),
+        probes=probes,
+        valid=lambda x: x["presented_date"] >= x["instrument_date"],
+        omitted=(
+            (
+                "the kind of instrument: all four kinds are treated alike, so the run "
+                "need not say which"
+            ),
+        ),
+    )
+
+
+def terms_change_notice(effective: str, cite: str) -> Rule:
+    """79 (24(f) of the 2022 MD): the issuer may alter the terms, but only
+    after 30 days' notice. Readings: the changed terms may apply from the
+    30th day after the notice (the notice day counted) or the 31st (the
+    30 days are clear days)."""
+
+    def required(x: dict[str, Any], c: str) -> dict[str, Allowed]:
+        days = (x["txn_date"] - x["notice_date"]).days
+        if not passed(days, 30, c):
+            return {"new_terms": exactly(False)}
+        return {"new_terms": ANYTHING}
+
+    return Rule(
+        id="terms-change-notice",
+        record="CC-terms-change",
+        cite=cite,
+        effective=effective,
+        inputs=(Var("notice_date", "date"), Var("txn_date", "date")),
+        outputs=("new_terms",),
+        readings=by_counting(required),
+        probes=lambda: [
+            {"notice_date": a, "txn_date": b}
+            for a, b in date_pairs((-1, 0, 1, 28, 29, 30, 31, 32, 60), years=(2027,))
+        ],
+        omitted=(
+            (
+                "the cardholder's withdrawal during the notice: a separate event the run "
+                "does not see"
+            ),
+            "notice through every channel: form, not a date",
+        ),
+    )
+
+
 NOT_EXECUTABLE = {
     "CC-29": "para 90 makes the KYC Directions binding on card issuers; it sets "
     "no value or outcome of its own. Its content is checked through the KYC rules.",
@@ -1244,6 +1362,18 @@ def _versions() -> dict[str, list[Rule]]:
             ovd_list(ANCHOR, f"{KYC_2025}, para 5(xiv)", OVD_DOCUMENTS),
         ],
         [sanctions_screening(ANCHOR, f"{KYC_2025}, para 56")],
+        # A17. 65(2) is also 56(b) of the 2016 MD's last consolidation, with no
+        # footnote dating it; the 2018 text has no deadline. Only the 2025
+        # text dates it.
+        [ckycr_upload(ANCHOR, f"{KYC_2025}, para 65(2)")],
+        [
+            stale_instrument("2018-07-12", f"{KYC_2016}, para 59"),
+            stale_instrument(ANCHOR, f"{KYC_2025}, para 67"),
+        ],
+        [
+            terms_change_notice(pre, f"{CC_2022}, para 24(f)"),
+            terms_change_notice(ANCHOR, f"{CC_2025}, para 79"),
+        ],
     ]
     return {versions[0].id: _chain(versions) for versions in books}
 

@@ -1,0 +1,27 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TRMCHG1.
+      * CARD TERMS - EFFECTIVE-DATING OF CHANGED TERMS
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-NOTICE-DATE            PIC 9(8) VALUE ZERO.
+       01  WS-TXN-DATE               PIC 9(8) VALUE ZERO.
+       01  WS-DAYS                   PIC S9(7) VALUE ZERO.
+       01  WS-NOTICE-PERIOD          PIC 9(3) VALUE 30.
+       01  WS-TERMS                  PIC X(3) VALUE 'OLD'.
+       PROCEDURE DIVISION.
+       1000-MAIN.
+           ACCEPT WS-NOTICE-DATE
+           ACCEPT WS-TXN-DATE
+           PERFORM 2000-WHICH-TERMS
+           DISPLAY 'TERMS: ' WS-TERMS
+           STOP RUN.
+       2000-WHICH-TERMS.
+           COMPUTE WS-DAYS =
+               FUNCTION INTEGER-OF-DATE (WS-TXN-DATE)
+             - FUNCTION INTEGER-OF-DATE (WS-NOTICE-DATE)
+           IF WS-DAYS > WS-NOTICE-PERIOD
+              MOVE 'NEW' TO WS-TERMS
+           ELSE
+              MOVE 'OLD' TO WS-TERMS
+           END-IF.

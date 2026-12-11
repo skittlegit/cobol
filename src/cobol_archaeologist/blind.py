@@ -230,6 +230,21 @@ SOURCES: dict[str, list[Excerpt]] = {
         Excerpt("kyc2025c", "kyc-md-2016-final-consol::56(h)"),
         Excerpt("kyc2025", "kyc-directions-2025::65(8)"),
     ],
+    "ckycr-upload": [
+        Excerpt("kyc2018", "kyc-md-2016-consol-pre-2023-10::57", find="CDD Procedure"),
+        Excerpt("kyc2025c", "kyc-md-2016-final-consol::56(b)"),
+        Excerpt("kyc2025", "kyc-directions-2025::65(2)"),
+    ],
+    "stale-instrument": [
+        Excerpt("kyc2018", "kyc-md-2016-consol-pre-2023-10::59", find="Period for"),
+        Excerpt("kyc2025c", "kyc-md-2016-final-consol::58", find="Period for"),
+        Excerpt("kyc2025", "kyc-directions-2025::67"),
+    ],
+    "terms-change-notice": [
+        Excerpt("cc2022", "cc-md-2022-as-issued::24(f)"),
+        Excerpt("cc2024", "cc-md-2022-consol-2024::24(f)"),
+        Excerpt("cc2025", "cc-dc-directions-2025::79"),
+    ],
     "ovd-list": [
         Excerpt(
             "kyc2018",
@@ -508,6 +523,40 @@ INTERFACE: dict[str, dict[str, Any]] = {
         },
         "outputs": {
             "overdue": ("bool", "The program flags the upload as overdue."),
+        },
+    },
+    "ckycr-upload": {
+        "inputs": {
+            "opened_date": "Day the account-based relationship with a new customer "
+            "began.",
+            "check_date": "Day of the check.",
+            "uploaded": "The bank has uploaded the customer's KYC records to the CKYCR.",
+        },
+        "outputs": {
+            "overdue": ("bool", "The program flags the upload as overdue."),
+        },
+    },
+    "stale-instrument": {
+        "inputs": {
+            "instrument_date": "Date written on the cheque, draft, pay order or "
+            "banker's cheque.",
+            "presented_date": "Day the customer presents it for payment.",
+        },
+        "outputs": {
+            "pay": ("bool", "The program pays the instrument."),
+        },
+    },
+    "terms-change-notice": {
+        "inputs": {
+            "notice_date": "Day the cardholder was given notice of a change in the "
+            "card's terms.",
+            "txn_date": "Day of a transaction the changed terms may apply to.",
+        },
+        "outputs": {
+            "new_terms": (
+                "bool",
+                "The program applies the changed terms to that transaction.",
+            ),
         },
     },
     "ovd-list": {

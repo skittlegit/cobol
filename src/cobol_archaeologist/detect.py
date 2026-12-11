@@ -47,7 +47,7 @@ def bindings() -> list[Path]:
 
 
 def program_of(name: str) -> Path:
-    for folder in ("seed", "temporal"):
+    for folder in ("seed", "temporal", "growth"):
         path = PROGRAMS / folder / f"{name}.cbl"
         if path.exists():
             return path
@@ -166,7 +166,7 @@ def classify(
 
 
 def detect(path: Path) -> dict[str, Any]:
-    binding = Binding.load(path)
+    binding = Binding.load(path, ROOT)
     program = program_of(path.stem)
     include = (
         Corpus(binding.corpus).include if binding.corpus else [program.parent, SEED]

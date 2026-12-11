@@ -169,7 +169,7 @@ the bypass proof) passes all three gates.
 | A14 | Drift planted by the user | first run void (kit unchanged); waiting on the user | 4 h | 3 h so far |
 | A15 | Contradiction drift and the bypass proof | done (3 of 3 gates pass) | 4 h | 3.5 h |
 | A16 | Drift in programs with a defect | done (1 of 2 gates pass) | 3 h | 3 h |
-| A17 | Rulebook growth, scoped | scoped; waiting on the user's choice | 2 h | 1.5 h |
+| A17 | Rulebook growth, scoped | minimal scope: 3 rules, blind encoding, 9 programs frozen; detection next | 2 h + 1 day | 3.5 h so far |
 | A18 | The mainframe check | package built (67 programs, 1032 cases); waiting on a z/OS run | 2 h | 1.5 h |
 
 ## Waiting on the user
