@@ -1,0 +1,588 @@
+{
+  "ovd-acceptance": {
+    "inputs": {
+      "document_type": {
+        "kind": "enum",
+        "values": [
+          "passport",
+          "pan_card",
+          "driving_licence",
+          "utility_bill",
+          "aadhaar_possession_proof",
+          "voter_identity_card",
+          "property_or_municipal_tax_receipt",
+          "nrega_job_card",
+          "pension_payment_order",
+          "national_population_register_letter",
+          "employer_accommodation_letter",
+          "marriage_certificate",
+          "other"
+        ],
+        "meaning": "Type of document the customer submitted."
+      },
+      "signed_by_state_officer": {
+        "kind": "bool",
+        "meaning": "Whether an officer of the State Government has signed the document."
+      },
+      "has_name_and_address": {
+        "kind": "bool",
+        "meaning": "Whether the document contains details of name and address."
+      },
+      "in_uidai_issued_form": {
+        "kind": "bool",
+        "meaning": "Whether the document is in a form issued by the Unique Identification Authority of India."
+      },
+      "name_changed_since_issue": {
+        "kind": "bool",
+        "meaning": "Whether the customer's name has changed since the document was issued."
+      },
+      "name_change_support": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "state_marriage_certificate",
+          "customer_declaration",
+          "gazette_notification",
+          "other"
+        ],
+        "meaning": "What was submitted with the document to show the change of name."
+      }
+    },
+    "outputs": {
+      "accepted_as_ovd": {
+        "kind": "bool",
+        "meaning": "Whether the program accepted the document as an officially valid document in general, leaving aside any acceptance limited to proof of address."
+      }
+    },
+    "text": [
+      "‘Officially Valid Document (OVD)’ means the passport, the driving licence, proof of possession of Aadhaar number, the Voter's Identity Card that the Election Commission of India issues, the job card that NREGA issues and an officer of the State Government duly signs, and the letter that the National Population Register issues containing details of name and address."
+    ]
+  },
+  "beneficial-owner": {
+    "inputs": {
+      "customer_type": {
+        "kind": "enum",
+        "values": [
+          "company",
+          "partnership_firm",
+          "unincorporated_association",
+          "body_of_individuals",
+          "society"
+        ],
+        "meaning": "Legal form of the customer."
+      },
+      "is_natural_person": {
+        "kind": "bool",
+        "meaning": "Whether the person being assessed is a natural person."
+      },
+      "shares_pct": {
+        "kind": "pct",
+        "meaning": "Share of the customer's shares the person owns or is entitled to, taking together what is held alone, together with others and through juridical persons."
+      },
+      "capital_pct": {
+        "kind": "pct",
+        "meaning": "Share of the customer's capital the person owns or is entitled to, taking together what is held alone, together with others and through juridical persons."
+      },
+      "profits_pct": {
+        "kind": "pct",
+        "meaning": "Share of the customer's profits the person owns or is entitled to, taking together what is held alone, together with others and through juridical persons."
+      },
+      "property_pct": {
+        "kind": "pct",
+        "meaning": "Share of the customer's property the person owns or is entitled to, taking together what is held alone, together with others and through juridical persons."
+      },
+      "can_appoint_majority_directors": {
+        "kind": "bool",
+        "meaning": "Whether the person has the right to appoint the majority of the customer's directors."
+      },
+      "can_control_management_or_policy": {
+        "kind": "bool",
+        "meaning": "Whether the person has the right to control the customer's management or policy decisions, by any means."
+      },
+      "has_other_control": {
+        "kind": "bool",
+        "meaning": "Whether the person exercises control over the customer through means not covered by the other inputs."
+      },
+      "is_senior_managing_official": {
+        "kind": "bool",
+        "meaning": "Whether the person holds the position of senior managing official of the customer."
+      },
+      "owner_otherwise_identified": {
+        "kind": "bool",
+        "meaning": "Whether any natural person has been identified as beneficial owner of the customer on the basis of ownership or control."
+      }
+    },
+    "outputs": {
+      "is_beneficial_owner": {
+        "kind": "bool",
+        "meaning": "Whether the program treated the person as a beneficial owner of the customer."
+      }
+    },
+    "text": [
+      "Where the customer is a company, the beneficial owner is the natural person(s), who, whether acting alone or together, or through one or more juridical persons, has / have a controlling ownership interest or who exercises control through other means. Explanation: For the purpose of this sub-clause- • ‘Controlling ownership interest’ means ownership of / entitlement to more than 10 percent of the shares or capital or profits of the company.",
+      "Where the customer is a partnership firm, the beneficial owner is the natural person(s), who, whether acting alone or together, or through one or more juridical person(s), has / have ownership of / entitlement to more than 10 percent of capital or profits of the partnership or who exercises control through other means. Explanation: For the purpose of this sub-clause, ‘control’ shall include the right to control the management or policy decision.",
+      "Where the customer is an unincorporated association or body of individuals, the beneficial owner is the natural person(s), who, whether acting alone or together, or through one or more juridical person, has / have ownership of / entitlement to more than 15 percent of the property or capital or profits of the unincorporated association or body of individuals. Explanation: Term ‘body of individuals’ includes societies."
+    ]
+  },
+  "otp-ekyc-credit": {
+    "inputs": {
+      "opened_with_otp_ekyc": {
+        "kind": "bool",
+        "meaning": "Whether the account was opened using Aadhaar OTP based e-KYC."
+      },
+      "opened_non_face_to_face": {
+        "kind": "bool",
+        "meaning": "Whether the account was opened in non-face-to-face mode."
+      },
+      "later_identification": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "repeat_otp_ekyc",
+          "paragraph_23",
+          "v_cip"
+        ],
+        "meaning": "How the customer was identified after the account was opened, if that was completed before the credit."
+      },
+      "aggregate_balance_before": {
+        "kind": "amount",
+        "meaning": "Total balance of all the customer's deposit accounts just before the credit."
+      },
+      "year_credits_before": {
+        "kind": "amount",
+        "meaning": "Total credits to all the customer's deposit accounts in the financial year of the credit, before it."
+      },
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit to the deposit account."
+      }
+    },
+    "outputs": {
+      "credit_allowed": {
+        "kind": "bool",
+        "meaning": "Whether the program allowed the credit, as regards the customer's total balance and total credits."
+      }
+    },
+    "text": [
+      "The aggregate balance of all the deposit accounts of the customer shall not exceed Rupees One Lakh.",
+      "The aggregate of all credits in a financial year, in all the deposit accounts taken together, shall not exceed Rupees Two Lakh."
+    ]
+  },
+  "otp-ekyc-operation": {
+    "inputs": {
+      "opened_with_otp_ekyc": {
+        "kind": "bool",
+        "meaning": "Whether the account was opened using Aadhaar OTP based e-KYC."
+      },
+      "opened_non_face_to_face": {
+        "kind": "bool",
+        "meaning": "Whether the account was opened in non-face-to-face mode."
+      },
+      "account_type": {
+        "kind": "enum",
+        "values": [
+          "deposit",
+          "borrowal"
+        ],
+        "meaning": "Type of the account."
+      },
+      "opening_date": {
+        "kind": "date",
+        "meaning": "Day the account was opened."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day for which the program decides whether the account operates."
+      },
+      "aggregate_balance": {
+        "kind": "amount",
+        "meaning": "Total balance of all the customer's deposit accounts on the as-of date."
+      },
+      "later_identification": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "repeat_otp_ekyc",
+          "paragraph_23",
+          "v_cip"
+        ],
+        "meaning": "How the customer was identified after the account was opened, if that was completed by the as-of date."
+      }
+    },
+    "outputs": {
+      "operation_allowed": {
+        "kind": "bool",
+        "meaning": "Whether the program let the account operate on the as-of date."
+      }
+    },
+    "text": [
+      "In case the balance exceeds the threshold, the bank shall cease the account’s operation, until it completes the CDD as mentioned at (6) below.",
+      "The bank shall not allow accounts, both deposit and borrowal, opened using OTP based e-KYC to operate for more than one year unless it carries out identification as per paragraph 23 or as per paragraphs 26 and 27 (V-CIP)."
+    ]
+  },
+  "otp-ekyc-vcip-conversion": {
+    "inputs": {
+      "aadhaar_details_used": {
+        "kind": "bool",
+        "meaning": "Whether Aadhaar details were used in the V-CIP of a customer whose account was opened using OTP based e-KYC."
+      },
+      "new_otp_authentication_done": {
+        "kind": "bool",
+        "meaning": "Whether a new Aadhaar OTP authentication was carried out for this V-CIP, separate from the one at account opening."
+      },
+      "other_vcip_steps_completed": {
+        "kind": "bool",
+        "meaning": "Whether all steps of the V-CIP process other than Aadhaar OTP authentication were carried out."
+      }
+    },
+    "outputs": {
+      "identification_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program accepted the V-CIP as completed identification of the customer."
+      }
+    },
+    "text": [
+      "If the bank uses Aadhaar details under paragraphs 26 and 27, it shall follow the process in its entirety, including fresh Aadhaar OTP authentication."
+    ]
+  },
+  "small-account-credit": {
+    "inputs": {
+      "is_small_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a small account."
+      },
+      "year_credits_before": {
+        "kind": "amount",
+        "meaning": "Total credits to the account in the financial year of the credit, before it."
+      },
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit."
+      }
+    },
+    "outputs": {
+      "credit_allowed": {
+        "kind": "bool",
+        "meaning": "Whether the program allowed the credit, as regards the account's total credits in the financial year."
+      }
+    },
+    "text": [
+      "the bank shall open a ‘Small Account’, which entails the following limitations: (1) the aggregate of all credits in a financial year does not exceed Rupees One Lakh;"
+    ]
+  },
+  "small-account-operation": {
+    "inputs": {
+      "is_small_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a small account on the as-of date."
+      },
+      "opening_date": {
+        "kind": "date",
+        "meaning": "Day the account was opened."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day for which the program decides whether the account is operational."
+      },
+      "extension_applied": {
+        "kind": "bool",
+        "meaning": "Whether the account holder applied for an extension of the account's period of operation."
+      },
+      "extension_granted": {
+        "kind": "bool",
+        "meaning": "Whether the bank extended the account's period of operation."
+      },
+      "ovd_application_date": {
+        "kind": "date",
+        "meaning": "Day the account holder applied for an officially valid document; absent if they did not."
+      },
+      "ovd_evidence_date": {
+        "kind": "date",
+        "meaning": "Day the account holder furnished evidence of the application for an officially valid document; absent if they did not."
+      },
+      "in_notified_period": {
+        "kind": "bool",
+        "meaning": "Whether the as-of date falls in a period notified by the Central Government for the operation of small accounts."
+      },
+      "holder_is_prisoner": {
+        "kind": "bool",
+        "meaning": "Whether the account holder is a prisoner in a jail."
+      },
+      "jail_address_proof_date": {
+        "kind": "date",
+        "meaning": "Day the account holder last submitted proof of address issued by the officer in-charge of the jail; absent if never."
+      }
+    },
+    "outputs": {
+      "account_operational": {
+        "kind": "bool",
+        "meaning": "Whether the program treated the account as operational on the as-of date."
+      }
+    },
+    "text": [
+      "The account shall remain operational initially for a period of 12 months which the bank can extend for a further period of 12 months, provided the account holder applies and furnishes evidence of having applied for any of the OVDs during the first 12 months of the opening of the said account."
+    ]
+  },
+  "kyc-updation-due": {
+    "inputs": {
+      "risk_category": {
+        "kind": "enum",
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "meaning": "Risk category of the customer."
+      },
+      "opening_date": {
+        "kind": "date",
+        "meaning": "Day the account was opened."
+      },
+      "last_updation_date": {
+        "kind": "date",
+        "meaning": "Day of the last KYC updation; absent if there has been none."
+      }
+    },
+    "outputs": {
+      "updation_due_date": {
+        "kind": "date",
+        "meaning": "Day the program set as the due date of the next periodic updation of KYC."
+      }
+    },
+    "text": [
+      "the bank shall carry out periodic updation at least once in every two years for high-risk customers, once in every eight years for medium risk customers and once in every 10 years for low-risk customers from the date of opening of the account / last KYC updation."
+    ]
+  },
+  "kyc-overdue-treatment": {
+    "inputs": {
+      "is_individual": {
+        "kind": "bool",
+        "meaning": "Whether the customer is an individual."
+      },
+      "risk_category": {
+        "kind": "enum",
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "meaning": "Risk category of the customer."
+      },
+      "updation_due_date": {
+        "kind": "date",
+        "meaning": "Day the customer's KYC falls or fell due for periodic updation."
+      },
+      "transaction_date": {
+        "kind": "date",
+        "meaning": "Day of the transaction the customer asks for."
+      },
+      "kyc_updated": {
+        "kind": "bool",
+        "meaning": "Whether the KYC updation that fell due had been completed by the transaction date."
+      }
+    },
+    "outputs": {
+      "updation_deadline": {
+        "kind": "date",
+        "meaning": "Last day the program gave for completing the KYC updation that fell due."
+      },
+      "transaction_allowed": {
+        "kind": "bool",
+        "meaning": "Whether the program allowed the transaction, as regards the state of the customer's KYC updation."
+      }
+    },
+    "text": [
+      "in respect of an individual customer who is categorised as low-risk, the bank shall allow all transactions and ensure the updation of KYC within one year of its falling due for KYC or up to June 30, 2026, whichever is later.",
+      "This shall also apply to low-risk individual customers for whom periodic updation of KYC has already fallen due."
+    ]
+  },
+  "sanctions-list-account": {
+    "inputs": {
+      "on_isil_al_qaida_list": {
+        "kind": "bool",
+        "meaning": "Whether the individual or entity appears in the current ISIL (Da'esh) and Al-Qaida Sanctions List."
+      },
+      "on_taliban_list": {
+        "kind": "bool",
+        "meaning": "Whether the individual or entity appears in the current Taliban Sanctions List."
+      },
+      "on_2007_order_schedules": {
+        "kind": "bool",
+        "meaning": "Whether the individual or entity appears in the current lists in the Schedules to the Prevention and Suppression of Terrorism (Implementation of Security Council Resolutions) Order, 2007."
+      }
+    },
+    "outputs": {
+      "account_allowed": {
+        "kind": "bool",
+        "meaning": "Whether the program opened or kept an account in the name of the individual or entity, as regards these lists."
+      }
+    },
+    "text": [
+      "The bank shall ensure that in terms of section 51A of the Unlawful Activities (Prevention) (UAPA) Act, 1967 and amendments thereto, it does not have any account in the name of individuals / entities appearing in the lists of individuals and entities, suspected of having terrorist links, which are approved by and periodically circulated by the United Nations Security Council (UNSC)."
+    ]
+  },
+  "ckycr-upload": {
+    "inputs": {
+      "customer_type": {
+        "kind": "enum",
+        "values": [
+          "individual",
+          "legal_entity"
+        ],
+        "meaning": "Whether the customer is an individual or a legal entity."
+      },
+      "is_scheduled_commercial_bank": {
+        "kind": "bool",
+        "meaning": "Whether the bank is a Scheduled Commercial Bank."
+      },
+      "relationship_start_date": {
+        "kind": "date",
+        "meaning": "Day the account-based relationship with the customer commenced."
+      },
+      "opening_date": {
+        "kind": "date",
+        "meaning": "Day the account was opened."
+      },
+      "periodic_updation_date": {
+        "kind": "date",
+        "meaning": "Day the periodic updation of the customer's KYC took place; absent if it has not."
+      },
+      "updated_info_received_date": {
+        "kind": "date",
+        "meaning": "Day updated KYC information was first obtained or received from the customer; absent if none was."
+      }
+    },
+    "outputs": {
+      "upload_date": {
+        "kind": "date",
+        "meaning": "Day the program uploaded the customer's KYC data for the account to the Central KYC Records Registry; absent if it did not."
+      }
+    },
+    "text": [
+      "the bank shall capture customer’s KYC records and upload onto CKYCR within 10 days of commencement of an account-based relationship with the customer.",
+      "the bank shall upload / update the KYC data pertaining to accounts of individual customers and LEs opened prior to the above-mentioned dates as per clauses (5) and (6), respectively, at the time of periodic updation as specified in paragraph 42 of these Directions, or earlier, when the updated KYC information is obtained / received from the customer."
+    ]
+  },
+  "ckycr-furnish-update": {
+    "inputs": {
+      "info_is_additional_or_updated": {
+        "kind": "bool",
+        "meaning": "Whether the information obtained from the customer is additional to, or updates, what was held before."
+      },
+      "obtained_under": {
+        "kind": "enum",
+        "values": [
+          "paragraph_65_clause_10",
+          "rule_9_1c",
+          "other"
+        ],
+        "meaning": "Provision under which the information was obtained from the customer."
+      },
+      "info_obtained_date": {
+        "kind": "date",
+        "meaning": "Day the bank obtained the information from the customer."
+      },
+      "notified_period_days": {
+        "kind": "int",
+        "meaning": "Number of days in the period notified by the Central Government for furnishing the information; absent if none is notified."
+      }
+    },
+    "outputs": {
+      "info_furnished_date": {
+        "kind": "date",
+        "meaning": "Day the program furnished the information to the Central KYC Records Registry; absent if it did not."
+      }
+    },
+    "text": [
+      "whenever the bank obtains additional or updated information from any customer as per clause (10) below in this paragraph or Rule 9 (1C) of the PML Rules, the bank shall within seven days or within such period as may be notified by the Central Government, furnish the updated information to CKYCR, which shall update the KYC records of the existing customer in CKYCR."
+    ]
+  },
+  "ckycr-update-notice": {
+    "inputs": {
+      "ckycr_record_updated": {
+        "kind": "bool",
+        "meaning": "Whether the customer's KYC record in the Central KYC Records Registry has been updated."
+      },
+      "is_reporting_entity": {
+        "kind": "bool",
+        "meaning": "Whether the entity considered for a notice is a reporting entity."
+      },
+      "entity_dealt_with_customer": {
+        "kind": "bool",
+        "meaning": "Whether the entity considered for a notice has dealt with the customer."
+      }
+    },
+    "outputs": {
+      "notice_mode": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "paper",
+          "electronic"
+        ],
+        "meaning": "How the registry's program informed the entity of the updation of the customer's KYC record, if at all."
+      }
+    },
+    "text": [
+      "CKYCR shall thereafter inform electronically all the reporting entities who have dealt with the concerned customer regarding updation of KYC record of the said customer."
+    ]
+  },
+  "ckycr-update-retrieval": {
+    "inputs": {
+      "is_existing_customer": {
+        "kind": "bool",
+        "meaning": "Whether the person the record concerns is an existing customer of the bank."
+      },
+      "ckycr_update_informed": {
+        "kind": "bool",
+        "meaning": "Whether the Central KYC Records Registry has informed the bank of an update in the person's KYC record."
+      }
+    },
+    "outputs": {
+      "record_retrieved": {
+        "kind": "bool",
+        "meaning": "Whether the program retrieved the person's updated KYC record from the registry."
+      },
+      "bank_record_updated": {
+        "kind": "bool",
+        "meaning": "Whether the program updated the KYC record maintained by the bank from the registry's record."
+      }
+    },
+    "text": [
+      "Once CKYCR informs the bank regarding an update in the KYC record of an existing customer, the bank shall retrieve the updated KYC records from CKYCR and update the KYC record maintained by the bank."
+    ]
+  },
+  "instrument-payment": {
+    "inputs": {
+      "instrument_type": {
+        "kind": "enum",
+        "values": [
+          "bankers_cheque",
+          "bill_of_exchange",
+          "cheque",
+          "draft",
+          "pay_order",
+          "promissory_note"
+        ],
+        "meaning": "Type of the instrument presented to the bank."
+      },
+      "instrument_date": {
+        "kind": "date",
+        "meaning": "Date of the instrument."
+      },
+      "presentation_date": {
+        "kind": "date",
+        "meaning": "Day the customer presented the instrument to the bank."
+      }
+    },
+    "outputs": {
+      "payment_made": {
+        "kind": "bool",
+        "meaning": "Whether the bank made payment of the instrument."
+      }
+    },
+    "text": [
+      "The bank shall not make payment of cheques / drafts / pay orders/ banker’s cheques, if the customer presents them beyond the period of three months from the date of such instruments."
+    ]
+  }
+}

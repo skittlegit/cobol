@@ -1,0 +1,158 @@
+{
+  "excess-payment-allocation": {
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "payment_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the consumer's payment."
+      },
+      "required_minimum_payment": {
+        "kind": "amount",
+        "meaning": "Required minimum periodic payment for the billing cycle."
+      },
+      "balance_a_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance A just before any payment above the required minimum is allocated; zero if there is no such balance. The letters A, B and C are labels only and imply no order."
+      },
+      "balance_a_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance A."
+      },
+      "balance_b_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance B just before any payment above the required minimum is allocated; zero if there is no such balance."
+      },
+      "balance_b_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance B."
+      },
+      "balance_c_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance C just before any payment above the required minimum is allocated; zero if there is no such balance."
+      },
+      "balance_c_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance C."
+      },
+      "deferred_interest_balance": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "balance_a",
+          "balance_b",
+          "balance_c"
+        ],
+        "meaning": "Which balance, if any, is subject to a deferred interest or similar program when the payment is made."
+      },
+      "cycle_position_before_expiration": {
+        "kind": "int",
+        "meaning": "Position of the billing cycle in which the payment is made, counted back from the expiration of the deferred interest or similar program's specified period; the last billing cycle before expiration is 1, the one before it is the next number up, and so on. Zero if there is no such program or its period has expired."
+      },
+      "secured_balance": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "balance_a",
+          "balance_b",
+          "balance_c"
+        ],
+        "meaning": "Which balance, if any, is secured."
+      },
+      "consumer_requested_allocation": {
+        "kind": "bool",
+        "meaning": "Whether the consumer requested a particular allocation of the amount above the required minimum."
+      },
+      "issuer_opts_to_follow_request": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer chooses to follow the consumer's requested allocation."
+      },
+      "requested_to_balance_a": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance A; zero if none."
+      },
+      "requested_to_balance_b": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance B; zero if none."
+      },
+      "requested_to_balance_c": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance C; zero if none."
+      }
+    },
+    "outputs": {
+      "excess_to_balance_a": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance A."
+      },
+      "excess_to_balance_b": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance B."
+      },
+      "excess_to_balance_c": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance C."
+      }
+    }
+  },
+  "over-limit-fee-2": {
+    "inputs": {
+      "limit_exceeded": {
+        "kind": "bool",
+        "meaning": "Whether the account was over the credit limit at any point during the billing cycle the fee decision is for."
+      },
+      "over_limit_cause": {
+        "kind": "enum",
+        "values": [
+          "transaction_alone",
+          "transaction_and_other_causes",
+          "unreplenished_credit_alone",
+          "plan_charges_this_cycle_alone",
+          "plan_charges_earlier_cycle_alone",
+          "non_plan_charges_alone"
+        ],
+        "meaning": "What put the account over the credit limit; read only when limit_exceeded is true. A transaction is one by the consumer, made in this or an earlier cycle. Unreplenished credit is available credit the card issuer had not yet restored after crediting a payment. Plan charges are fees or interest the card issuer charged as part of the plan under § 1026.6(b)(3), split by whether they were charged during this billing cycle or an earlier one. Non-plan charges are fees or interest the card issuer charged otherwise."
+      },
+      "earlier_fee_cycles": {
+        "kind": "int",
+        "meaning": "Number of billing cycles before this one for which an over-the-limit fee or charge was imposed for the same over-the-limit transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit on the account."
+      },
+      "balance_last_due_date": {
+        "kind": "amount",
+        "meaning": "Account balance at the payment due date for the most recent billing cycle, after payments received by then."
+      },
+      "balance_previous_due_date": {
+        "kind": "amount",
+        "meaning": "Account balance at the payment due date for the billing cycle just before the most recent one, after payments received by then."
+      },
+      "new_transaction_last_cycle": {
+        "kind": "bool",
+        "meaning": "Whether another over-the-limit transaction occurred during the most recent billing cycle, the one balance_last_due_date refers to."
+      },
+      "new_transaction_previous_cycle": {
+        "kind": "bool",
+        "meaning": "Whether another over-the-limit transaction occurred during the billing cycle just before the most recent one, the one balance_previous_due_date refers to."
+      }
+    },
+    "outputs": {
+      "fees_imposed": {
+        "kind": "int",
+        "meaning": "Number of over-the-limit fees or charges the program imposed on the account for this billing cycle."
+      }
+    }
+  }
+}

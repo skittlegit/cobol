@@ -1,0 +1,620 @@
+{
+  "clauses found": {
+    "n": 29,
+    "of": 30,
+    "pass": true
+  },
+  "encodings right": {
+    "n": 22,
+    "of": 58,
+    "pass": false
+  },
+  "wrong rules flagged": {
+    "n": 7,
+    "of": 19,
+    "pass": false
+  },
+  "stricter than ours": {
+    "rules": [
+      "card-activation",
+      "no-capitalisation",
+      "total-amount-due",
+      "bo-partnership",
+      "ovd-list",
+      "small-account-period"
+    ],
+    "pass": false
+  },
+  "clauses": {
+    "CC-06a-vi": [
+      "checkable",
+      "unsure"
+    ],
+    "CC-06a-iv": [
+      "checkable",
+      "not checkable"
+    ],
+    "CC-06b-v": [
+      "checkable"
+    ],
+    "CC-08a": [
+      "checkable"
+    ],
+    "CC-08b": [
+      "checkable"
+    ],
+    "CC-09b-ii": [
+      "checkable"
+    ],
+    "CC-09b-v": [
+      "checkable"
+    ],
+    "CC-09b-vi": [
+      "checkable"
+    ],
+    "CC-09b-vii": [
+      "checkable"
+    ],
+    "CC-10a": [
+      "checkable",
+      "not checkable"
+    ],
+    "CC-10b": [
+      "checkable",
+      "unsure"
+    ],
+    "CC-10h": [
+      "checkable"
+    ],
+    "CC-03a-xxi": [
+      "checkable"
+    ],
+    "CC-26c": [
+      "checkable",
+      "unsure"
+    ],
+    "CC-12b": [
+      "checkable",
+      "not checkable"
+    ],
+    "CC-29": [
+      "not checkable"
+    ],
+    "CC-terms-change": [
+      "checkable"
+    ],
+    "KYC-periodic-updation": [
+      "checkable",
+      "not checkable"
+    ],
+    "KYC-bo-threshold": [
+      "checkable"
+    ],
+    "KYC-ckycr-update": [
+      "checkable"
+    ],
+    "KYC-ovd-list": [
+      "checkable"
+    ],
+    "KYC-unsc-screening": [
+      "checkable"
+    ],
+    "KYC-ckycr-upload": [
+      "checkable"
+    ],
+    "KYC-stale-instrument": [
+      "checkable"
+    ],
+    "KYC-otp-balance": [
+      "checkable"
+    ],
+    "KYC-otp-credits": [
+      "checkable"
+    ],
+    "KYC-otp-one-year": [
+      "checkable"
+    ],
+    "KYC-small-account-limits": [
+      "checkable"
+    ],
+    "KYC-small-account-period": [
+      "checkable"
+    ],
+    "KYC-low-risk-grace": [
+      "checkable",
+      "not checkable"
+    ]
+  },
+  "rules": [
+    {
+      "rule": "card-activation",
+      "theirs": [
+        "activation-consent-request",
+        "inactivated-card-closure"
+      ],
+      "points": 473,
+      "not expressible": 127,
+      "flagged": true,
+      "differs": {
+        "a": 92,
+        "b": 92
+      },
+      "stricter than every reading of ours": 92,
+      "examples": {
+        "a stricter": "days_since_issue=38, activated=False, consent_sought=True, consent=False, working_days_since_sought=8, renewed=False, dues=0 -> seek_consent=False, close=True, closure_charge=0.00",
+        "b stricter": "days_since_issue=38, activated=False, consent_sought=True, consent=False, working_days_since_sought=8, renewed=False, dues=0 -> seek_consent=False, close=True, closure_charge=0.00",
+        "merged stricter": "days_since_issue=38, activated=False, consent_sought=True, consent=False, working_days_since_sought=8, renewed=False, dues=0 -> seek_consent=False, close=True, closure_charge=0.00"
+      }
+    },
+    {
+      "rule": "unsolicited-penalty",
+      "theirs": [
+        "unsolicited-card-penalty"
+      ],
+      "points": 46,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 10,
+        "b": 10
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "charges=0 -> penalty=0.00, reversed=-0.01",
+        "b looser": "charges=0 -> penalty=0.00, reversed=-0.01"
+      }
+    },
+    {
+      "rule": "over-limit-consent",
+      "theirs": [
+        "overlimit-use"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 24,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "projected_balance=1, credit_limit=0, consent=False -> posted=True"
+      }
+    },
+    {
+      "rule": "closure-penalty",
+      "theirs": [
+        "closure-delay-penalty"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 246,
+        "b": 246
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "elapsed_days=10, weekend_days=2, holiday_days=0, outstanding=0 -> penalty=0.00",
+        "b looser": "elapsed_days=10, weekend_days=2, holiday_days=0, outstanding=0 -> penalty=0.00"
+      }
+    },
+    {
+      "rule": "dormant-closure",
+      "theirs": [
+        "unused-card-closure-start",
+        "inactive-card-closure"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 416,
+        "b": 504
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a stricter": "last_used=2027-01-01, check_date=2027-12-31, intimated=True, days_since_intimation=0, reply=False, dues=0 -> intimate=False, close=True",
+        "a looser": "last_used=2027-01-01, check_date=2028-01-28, intimated=True, days_since_intimation=28, reply=False, dues=0 -> intimate=False, close=False",
+        "b looser": "last_used=2027-01-01, check_date=2028-01-28, intimated=True, days_since_intimation=28, reply=False, dues=0 -> intimate=False, close=False"
+      }
+    },
+    {
+      "rule": "no-capitalisation",
+      "theirs": [
+        "interest-base"
+      ],
+      "points": 339,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 1577,
+        "b": 1577
+      },
+      "stricter than every reading of ours": 1577,
+      "examples": {
+        "a stricter": "balance=0, unpaid_charges=0 -> interest=0.01",
+        "b stricter": "balance=0, unpaid_charges=0 -> interest=0.01",
+        "merged stricter": "balance=0, unpaid_charges=0 -> interest=0.01"
+      }
+    },
+    {
+      "rule": "late-charge",
+      "theirs": [
+        "late-charge-levy",
+        "late-charge-base"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "interest-base",
+      "theirs": [
+        "interest-base"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 1681,
+        "b": 1681
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "outstanding=0, payments=0, refunds=0, reversals=0, rate_pct=0 -> interest=0.01",
+        "b looser": "outstanding=0, payments=0, refunds=0, reversals=0, rate_pct=0 -> interest=0.01"
+      }
+    },
+    {
+      "rule": "charge-change-notice",
+      "theirs": [
+        "charge-change-effect"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 60,
+        "b": 60
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "notice_date=2027-01-01, change_date=2027-02-01, txn_date=2027-01-31 -> new_charge=True",
+        "b looser": "notice_date=2027-01-01, change_date=2027-02-01, txn_date=2027-01-31 -> new_charge=True"
+      }
+    },
+    {
+      "rule": "interest-free-period",
+      "theirs": [
+        "payment-window"
+      ],
+      "points": 196,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "bill-dispute",
+      "theirs": [],
+      "points": 0
+    },
+    {
+      "rule": "refund-cutoff",
+      "theirs": [
+        "credit-consent-need",
+        "refund-consent"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 0,
+        "b": 32
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "b looser": "credit_limit=0, refund=0.01 -> consent_required=False"
+      }
+    },
+    {
+      "rule": "total-amount-due",
+      "theirs": [
+        "total-amount-due",
+        "refund-in-bill"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 2187,
+        "b": 2187
+      },
+      "stricter than every reading of ours": 1916,
+      "examples": {
+        "a stricter": "debits=0, credits=0 -> tad=-0.01",
+        "b stricter": "debits=0, credits=0 -> tad=-0.01",
+        "merged stricter": "debits=0, credits=0 -> tad=-0.01"
+      }
+    },
+    {
+      "rule": "grievance-ombudsman",
+      "theirs": [
+        "ombudsman-access"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "cic-update",
+      "theirs": [
+        "default-reporting"
+      ],
+      "points": 58,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 41,
+        "b": 41
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "days_since_settlement=0, dispute_open=False -> action=hold",
+        "b looser": "days_since_settlement=0, dispute_open=False -> action=hold"
+      }
+    },
+    {
+      "rule": "terms-change-notice",
+      "theirs": [
+        "terms-change-notice",
+        "terms-deemed-acceptance"
+      ],
+      "points": 585,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "kyc-periodic-updation",
+      "theirs": [
+        "kyc-updation-due"
+      ],
+      "points": 123,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 103,
+        "b": 103
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "risk=high, years_since_kyc=2 -> due=False",
+        "b looser": "risk=high, years_since_kyc=2 -> due=False"
+      }
+    },
+    {
+      "rule": "bo-partnership",
+      "theirs": [
+        "beneficial-owner"
+      ],
+      "points": 317,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 87,
+        "b": 87
+      },
+      "stricter than every reading of ours": 87,
+      "examples": {
+        "a stricter": "capital_pct=9.99, profit_pct=0 -> is_bo=True",
+        "b stricter": "capital_pct=9.99, profit_pct=0 -> is_bo=True",
+        "merged stricter": "capital_pct=9.99, profit_pct=0 -> is_bo=True"
+      }
+    },
+    {
+      "rule": "ckycr-update",
+      "theirs": [
+        "ckycr-furnish-update"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 128,
+        "b": 128
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "received_date=2027-01-01, check_date=2027-01-09, uploaded=False -> overdue=False",
+        "b looser": "received_date=2027-01-01, check_date=2027-01-09, uploaded=False -> overdue=False"
+      }
+    },
+    {
+      "rule": "ovd-list",
+      "theirs": [
+        "ovd-acceptance"
+      ],
+      "points": 10,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 1,
+        "b": 1
+      },
+      "stricter than every reading of ours": 1,
+      "examples": {
+        "a stricter": "document=utility-bill -> accepted=True",
+        "b stricter": "document=utility-bill -> accepted=True",
+        "merged stricter": "document=utility-bill -> accepted=True"
+      }
+    },
+    {
+      "rule": "sanctions-screening",
+      "theirs": [
+        "sanctions-list-account"
+      ],
+      "points": 3,
+      "not expressible": 1,
+      "flagged": false,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "ckycr-upload",
+      "theirs": [
+        "ckycr-upload"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 128,
+        "b": 128
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "opened_date=2027-01-01, check_date=2027-01-12, uploaded=False -> overdue=False",
+        "b looser": "opened_date=2027-01-01, check_date=2027-01-12, uploaded=False -> overdue=False"
+      }
+    },
+    {
+      "rule": "stale-instrument",
+      "theirs": [
+        "instrument-payment"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "otp-balance-cap",
+      "theirs": [
+        "otp-ekyc-operation"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "otp-credit-cap",
+      "theirs": [
+        "otp-ekyc-credit"
+      ],
+      "points": 459,
+      "not expressible": 141,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "otp-one-year",
+      "theirs": [
+        "otp-ekyc-operation"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": false,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    },
+    {
+      "rule": "small-account-limits",
+      "theirs": [
+        "small-account-credit"
+      ],
+      "points": 298,
+      "not expressible": 302,
+      "flagged": false,
+      "differs": {
+        "a": 88,
+        "b": 88
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {
+        "a looser": "fy_credits=0, month_withdrawals=0, balance=50000.00, govt_credit=False, txn=credit, amount=0.01 -> allowed=True",
+        "b looser": "fy_credits=0, month_withdrawals=0, balance=50000.00, govt_credit=False, txn=credit, amount=0.01 -> allowed=True"
+      }
+    },
+    {
+      "rule": "small-account-period",
+      "theirs": [
+        "small-account-operation"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 150,
+        "b": 150
+      },
+      "stricter than every reading of ours": 120,
+      "examples": {
+        "a stricter": "opened_date=2026-01-01, check_date=2027-01-01, ovd_applied=True -> operational=False",
+        "b stricter": "opened_date=2026-01-01, check_date=2027-01-01, ovd_applied=True -> operational=False",
+        "merged stricter": "opened_date=2026-01-01, check_date=2027-01-02, ovd_applied=True -> operational=False"
+      }
+    },
+    {
+      "rule": "low-risk-grace",
+      "theirs": [
+        "kyc-overdue-treatment"
+      ],
+      "points": 600,
+      "not expressible": 0,
+      "flagged": true,
+      "differs": {
+        "a": 0,
+        "b": 0
+      },
+      "stricter than every reading of ours": 0,
+      "examples": {}
+    }
+  ]
+}

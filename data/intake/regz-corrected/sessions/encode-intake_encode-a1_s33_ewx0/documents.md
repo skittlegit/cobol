@@ -1,0 +1,1 @@
+- US Regulation Z (12 CFR part 1026), sections 1026.5(b)(2), 1026.52(a), 1026.53 and 1026.56, in force from 2026-12-18.

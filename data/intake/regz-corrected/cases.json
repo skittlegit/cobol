@@ -1,0 +1,2784 @@
+{
+  "EX-5(b)(2)(i)-1.i": {
+    "cases": [
+      {
+        "rule": "statement-sending",
+        "inputs": {
+          "cycle_end_balance": "0.50",
+          "finance_charge_imposed": false,
+          "deemed_uncollectible": false,
+          "collection_proceedings_instituted": false,
+          "charged_off": false,
+          "further_charges_planned": false,
+          "sending_violates_federal_law": false
+        },
+        "outputs": {
+          "statement_sent": false
+        },
+        "says": "allowed",
+        "because": "Periodic statements need not be sent"
+      }
+    ]
+  },
+  "EX-5(b)(2)(i)-1.ii": {
+    "skip": "The outcome turns on a returned statement and on when a new address was received, and no input can state either."
+  },
+  "EX-5(b)(2)(ii)-1.A": {
+    "cases": [
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-24",
+          "grace_period_applies": false,
+          "grace_period_expiration_date": "2026-04-24",
+          "late_cutoff_date": "2026-04-24"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-03"
+        },
+        "says": "allowed",
+        "because": "must be no less than 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-23",
+          "grace_period_applies": false,
+          "grace_period_expiration_date": "2026-04-23",
+          "late_cutoff_date": "2026-04-23"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-03"
+        },
+        "says": "breaks",
+        "because": "must be no less than 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-24",
+          "grace_period_applies": true,
+          "grace_period_expiration_date": "2026-04-24",
+          "late_cutoff_date": "2026-04-24"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-03"
+        },
+        "says": "allowed",
+        "because": "must be no less than 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-23",
+          "grace_period_applies": true,
+          "grace_period_expiration_date": "2026-04-23",
+          "late_cutoff_date": "2026-04-23"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-03"
+        },
+        "says": "breaks",
+        "because": "must be no less than 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-03",
+          "payment_received_date": "2026-04-24",
+          "payment_amount": "50.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": false
+        },
+        "says": "allowed",
+        "because": "on treating a payment as late and imposing finance charges apply for 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-03",
+          "payment_received_date": "2026-04-24",
+          "payment_amount": "50.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": true
+        },
+        "says": "breaks",
+        "because": "on treating a payment as late and imposing finance charges apply for 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "grace-loss-charge",
+        "inputs": {
+          "open_end_consumer_plan": true,
+          "grace_period_applies": true,
+          "statement_sent_date": "2026-04-03",
+          "payment_received_date": "2026-04-24",
+          "payment_satisfies_grace_terms": true
+        },
+        "outputs": {
+          "grace_loss_finance_charge": "0.00"
+        },
+        "says": "allowed",
+        "because": "on treating a payment as late and imposing finance charges apply for 24 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "grace-loss-charge",
+        "inputs": {
+          "open_end_consumer_plan": true,
+          "grace_period_applies": true,
+          "statement_sent_date": "2026-04-03",
+          "payment_received_date": "2026-04-24",
+          "payment_satisfies_grace_terms": true
+        },
+        "outputs": {
+          "grace_loss_finance_charge": "5.00"
+        },
+        "says": "breaks",
+        "because": "on treating a payment as late and imposing finance charges apply for 24 days after the closing date of the billing cycle"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-1.B": {
+    "cases": [
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-19",
+          "grace_period_applies": false,
+          "grace_period_expiration_date": "2026-04-19",
+          "late_cutoff_date": "2026-04-19"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-05"
+        },
+        "says": "allowed",
+        "because": "must be no less than 19 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-04-18",
+          "grace_period_applies": false,
+          "grace_period_expiration_date": "2026-04-18",
+          "late_cutoff_date": "2026-04-18"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-04-05"
+        },
+        "says": "breaks",
+        "because": "must be no less than 19 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-05",
+          "payment_received_date": "2026-04-19",
+          "payment_amount": "50.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": false
+        },
+        "says": "allowed",
+        "because": "on treating a payment as late for any purpose applies for 19 days after the closing date of the billing cycle"
+      },
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-05",
+          "payment_received_date": "2026-04-19",
+          "payment_amount": "50.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": true
+        },
+        "says": "breaks",
+        "because": "on treating a payment as late for any purpose applies for 19 days after the closing date of the billing cycle"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-2.i": {
+    "cases": [
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-04",
+          "payment_received_date": "2026-04-26",
+          "payment_amount": "50.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": true
+        },
+        "says": "allowed",
+        "because": "does not prohibit the card issuer from treating the required minimum periodic payment as late"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-2.ii": {
+    "cases": [
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-04-04",
+          "payment_received_date": "2026-04-20",
+          "payment_amount": "30.00",
+          "required_minimum_payment": "50.00"
+        },
+        "outputs": {
+          "treated_as_late": true
+        },
+        "says": "allowed",
+        "because": "does not prohibit the card issuer from treating the required minimum periodic payment as late"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-2.iii": {
+    "skip": "The example contradicts itself: it bars treating the $150 payment as late \"until April 26\", but that payment was billed on May 4 and due on May 25, so the date should evidently be May 26."
+  },
+  "EX-5(b)(2)(ii)-2.iv": {
+    "cases": [
+      {
+        "rule": "late-treatment",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "statement_sent_date": "2026-09-10",
+          "payment_received_date": "2026-09-25",
+          "payment_amount": "100.00",
+          "required_minimum_payment": "100.00"
+        },
+        "outputs": {
+          "treated_as_late": true
+        },
+        "says": "allowed",
+        "because": "does not prohibit the creditor from treating the required minimum periodic payment as late"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-3.iii/a": {
+    "cases": [
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-05-25",
+          "grace_period_applies": true,
+          "grace_period_expiration_date": "2026-05-25",
+          "late_cutoff_date": "2026-05-25"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-05-04"
+        },
+        "says": "allowed",
+        "because": "is mailed or delivered on or before May 4"
+      },
+      {
+        "rule": "statement-timing",
+        "inputs": {
+          "credit_card_account": false,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_due_date": "2026-05-25",
+          "grace_period_applies": true,
+          "grace_period_expiration_date": "2026-05-25",
+          "late_cutoff_date": "2026-05-25"
+        },
+        "outputs": {
+          "statement_sent_date": "2026-05-05"
+        },
+        "says": "breaks",
+        "because": "is mailed or delivered on or before May 4"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-3.iii/b": {
+    "cases": [
+      {
+        "rule": "grace-loss-charge",
+        "inputs": {
+          "open_end_consumer_plan": true,
+          "grace_period_applies": true,
+          "statement_sent_date": "2026-05-04",
+          "payment_received_date": "2026-05-25",
+          "payment_satisfies_grace_terms": true
+        },
+        "outputs": {
+          "grace_loss_finance_charge": "0.00"
+        },
+        "says": "allowed",
+        "because": "does not impose finance charges as a result of the loss of the grace period if a $500 payment is received on or before May 25"
+      },
+      {
+        "rule": "grace-loss-charge",
+        "inputs": {
+          "open_end_consumer_plan": true,
+          "grace_period_applies": true,
+          "statement_sent_date": "2026-05-04",
+          "payment_received_date": "2026-05-25",
+          "payment_satisfies_grace_terms": true
+        },
+        "outputs": {
+          "grace_loss_finance_charge": "5.00"
+        },
+        "says": "breaks",
+        "because": "does not impose finance charges as a result of the loss of the grace period if a $500 payment is received on or before May 25"
+      }
+    ]
+  },
+  "EX-5(b)(2)(ii)-3.iii/c": {
+    "skip": "The example contradicts itself: a $300 payment on April 25 cannot be a short payment of the $500 balance that only exists at the end of April and is due May 25, and the March balance was paid in full on April 25, so the date should evidently be May 25."
+  },
+  "EX-52(a)(1)-1.i/a": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-01-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "120.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge to the account the $120 in fees"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.i/b": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-02-01",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "120.00"
+        },
+        "outputs": {
+          "fee_charged": "5.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge a $5 cash-advance fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.i/c": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-03-26",
+          "fee_type": "late_payment",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "120.00"
+        },
+        "outputs": {
+          "fee_charged": "8.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge a $8 late payment fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.i/d": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-07-15",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "2.50"
+        },
+        "says": "breaks",
+        "because": "does not permit the card issuer to charge a $2.50 cash advance fee to the account"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-07-15",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "0.00"
+        },
+        "says": "allowed",
+        "because": "does not permit the card issuer to charge a $2.50 cash advance fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.ii": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-01-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "125.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge the $125 in fees to the account"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-06-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "10.00"
+        },
+        "says": "breaks",
+        "because": "prohibits the card issuer from requiring the consumer to make payments to the card issuer for additional non-exempt fees with respect to the account during the first year after account opening"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-06-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "0.00"
+        },
+        "says": "allowed",
+        "because": "prohibits the card issuer from requiring the consumer to make payments to the card issuer for additional non-exempt fees with respect to the account during the first year after account opening"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.iii": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "200.00",
+          "fee_date": "2026-03-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "50.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge the $50 in fees to the credit account"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "200.00",
+          "fee_date": "2026-08-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "50.00"
+        },
+        "outputs": {
+          "fee_charged": "10.00"
+        },
+        "says": "breaks",
+        "because": "prohibits the card issuer from requiring the consumer to make payments to the card issuer for additional non-exempt fees with respect to the credit account during the first year after account opening"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "200.00",
+          "fee_date": "2026-08-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "50.00"
+        },
+        "outputs": {
+          "fee_charged": "0.00"
+        },
+        "says": "allowed",
+        "because": "prohibits the card issuer from requiring the consumer to make payments to the card issuer for additional non-exempt fees with respect to the credit account during the first year after account opening"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.iv/a": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-03-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "120.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge to the account the $120 in fees"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.iv/b": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-04-01",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "120.00"
+        },
+        "outputs": {
+          "fee_charged": "5.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge a $5 cash advance fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.iv/c": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-04-26",
+          "fee_type": "late_payment",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "120.00"
+        },
+        "outputs": {
+          "fee_charged": "8.00"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to charge a $8 late payment fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-1.iv/d": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-07-15",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "2.50"
+        },
+        "says": "breaks",
+        "because": "does not permit the card issuer to charge a $2.50 cash advance fee to the account"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-03-01",
+          "first_usable_date": "2026-03-01",
+          "credit_limit_at_opening": "500.00",
+          "fee_date": "2026-07-15",
+          "fee_type": "cash_advance",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "125.00"
+        },
+        "outputs": {
+          "fee_charged": "0.00"
+        },
+        "says": "allowed",
+        "because": "does not permit the card issuer to charge a $2.50 cash advance fee to the account"
+      }
+    ]
+  },
+  "EX-52(a)(1)-2": {
+    "skip": "It settles that a later waiver or credit cures an excess fee, and the interface has no way to state a waiver, removal or credit."
+  },
+  "EX-52(a)(1)-3.i": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "400.00",
+          "fee_date": "2026-07-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "100.00"
+        },
+        "outputs": {
+          "fee_charged": "50.00"
+        },
+        "says": "breaks",
+        "because": "does not permit the card issuer to require the consumer to pay additional fees based on the increased credit limit"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-01-01",
+          "first_usable_date": "2026-01-01",
+          "credit_limit_at_opening": "400.00",
+          "fee_date": "2026-07-01",
+          "fee_type": "other",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "100.00"
+        },
+        "outputs": {
+          "fee_charged": "0.00"
+        },
+        "says": "allowed",
+        "because": "does not permit the card issuer to require the consumer to pay additional fees based on the increased credit limit"
+      }
+    ]
+  },
+  "EX-52(a)(1)-3.ii": {
+    "skip": "It settles a refund owed after the credit limit is decreased, and the interface can state neither the decrease nor a waiver or credit of fees already charged."
+  },
+  "EX-52(a)(1)-4.ii.A": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-07-01",
+          "first_usable_date": "2026-07-01",
+          "credit_limit_at_opening": "1000.00",
+          "fee_date": "2027-07-01",
+          "fee_type": "annual",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "300.00"
+        },
+        "says": "allowed",
+        "because": "ceases to apply to the account on July 1 of year two"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-07-01",
+          "first_usable_date": "2026-07-01",
+          "credit_limit_at_opening": "1000.00",
+          "fee_date": "2027-06-30",
+          "fee_type": "annual",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "300.00"
+        },
+        "says": "breaks",
+        "because": "ceases to apply to the account on July 1 of year two"
+      }
+    ]
+  },
+  "EX-52(a)(1)-4.ii.B": {
+    "skip": "The July 12 opening date is derived from the day the disclosures were mailed, which no input can state, and the example does not give the day the consumer could first use the account."
+  },
+  "EX-52(a)(1)-4.ii.C/a": {
+    "skip": "The July 11 opening date is derived from the issuer's procedures for mailing disclosures, which no input can state, and the example does not give the day the consumer could first use the account."
+  },
+  "EX-52(a)(1)-4.ii.C/b": {
+    "cases": [
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-07-01",
+          "first_usable_date": "2026-07-08",
+          "credit_limit_at_opening": "1000.00",
+          "fee_date": "2027-07-08",
+          "fee_type": "annual",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "300.00"
+        },
+        "says": "allowed",
+        "because": "ceases to apply to the account on July 8 of year two"
+      },
+      {
+        "rule": "fees-after-opening",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "account_opening_date": "2026-07-01",
+          "first_usable_date": "2026-07-08",
+          "credit_limit_at_opening": "1000.00",
+          "fee_date": "2027-07-07",
+          "fee_type": "annual",
+          "consumer_required_to_pay": true,
+          "earlier_fees_total": "0.00"
+        },
+        "outputs": {
+          "fee_charged": "300.00"
+        },
+        "says": "breaks",
+        "because": "ceases to apply to the account on July 8 of year two"
+      }
+    ]
+  },
+  "EX-52(a)(2)-5": {
+    "skip": "It is about a security deposit that is not charged to the account, and the interface can only state fees charged to the account."
+  },
+  "EX-53-2.i/a": {
+    "skip": "The outcome depends on the issuer's practice of using the balances and rates of the last day of the prior billing cycle, while the interface only takes the balances owed just before the payment is allocated."
+  },
+  "EX-53-2.i/b": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "18",
+          "balance_b_amount": "300.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0.00",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0.00",
+          "requested_to_balance_b": "0.00",
+          "requested_to_balance_c": "0.00"
+        },
+        "outputs": {
+          "excess_to_balance_a": "400.00",
+          "excess_to_balance_b": "0.00",
+          "excess_to_balance_c": "0.00"
+        },
+        "says": "allowed",
+        "because": "would allocate the $400 payment to the $500 balance to which the 18% rate applied on April 25"
+      }
+    ]
+  },
+  "EX-53-2.ii/a": {
+    "skip": "The outcome depends on the issuer's practice of using the balances and rates of the last day of the prior billing cycle, while the interface only takes the balances owed just before the payment is allocated."
+  },
+  "EX-53-2.ii/b": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "800.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "18",
+          "balance_b_amount": "300.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0.00",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0.00",
+          "requested_to_balance_b": "0.00",
+          "requested_to_balance_c": "0.00"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "250.00",
+          "excess_to_balance_c": "0.00"
+        },
+        "says": "allowed",
+        "because": "would allocate the $750 payment to pay in full the $500 balance to which the 18% rate applied on April 25 and then allocate the remaining $250 to the $300 balance to which the 15% rate applied on April 25"
+      }
+    ]
+  },
+  "EX-53-3.i": {
+    "skip": "The outcome depends on part of a balance being subject to a claim, defense or billing error dispute, which no input can state."
+  },
+  "EX-53-3.ii": {
+    "skip": "The outcome depends on part of a balance being subject to a claim, defense or billing error dispute, which no input can state."
+  },
+  "EX-53-4": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 3,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "requires the card issuer to apply any excess payments first to the $1,000 purchase balance except during the last two billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 3,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "500.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "requires the card issuer to apply any excess payments first to the $1,000 purchase balance except during the last two billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "500.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "it must be applied first to any remaining portion of the $2,000 balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "it must be applied first to any remaining portion of the $2,000 balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "500.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "it must be applied first to any remaining portion of the $2,000 balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "1000.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "2000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "it must be applied first to any remaining portion of the $2,000 balance"
+      }
+    ]
+  },
+  "EX-53-5.i": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1500.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "300.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer must allocate $500 to pay off the cash advance balance and then allocate the remaining $300 to the purchase balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1500.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "400.00",
+          "excess_to_balance_b": "400.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate $500 to pay off the cash advance balance and then allocate the remaining $300 to the purchase balance"
+      }
+    ]
+  },
+  "EX-53-5.ii": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1500.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "400.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer must allocate the entire $400 to the cash advance balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1500.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "300.00",
+          "excess_to_balance_b": "100.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate the entire $400 to the cash advance balance"
+      }
+    ]
+  },
+  "EX-53-5.iii": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "100.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "300.00",
+          "balance_b_apr": "18",
+          "balance_c_amount": "600.00",
+          "balance_c_apr": "12",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "100.00",
+          "excess_to_balance_b": "300.00",
+          "excess_to_balance_c": "100.00"
+        },
+        "says": "allowed",
+        "because": "requires the card issuer to allocate $100 to pay off the cash advance balance, $300 to pay off the purchase balance, and $100 to the protected balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "550.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "100.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "300.00",
+          "balance_b_apr": "18",
+          "balance_c_amount": "600.00",
+          "balance_c_apr": "12",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "100.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "200.00"
+        },
+        "says": "breaks",
+        "because": "requires the card issuer to allocate $100 to pay off the cash advance balance, $300 to pay off the purchase balance, and $100 to the protected balance"
+      }
+    ]
+  },
+  "EX-53-5.iv": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "2000.00",
+          "balance_c_apr": "15",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "300.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "allocate the remaining $300 among the purchase balance and the transferred balance in the manner the card issuer deems appropriate"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "2000.00",
+          "balance_c_apr": "15",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "300.00"
+        },
+        "says": "allowed",
+        "because": "allocate the remaining $300 among the purchase balance and the transferred balance in the manner the card issuer deems appropriate"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "2000.00",
+          "balance_c_apr": "15",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "500.00",
+          "excess_to_balance_b": "150.00",
+          "excess_to_balance_c": "150.00"
+        },
+        "says": "allowed",
+        "because": "allocate the remaining $300 among the purchase balance and the transferred balance in the manner the card issuer deems appropriate"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "20",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "2000.00",
+          "balance_c_apr": "15",
+          "deferred_interest_balance": "none",
+          "cycle_position_before_expiration": 0,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "400.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "200.00"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate $500 to pay off the cash advance balance"
+      }
+    ]
+  },
+  "EX-53-5.v.A/a": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1200.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 5,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1200.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 5,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "400.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 4,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 4,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "400.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "800.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 3,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "800.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 3,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "400.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "the card issuer must allocate those payments as follows: $200 to pay off the balance not subject to the deferred interest program"
+      }
+    ]
+  },
+  "EX-53-5.v.A/b": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "600.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "400.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "requires the card issuer to allocate the entire $400 excess payment received on May 25 to the deferred interest balance"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "600.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "requires the card issuer to allocate the entire $400 excess payment received on May 25 to the deferred interest balance"
+      }
+    ]
+  },
+  "EX-53-5.v.A/c": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "400.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "200.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "$200 to the deferred interest balance (which pays that balance in full) and the remaining $200 to the balance not subject to the deferred interest program"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "450.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "400.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "200.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "400.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "$200 to the deferred interest balance (which pays that balance in full) and the remaining $200 to the balance not subject to the deferred interest program"
+      }
+    ]
+  },
+  "EX-53-5.v.B": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "850.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "200.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "800.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 3,
+          "secured_balance": "none",
+          "consumer_requested_allocation": true,
+          "issuer_opts_to_follow_request": true,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "800.00",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "800.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "permits the card issuer to allocate the $800 excess payment in the manner requested by the consumer"
+      }
+    ]
+  },
+  "EX-53(b)-2/a": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "requires the card issuer to allocate first to the deferred interest balance any amount paid by the consumer in excess of the required minimum periodic payment during the April and May billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "requires the card issuer to allocate first to the deferred interest balance any amount paid by the consumer in excess of the required minimum periodic payment during the April and May billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "requires the card issuer to allocate first to the deferred interest balance any amount paid by the consumer in excess of the required minimum periodic payment during the April and May billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "requires the card issuer to allocate first to the deferred interest balance any amount paid by the consumer in excess of the required minimum periodic payment during the April and May billing cycles"
+      }
+    ]
+  },
+  "EX-53(b)-2/b": {
+    "cases": [
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "would apply only to the May and June billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 2,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "would apply only to the May and June billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "0",
+          "excess_to_balance_b": "200.00",
+          "excess_to_balance_c": "0"
+        },
+        "says": "allowed",
+        "because": "would apply only to the May and June billing cycles"
+      },
+      {
+        "rule": "excess-payment-allocation",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "payment_amount": "250.00",
+          "required_minimum_payment": "50.00",
+          "balance_a_amount": "500.00",
+          "balance_a_apr": "15",
+          "balance_b_amount": "1000.00",
+          "balance_b_apr": "15",
+          "balance_c_amount": "0",
+          "balance_c_apr": "0",
+          "deferred_interest_balance": "balance_b",
+          "cycle_position_before_expiration": 1,
+          "secured_balance": "none",
+          "consumer_requested_allocation": false,
+          "issuer_opts_to_follow_request": false,
+          "requested_to_balance_a": "0",
+          "requested_to_balance_b": "0",
+          "requested_to_balance_c": "0"
+        },
+        "outputs": {
+          "excess_to_balance_a": "200.00",
+          "excess_to_balance_b": "0",
+          "excess_to_balance_c": "0"
+        },
+        "says": "breaks",
+        "because": "would apply only to the May and June billing cycles"
+      }
+    ]
+  },
+  "EX-53(b)-3.ii.A": {
+    "skip": "It settles what counts as a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.ii.B": {
+    "skip": "It settles that submitting the issuer's form or coupon counts as a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.ii.C": {
+    "skip": "It settles that asking for a payment to be reallocated counts as a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.iii.A": {
+    "skip": "It settles that preprinted account agreement language is not a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.iii.B": {
+    "skip": "It settles that a preselected check box in an online application is not a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.iii.C": {
+    "skip": "It settles that preprinted language or a preselected box on a payment coupon is not a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-53(b)-3.iii.D": {
+    "skip": "It settles that an allocation method imposed as a condition is not a consumer request, which the interface takes as a given input and no rule decides."
+  },
+  "EX-56(b)-1": {
+    "skip": "It turns on the card issuer's practice of authorizing only transactions within the credit limit, which no input of any rule can state."
+  },
+  "EX-56(b)-5": {
+    "cases": [
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "950.00",
+          "transaction_amount": "100.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "written",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "25.00"
+        },
+        "says": "breaks",
+        "because": "unless and until the card issuer has sent the written confirmation"
+      },
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "950.00",
+          "transaction_amount": "100.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "written",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "0"
+        },
+        "says": "allowed",
+        "because": "it would not be permitted to assess any over-the-limit fees or charges until the next statement cycle"
+      }
+    ]
+  },
+  "EX-56(b)(2)-1.i": {
+    "cases": [
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "999.00",
+          "transaction_amount": "3.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "25.00"
+        },
+        "says": "breaks",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      },
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "999.00",
+          "transaction_amount": "3.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      }
+    ]
+  },
+  "EX-56(b)(2)-1.ii": {
+    "cases": [
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "975.00",
+          "transaction_amount": "50.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "25.00"
+        },
+        "says": "breaks",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      },
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "975.00",
+          "transaction_amount": "50.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      }
+    ]
+  },
+  "EX-56(b)(2)-1.iii": {
+    "cases": [
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "980.00",
+          "transaction_amount": "50.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "25.00"
+        },
+        "says": "breaks",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      },
+      {
+        "rule": "over-limit-fee",
+        "inputs": {
+          "credit_card_account": true,
+          "open_end_consumer_plan": true,
+          "home_secured": false,
+          "balance_before_transaction": "980.00",
+          "transaction_amount": "50.00",
+          "credit_limit": "1000.00",
+          "transaction_paid": true,
+          "opt_in_notice_method": "written",
+          "opt_in_notice_segregated": true,
+          "opt_in_notice_describes_right": true,
+          "reasonable_opportunity_given": true,
+          "consumer_consent": "not_given",
+          "consent_confirmation_method": "none",
+          "agreed_to_electronic_confirmation": false,
+          "revocation_notice_method": "none",
+          "revocation_notice_timing": "after_assessment"
+        },
+        "outputs": {
+          "over_limit_fee": "0"
+        },
+        "says": "allowed",
+        "because": "the card issuer is prohibited from imposing a fee or charge"
+      }
+    ]
+  },
+  "EX-56(j)-1": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": false,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "800.00",
+          "balance_previous_due_date": "800.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "breaks",
+        "because": "a card issuer may not impose any recurring or periodic fees for paying over-the-limit transactions"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": false,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "800.00",
+          "balance_previous_due_date": "800.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 0
+        },
+        "says": "allowed",
+        "because": "a card issuer may not impose any recurring or periodic fees for paying over-the-limit transactions"
+      }
+    ]
+  },
+  "EX-56(j)-2.i": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "800.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "would permit the card issuer to charge a maximum of three over-the-limit fees for the December over-the-limit transaction"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 1,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "would permit the card issuer to charge a maximum of three over-the-limit fees for the December over-the-limit transaction"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 2,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "would permit the card issuer to charge a maximum of three over-the-limit fees for the December over-the-limit transaction"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 3,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "breaks",
+        "because": "a maximum of three over-the-limit fees for the December over-the-limit transaction"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 3,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 0
+        },
+        "says": "allowed",
+        "because": "a maximum of three over-the-limit fees for the December over-the-limit transaction"
+      }
+    ]
+  },
+  "EX-56(j)-2.ii": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "800.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "The card issuer may charge over-the-limit fees for the December and January billing cycles."
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 1,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "The card issuer may charge over-the-limit fees for the December and January billing cycles."
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 2,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "950.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "breaks",
+        "because": "the card issuer may not charge an over-the-limit fee for the February billing cycle"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 2,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "950.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 0
+        },
+        "says": "allowed",
+        "because": "the card issuer may not charge an over-the-limit fee for the February billing cycle"
+      }
+    ]
+  },
+  "EX-56(j)-2.iii": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "800.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "the card issuer may charge over-the-limit fees for the December transaction on the January, February and March billing statements"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 1,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1050.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "the card issuer may charge over-the-limit fees for the December transaction on the January, February and March billing statements"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 2,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1100.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": true,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "the card issuer may charge over-the-limit fees for the December transaction on the January, February and March billing statements"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 2,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1100.00",
+          "balance_previous_due_date": "1050.00",
+          "new_transaction_last_cycle": true,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 2
+        },
+        "says": "breaks",
+        "because": "The card issuer may not charge an over-the-limit fee for each of the December and the February transactions on the March billing statement"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1100.00",
+          "balance_previous_due_date": "1100.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "additional over-the-limit fees for the February transaction on the April and May billing statements"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_alone",
+          "earlier_fee_cycles": 1,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "1100.00",
+          "balance_previous_due_date": "1100.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "additional over-the-limit fees for the February transaction on the April and May billing statements"
+      }
+    ]
+  },
+  "EX-56(j)-4.i": {
+    "cases": [
+      {
+        "rule": "credit-limit-setting",
+        "inputs": {
+          "fee_for_service": true
+        },
+        "outputs": {
+          "limit_with_consent": "1300.00",
+          "limit_without_consent": "1000.00"
+        },
+        "says": "breaks",
+        "because": "the card issuer would not be in compliance with § 1026.56(j)(3)"
+      }
+    ]
+  },
+  "EX-56(j)-4.ii": {
+    "skip": "The card issuer declines the application altogether, so no credit limit is set without consent, and the interface can only state credit limits, not a refusal."
+  },
+  "EX-56(j)-5": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "plan_charges_this_cycle_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "900.00",
+          "balance_previous_due_date": "900.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "breaks",
+        "because": "a card issuer may not assess an over-the-limit fee or charge even if the credit limit was exceeded due to fees for services requested by the consumer"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "plan_charges_this_cycle_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "1000.00",
+          "balance_last_due_date": "900.00",
+          "balance_previous_due_date": "900.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 0
+        },
+        "says": "allowed",
+        "because": "a card issuer may not assess an over-the-limit fee or charge even if the credit limit was exceeded due to fees for services requested by the consumer"
+      }
+    ]
+  },
+  "EX-56(j)-5.i": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "plan_charges_this_cycle_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "500.00",
+          "balance_last_due_date": "475.00",
+          "balance_previous_due_date": "475.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "breaks",
+        "because": "prohibits the card issuer from imposing an over-the-limit fee or charge for the December billing cycle"
+      },
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "plan_charges_this_cycle_alone",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "500.00",
+          "balance_last_due_date": "475.00",
+          "balance_previous_due_date": "475.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 0
+        },
+        "says": "allowed",
+        "because": "prohibits the card issuer from imposing an over-the-limit fee or charge for the December billing cycle"
+      }
+    ]
+  },
+  "EX-56(j)-5.ii": {
+    "cases": [
+      {
+        "rule": "over-limit-fee-2",
+        "inputs": {
+          "limit_exceeded": true,
+          "over_limit_cause": "transaction_and_other_causes",
+          "earlier_fee_cycles": 0,
+          "credit_limit": "500.00",
+          "balance_last_due_date": "425.00",
+          "balance_previous_due_date": "400.00",
+          "new_transaction_last_cycle": false,
+          "new_transaction_previous_cycle": false
+        },
+        "outputs": {
+          "fees_imposed": 1
+        },
+        "says": "allowed",
+        "because": "does not prohibit the card issuer from imposing an over-the-limit fee or charge for the January billing cycle"
+      }
+    ]
+  }
+}

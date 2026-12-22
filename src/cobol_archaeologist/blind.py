@@ -20,6 +20,8 @@ import importlib.util
 import inspect
 import itertools
 import json
+import math
+import random
 import re
 import sys
 from dataclasses import dataclass, field
@@ -36,11 +38,11 @@ from cobol_archaeologist.rules import Rule
 def interface(rule_id: str, pack: Pack | None = None) -> dict[str, Any]:
     """The rule's inputs (kind, values, meaning) and outputs (kind, meaning)."""
     pack = pack or load_pack()
-    current = pack.versions[rule_id][-1]
     spec = pack.interface[rule_id]
     if "clauses" in spec:  # drafted by intake: it already holds the kinds
         sides = {k: spec[k] for k in ("inputs", "outputs")}
         return {"record": spec["clauses"][0], **sides}
+    current = pack.versions[rule_id][-1]
     inputs = {
         var.name: {
             "kind": var.kind,
@@ -276,6 +278,24 @@ def _verdict(rule: Rule, x: dict, y: dict) -> tuple[bool, bool]:
     return len(broken) == len(rule.readings), bool(broken)
 
 
+OUTCOMES = 1000  # tried per input; a rule with several amounts has far more
+
+
+def outcomes(choices: list[list[Any]]) -> list[tuple[Any, ...]]:
+    """Every combination of the outputs' values, or a fixed sample of them."""
+    n = math.prod(len(c) for c in choices)
+    if n <= OUTCOMES:
+        return list(itertools.product(*choices))
+    out = []
+    for i in random.Random(0).sample(range(n), OUTCOMES):
+        combo = []
+        for c in choices:
+            i, k = divmod(i, len(c))
+            combo.append(c[k])
+        out.append(tuple(combo))
+    return out
+
+
 def compare_rule(
     rule_id: str, ours: list[Rule], theirs: list[Rule], pack: Pack | None = None
 ) -> list[Disagreement]:
@@ -342,7 +362,7 @@ def compare_rule(
                 )
                 for o in outs
             ]
-            for combo in itertools.product(*choices):
+            for combo in outcomes(choices):
                 y = dict(zip(outs, combo, strict=True))
                 try:
                     ea, sa = _verdict(a, x, y)

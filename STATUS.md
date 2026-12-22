@@ -2,7 +2,15 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A19 done. Six KYC account rules (25(3), 25(4), 25(6),
+**Current result:** A21 and A22 done: a user's regulation becomes a pack.
+On the RBI Directions the pipeline finds 29 of 30 known clauses but fails the
+other three bars: 22 of 58 encodings match our rulebook on every point, partly
+because the two ask different questions (`docs/tasks/A21.md`). On US
+Regulation Z, against the regulator's own examples, 105 of 110 cases are right
+before review (`docs/tasks/A22.md`). Both encodings share all five mistakes, so
+a person must still approve every rule.
+
+A20 done: the RBI rules load from a pack. A19 done. Six KYC account rules (25(3), 25(4), 25(6),
 28(1), 28(4)(v), 42(2)), each encoded twice, bring coverage to 30 of 755
 paragraphs. A new classifier reads D1 and D5 from where a date period's edge
 falls. On nineteen new programs, all 13 with a defect are found, none of the
@@ -189,9 +197,13 @@ the bypass proof) passes all three gates.
 | A18 | The mainframe check | package built (95 programs, 1646 cases); waiting on a z/OS run | 2 h | 2 h |
 | A19 | Drift classes for date rules, KYC accounts rules | done (13 of 13 found, no false alarm, 10 of 13 classed as intended) | 1 day | 5 h |
 | A20 | Regulation packs (cobcrab's H3) | done (97 programs detected again, no result changed) | 5 h | 1.5 h |
+| A21 | From a document to a pack (cobcrab's H4) | done (1 of 4 bars passes) | see cobcrab's plan | |
+| A22 | A second regulator, US Regulation Z (cobcrab's H5) | done (105 of 110 cases before review; the after-review bar waits on a person) | see cobcrab's plan | |
 
 ## Waiting on the user
 
+- **A22:** the after-review bar. Read `packs/regz/review.md`, then settle,
+  correct or approve its rules.
 - **A14:** the kit at `C:\Users\deepa\Downloads\cobol-planted` is
   byte-identical to the export, so the planted defects never reached it.
   Plant them in that folder (or say where the edited copies are), keep the

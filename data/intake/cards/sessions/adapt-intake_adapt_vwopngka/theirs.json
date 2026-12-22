@@ -1,0 +1,1406 @@
+{
+  "total-amount-due": {
+    "inputs": {
+      "amount_payable": {
+        "kind": "amount",
+        "meaning": "Amount payable by the cardholder at the end of the billing cycle, before any credit received during the cycle is taken into account."
+      },
+      "credit_received": {
+        "kind": "amount",
+        "meaning": "Credit received in the card account during the billing cycle; 0 if there was none."
+      }
+    },
+    "outputs": {
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total Amount Due the program shows on the credit card statement."
+      }
+    },
+    "text": [
+      "Total Amount Due is the total amount (net of credit received during the billing cycle, if any) payable by the cardholder as per the credit card statement generated at the end of a billing cycle."
+    ]
+  },
+  "unsolicited-card-issue": {
+    "inputs": {
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure",
+          "upgradation"
+        ],
+        "meaning": "What the card-issuer is about to do: the kind of card issue, or an upgradation of an existing card."
+      },
+      "request_form": {
+        "kind": "enum",
+        "values": [
+          "written_request",
+          "digital_request",
+          "oral_request",
+          "application",
+          "none"
+        ],
+        "meaning": "Form in which the customer asked for this particular card or upgradation."
+      }
+    },
+    "outputs": {
+      "carried_out": {
+        "kind": "bool",
+        "meaning": "Whether the program issued the card or made the upgradation."
+      }
+    },
+    "text": [
+      "The issue of unsolicited cards / upgradation is strictly prohibited."
+    ]
+  },
+  "unsolicited-card-penalty": {
+    "inputs": {
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure",
+          "upgradation"
+        ],
+        "meaning": "What the card-issuer did: the kind of card issue, or an upgradation of an existing card."
+      },
+      "request_form": {
+        "kind": "enum",
+        "values": [
+          "written_request",
+          "digital_request",
+          "oral_request",
+          "application",
+          "none"
+        ],
+        "meaning": "Form in which the recipient asked for this particular card or upgradation."
+      },
+      "activated": {
+        "kind": "bool",
+        "meaning": "Whether the issued or upgraded card was activated."
+      },
+      "consent": {
+        "kind": "enum",
+        "values": [
+          "explicit",
+          "implied",
+          "none"
+        ],
+        "meaning": "Consent of the recipient to the card or upgradation and its activation."
+      },
+      "charges_billed": {
+        "kind": "amount",
+        "meaning": "Charges billed to the recipient for the card or upgradation; 0 if nothing was billed."
+      }
+    },
+    "outputs": {
+      "charges_reversed": {
+        "kind": "amount",
+        "meaning": "Charges the program reversed; 0 if none."
+      },
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the program paid to the recipient, not counting the charges reversed; 0 if none."
+      }
+    },
+    "text": [
+      "In case, an unsolicited card is issued / existing card upgraded and activated without the explicit consent of the recipient and the latter is billed for the same, the card-issuer shall not only reverse the charges forthwith, but also pay a penalty without demur to the recipient amounting to twice the value of the charges reversed."
+    ]
+  },
+  "activation-consent-request": {
+    "inputs": {
+      "issue_date": {
+        "kind": "date",
+        "meaning": "Day the credit card was issued."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day on which the program looks at the card."
+      },
+      "activated": {
+        "kind": "bool",
+        "meaning": "Whether the customer has activated the card by the check date."
+      }
+    },
+    "outputs": {
+      "otp_consent_sought": {
+        "kind": "bool",
+        "meaning": "Whether the program asked the cardholder for One Time Password based consent to activate the card."
+      }
+    },
+    "text": [
+      "Card-issuers shall seek One Time Password (OTP) based consent from the cardholder for activating a credit card, if the same has not been activated by the customer for more than 30 days from the date of issuance."
+    ]
+  },
+  "inactivated-card-closure": {
+    "inputs": {
+      "consent_received": {
+        "kind": "bool",
+        "meaning": "Whether the customer gave consent to activate the card after the card-issuer sought confirmation."
+      },
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure"
+        ],
+        "meaning": "Kind of issue by which the customer got the card."
+      },
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Dues on the card account that the cardholder has not paid; 0 if none."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the credit card account."
+      },
+      "working_days_to_close": {
+        "kind": "int",
+        "meaning": "Working days from the day confirmation was sought from the customer to the day the account was closed; 0 if it was not closed."
+      },
+      "closure_cost": {
+        "kind": "amount",
+        "meaning": "Amount the program charged the customer for the closure; 0 if none."
+      },
+      "customer_intimated": {
+        "kind": "bool",
+        "meaning": "Whether the program told the customer that the account has been closed."
+      }
+    },
+    "text": [
+      "If no consent is received for activating the card, the card-issuer is required to close the credit card account without any cost to the customer within seven working days from the date of seeking confirmation from the customer and shall also intimate the customer that the credit card account has been closed.",
+      "If no consent is received for activating the card, card-issuers shall close the credit card account without any cost to the customer within seven working days from date of seeking confirmation from the customer.",
+      "In case of a renewed or replaced card, the closure of an inactivated card shall be subject to payment of all dues by the cardholder."
+    ]
+  },
+  "overlimit-use": {
+    "inputs": {
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit sanctioned and advised to the cardholder."
+      },
+      "used_before": {
+        "kind": "amount",
+        "meaning": "Amount outstanding on the card before the transaction, not including the interest, charges and fees given separately."
+      },
+      "interest_and_charges": {
+        "kind": "amount",
+        "meaning": "Interest, charges and fees outstanding on the card before the transaction."
+      },
+      "transaction_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the transaction the cardholder is attempting."
+      },
+      "overlimit_consent": {
+        "kind": "enum",
+        "values": [
+          "explicit_before_transaction",
+          "explicit_after_transaction",
+          "implied",
+          "none"
+        ],
+        "meaning": "Consent of the cardholder to the overlimit facility, and when it was given."
+      }
+    },
+    "outputs": {
+      "transaction_approved": {
+        "kind": "bool",
+        "meaning": "Whether the program let the transaction go through."
+      },
+      "overlimit_charge": {
+        "kind": "amount",
+        "meaning": "Overlimit charge the program levied; 0 if none."
+      }
+    },
+    "text": [
+      "Card-issuers shall ensure that the credit limit as sanctioned and advised to the cardholder is not breached at any point in time without seeking explicit consent from the cardholder.",
+      "Usage of a credit card beyond the sanctioned credit limit (i.e., overlimit) requires prior explicit consent of the cardholder, as a fraud minimisation mechanism.",
+      "Unless explicit consent has been obtained from the cardholder for the overlimit facility, no overlimit can either be provided or overlimit charges be levied."
+    ]
+  },
+  "overlimit-option": {
+    "inputs": {
+      "requested_setting": {
+        "kind": "enum",
+        "values": [
+          "enable",
+          "disable"
+        ],
+        "meaning": "What the cardholder asked for, through the transaction control mechanism, for the overlimit option."
+      }
+    },
+    "outputs": {
+      "overlimit_enabled": {
+        "kind": "bool",
+        "meaning": "Whether the overlimit option is on for the card after the program handled the request."
+      }
+    },
+    "text": [
+      "a cardholder shall be given an option to enable or disable the option of overlimit through transaction control mechanism available on card-issuer’s platforms such as internet, mobile banking, or any other suitable medium."
+    ]
+  },
+  "closure-on-request": {
+    "inputs": {
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Dues on the card account that the cardholder has still not paid; 0 if none."
+      },
+      "working_days_to_clear_dues": {
+        "kind": "int",
+        "meaning": "Working days the cardholder took to clear the dues that were outstanding when the closure request was received; 0 if there were none."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the credit card account after the request."
+      },
+      "working_days_to_close": {
+        "kind": "int",
+        "meaning": "All working days from the day the closure request was received to the day the account was closed, with nothing taken out; 0 if it was not closed."
+      }
+    },
+    "text": [
+      "Any request for closure of a credit card shall be honoured within seven working days by the credit card-issuer, subject to payment of all dues by the cardholder.",
+      "In such cases, the prescribed timeline of seven working days shall be calculated after excluding the number of days taken by the cardholder to clear the outstanding dues."
+    ]
+  },
+  "closure-delay-penalty": {
+    "inputs": {
+      "closure_due_date": {
+        "kind": "date",
+        "meaning": "Last day of the time the card-issuer had to complete the closure, worked out with working days and any excluded days already counted."
+      },
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the account was closed, or the day of the computation if it is still open."
+      },
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Amount outstanding in the account after the closure due date; 0 if none."
+      }
+    },
+    "outputs": {
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the program pays to the cardholder for the closure, in rupees; 0 if none."
+      }
+    },
+    "text": [
+      "Failure on the part of the card-issuers to complete the process of closure within seven working days shall result in a penalty of ₹500 per calendar day of delay payable to the cardholder, till the closure of the account provided there is no outstanding in the account."
+    ]
+  },
+  "closure-notice": {
+    "inputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the credit card has been closed."
+      },
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the credit card was closed, if it was."
+      }
+    },
+    "outputs": {
+      "notice_sent": {
+        "kind": "bool",
+        "meaning": "Whether the program notified the cardholder about the closure."
+      },
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the program notified the cardholder, if it did."
+      }
+    },
+    "text": [
+      "Subsequent to the closure of credit card, the cardholder shall be immediately notified about the closure through email, SMS, etc."
+    ]
+  },
+  "closure-request-channel": {
+    "inputs": {
+      "request_channel": {
+        "kind": "enum",
+        "values": [
+          "helpline",
+          "dedicated_email",
+          "ivr",
+          "website_link",
+          "internet_banking",
+          "mobile_app",
+          "post",
+          "other"
+        ],
+        "meaning": "Channel through which the cardholder submits the closure request."
+      }
+    },
+    "outputs": {
+      "request_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program took the closure request in through that channel."
+      }
+    },
+    "text": [
+      "Cardholders shall be provided option to submit request for closure of credit card account through multiple channels such as helpline, dedicated email-id, Interactive Voice Response (IVR), prominently visible link on the website, internet banking, mobile-app or any other mode."
+    ]
+  },
+  "closure-request-resubmission": {
+    "inputs": {
+      "request_channel": {
+        "kind": "enum",
+        "values": [
+          "helpline",
+          "dedicated_email",
+          "ivr",
+          "website_link",
+          "internet_banking",
+          "mobile_app",
+          "post",
+          "other"
+        ],
+        "meaning": "Channel through which the cardholder first submitted the closure request."
+      }
+    },
+    "outputs": {
+      "means_insisted_on": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "post",
+          "other_means_with_delay",
+          "other_means_without_delay"
+        ],
+        "meaning": "Means by which the program insisted the closure request be sent before acting on it; delay refers to the receipt of the request."
+      }
+    },
+    "text": [
+      "The card-issuer shall not insist on sending a closure request through post or any other means which may result in the delay of receipt of the request."
+    ]
+  },
+  "closure-dues-details": {
+    "inputs": {
+      "request_date": {
+        "kind": "date",
+        "meaning": "Day the closure request was received."
+      },
+      "billing_cycle_end": {
+        "kind": "date",
+        "meaning": "Last day of the billing cycle in which the closure request was received."
+      },
+      "dues_at_request": {
+        "kind": "amount",
+        "meaning": "Dues outstanding on the card account when the closure request was received; 0 if none."
+      }
+    },
+    "outputs": {
+      "details_provided": {
+        "kind": "bool",
+        "meaning": "Whether the program gave the cardholder details of the outstanding dues."
+      },
+      "details_date": {
+        "kind": "date",
+        "meaning": "Day the program gave those details, if it did."
+      },
+      "payment_advised": {
+        "kind": "bool",
+        "meaning": "Whether the program advised the cardholder to pay the dues in order to complete the closure."
+      }
+    },
+    "text": [
+      "In case payment towards dues is outstanding, the card-issuer shall provide details regarding such outstanding dues to the cardholder upon receipt of the closure request without waiting for completion of the billing cycle and accordingly advise him / her to make payment in order to complete the closure process."
+    ]
+  },
+  "closure-cic-report": {
+    "inputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the card account has been closed."
+      }
+    },
+    "outputs": {
+      "closure_reported": {
+        "kind": "bool",
+        "meaning": "Whether the program reported the card account as closed to the Credit Information Companies (CICs)."
+      }
+    },
+    "text": [
+      "The card-issuer shall also report to CICs suitably about the closure of the card account."
+    ]
+  },
+  "unused-card-closure-start": {
+    "inputs": {
+      "last_transaction_date": {
+        "kind": "date",
+        "meaning": "Day of the latest financial transaction on the card; the card's issue date if there has been none."
+      },
+      "last_cardholder_process_date": {
+        "kind": "date",
+        "meaning": "Day of the latest process initiated by the cardholder, such as generation of statement, change of PIN or change in transaction controls; the card's issue date if there has been none."
+      },
+      "last_other_call_date": {
+        "kind": "date",
+        "meaning": "Day of the latest call to the customer care centre for any other reason; the card's issue date if there has been none."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day on which the program looks at the card."
+      }
+    },
+    "outputs": {
+      "closure_process_started": {
+        "kind": "bool",
+        "meaning": "Whether the program initiated the process to close the card."
+      },
+      "intimation": {
+        "kind": "enum",
+        "values": [
+          "before_start",
+          "after_start",
+          "not_sent"
+        ],
+        "meaning": "Whether the program intimated the cardholder about the closure process, and when relative to its start."
+      }
+    },
+    "text": [
+      "If a credit card has not been used for a period of more than one year, the process to close the card shall be initiated after intimating the cardholder."
+    ]
+  },
+  "card-use": {
+    "inputs": {
+      "activity": {
+        "kind": "enum",
+        "values": [
+          "financial_transaction",
+          "general_enquiry",
+          "statement_generation",
+          "pin_change",
+          "transaction_controls_change",
+          "complaint",
+          "other_process"
+        ],
+        "meaning": "What the activity on the card account was."
+      },
+      "initiated_by_cardholder": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder initiated the activity."
+      },
+      "via_customer_care_call": {
+        "kind": "bool",
+        "meaning": "Whether the activity took place through a call to the customer care centre."
+      }
+    },
+    "outputs": {
+      "counted_as_use": {
+        "kind": "bool",
+        "meaning": "Whether the program counted the activity as use of the card."
+      }
+    },
+    "text": [
+      "In addition to financial transactions, any process initiated by the cardholder such as generation of statement, change of PIN, change in transaction controls, etc., shall be considered for treating a card as ‘used’.",
+      "any calls made to the customer care centre, for reasons other than those cited above, shall not be considered towards usage of a card."
+    ]
+  },
+  "inactive-card-closure": {
+    "inputs": {
+      "last_use_date": {
+        "kind": "date",
+        "meaning": "Day the card was last used."
+      },
+      "intimation_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was intimated about the closure process; empty if not intimated."
+      },
+      "reply_received": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder has replied to the intimation."
+      },
+      "reply_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder's reply was received; empty if there is none."
+      },
+      "outstanding_dues": {
+        "kind": "amount",
+        "meaning": "Dues on the card account unpaid on the as-of date."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the program decides about the account."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the card account on the as-of date."
+      }
+    },
+    "text": [
+      "If no reply is received from the cardholder within a period of 30 days, the card account shall be closed by the card-issuer, subject to payment of all dues by the cardholder."
+    ]
+  },
+  "closure-cic-update": {
+    "inputs": {
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the card account was closed."
+      },
+      "closure_reason": {
+        "kind": "enum",
+        "values": [
+          "cardholder_request",
+          "card_not_used"
+        ],
+        "meaning": "Why the card account was closed."
+      }
+    },
+    "outputs": {
+      "cic_update_date": {
+        "kind": "date",
+        "meaning": "Day the program updated the credit information companies about the closure."
+      }
+    },
+    "text": [
+      "The information regarding the closure of card account shall also accordingly be updated with the Credit Information Company/ies within a period of 30 days."
+    ]
+  },
+  "minimum-amount-due": {
+    "inputs": {
+      "interest_for_month": {
+        "kind": "amount",
+        "meaning": "Interest payable for the month on the outstanding amount."
+      },
+      "taxes_and_other_charges": {
+        "kind": "amount",
+        "meaning": "Tax and other charges payable for the month along with the interest."
+      }
+    },
+    "outputs": {
+      "minimum_amount_due": {
+        "kind": "amount",
+        "meaning": "Minimum amount due the program set for the month."
+      }
+    },
+    "text": [
+      "The terms and conditions for payment of credit card dues, including the minimum amount due, shall be stipulated so as to ensure there is no negative amortization.",
+      "The Minimum Amount Due (MAD) for the month A shall be calculated in a way that it does not result in negative amortization. Accordingly, the MAD shall not be less than ₹250 (indicative figure), so as to avoid capitalisation of interest or other charges in the subsequent statement."
+    ]
+  },
+  "days-past-due": {
+    "inputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date mentioned in the credit card statement."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day for which the count is made."
+      },
+      "account_past_due": {
+        "kind": "bool",
+        "meaning": "Whether the account is past due on the as-of date."
+      }
+    },
+    "outputs": {
+      "days_past_due": {
+        "kind": "int",
+        "meaning": "Number of days past due the program computed."
+      }
+    },
+    "text": [
+      "The number of 'days past due' and late payment charges shall, however, be computed from the payment due date mentioned in the credit card statement"
+    ]
+  },
+  "past-due-reporting": {
+    "inputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date mentioned in the credit card statement."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the program decides about reporting."
+      },
+      "account_past_due": {
+        "kind": "bool",
+        "meaning": "Whether the account is past due on the as-of date."
+      }
+    },
+    "outputs": {
+      "reported_past_due": {
+        "kind": "bool",
+        "meaning": "Whether the program reported the account as past due to credit information companies on the as-of date."
+      }
+    },
+    "text": [
+      "Card-issuers shall report a credit card account as 'past due' to credit information companies (CICs) or levy penal charges, viz. late payment charges and other related charges, if any, only when a credit card account remains 'past due' for more than three days.",
+      "The number of 'days past due' and late payment charges shall, however, be computed from the payment due date mentioned in the credit card statement"
+    ]
+  },
+  "late-charge-levy": {
+    "inputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date mentioned in the credit card statement."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the program decides about the charges."
+      },
+      "account_past_due": {
+        "kind": "bool",
+        "meaning": "Whether the account is past due on the as-of date."
+      }
+    },
+    "outputs": {
+      "late_charge_levied": {
+        "kind": "bool",
+        "meaning": "Whether the program levied late payment or other related charges on the as-of date."
+      }
+    },
+    "text": [
+      "Card-issuers shall report a credit card account as 'past due' to credit information companies (CICs) or levy penal charges, viz. late payment charges and other related charges, if any, only when a credit card account remains 'past due' for more than three days.",
+      "The number of 'days past due' and late payment charges shall, however, be computed from the payment due date mentioned in the credit card statement"
+    ]
+  },
+  "late-charge-start": {
+    "inputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date mentioned in the credit card statement."
+      }
+    },
+    "outputs": {
+      "late_charge_start_date": {
+        "kind": "date",
+        "meaning": "Day from which the program computed the late payment charges."
+      }
+    },
+    "text": [
+      "The number of 'days past due' and late payment charges shall, however, be computed from the payment due date mentioned in the credit card statement"
+    ]
+  },
+  "late-charge-base": {
+    "inputs": {
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total amount due shown in the statement."
+      },
+      "payments_credited": {
+        "kind": "amount",
+        "meaning": "Payments towards that statement credited up to the day the charge is computed."
+      },
+      "refunds_credited": {
+        "kind": "amount",
+        "meaning": "Refunds credited to the account after the statement and up to the day the charge is computed."
+      },
+      "reversals_credited": {
+        "kind": "amount",
+        "meaning": "Reversed transactions credited after the statement and up to the day the charge is computed."
+      },
+      "unpaid_taxes_levies_charges": {
+        "kind": "amount",
+        "meaning": "Taxes, levies and charges included in the total amount due and still unpaid on the day the charge is computed."
+      }
+    },
+    "outputs": {
+      "late_charge_base": {
+        "kind": "amount",
+        "meaning": "Amount on which the program levied the late payment and related charges."
+      }
+    },
+    "text": [
+      "issuers shall not capitalize i.e., levy interest or any other charges, on the unpaid taxes/levies/charges.",
+      "Late payment charges and other related charges shall be levied, only on the outstanding amount after the due date, and not on the total amount due.",
+      "late payment fee and other charges relating to delay in payment shall be levied only on the outstanding amount (adjusted for payments / refunds / reversed transactions as and when credited) after the payment due date and not on the total amount due."
+    ]
+  },
+  "interest-base": {
+    "inputs": {
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total amount due shown in the statement."
+      },
+      "payments_credited": {
+        "kind": "amount",
+        "meaning": "Payments towards that statement credited up to the day for which interest is computed."
+      },
+      "refunds_credited": {
+        "kind": "amount",
+        "meaning": "Refunds credited to the account after the statement and up to the day for which interest is computed."
+      },
+      "reversals_credited": {
+        "kind": "amount",
+        "meaning": "Reversed transactions credited after the statement and up to the day for which interest is computed."
+      },
+      "unpaid_taxes_levies_charges": {
+        "kind": "amount",
+        "meaning": "Taxes, levies and charges included in the total amount due and still unpaid on the day for which interest is computed."
+      }
+    },
+    "outputs": {
+      "interest_base": {
+        "kind": "amount",
+        "meaning": "Amount on which the program levied interest for that day."
+      }
+    },
+    "text": [
+      "issuers shall not capitalize i.e., levy interest or any other charges, on the unpaid taxes/levies/charges.",
+      "Interest shall be levied only on the outstanding amount, adjusted for payments / refunds / reversed transactions.",
+      "In case a cardholder makes partial payment or does not clear the total amount due within the payment due date, interest free credit period will be lost, and interest may be levied from the date of transaction on the outstanding amount (adjusted for payments / refunds / reversed transactions as and when credited) and not on the total amount due."
+    ]
+  },
+  "interest-start": {
+    "inputs": {
+      "transaction_date": {
+        "kind": "date",
+        "meaning": "Day of the transaction."
+      },
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date of the statement that includes the transaction."
+      },
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total amount due shown in that statement."
+      },
+      "payments_by_due_date": {
+        "kind": "amount",
+        "meaning": "Payments towards that statement credited up to the payment due date."
+      },
+      "refunds_by_due_date": {
+        "kind": "amount",
+        "meaning": "Refunds credited after the statement and up to the payment due date."
+      },
+      "reversals_by_due_date": {
+        "kind": "amount",
+        "meaning": "Reversed transactions credited after the statement and up to the payment due date."
+      },
+      "previous_bill_balance": {
+        "kind": "amount",
+        "meaning": "Balance of the previous month's bill still outstanding."
+      }
+    },
+    "outputs": {
+      "interest_levied": {
+        "kind": "bool",
+        "meaning": "Whether the program levied interest on the transaction."
+      },
+      "interest_start_date": {
+        "kind": "date",
+        "meaning": "Day from which the program levied interest on the transaction; empty if it levied none."
+      }
+    },
+    "text": [
+      "In case a cardholder makes partial payment or does not clear the total amount due within the payment due date, interest free credit period will be lost, and interest may be levied from the date of transaction on the outstanding amount (adjusted for payments / refunds / reversed transactions as and when credited) and not on the total amount due."
+    ]
+  },
+  "charge-change-effect": {
+    "inputs": {
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was given notice of the change in charges."
+      }
+    },
+    "outputs": {
+      "effective_date": {
+        "kind": "date",
+        "meaning": "Day from which the program applied the changed charges."
+      }
+    },
+    "text": [
+      "Changes in charges shall be made only with prospective effect giving prior notice of at least one month."
+    ]
+  },
+  "charge-change-surrender": {
+    "inputs": {
+      "due_to_charge_change": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder asks to surrender the card on account of a change in charges."
+      },
+      "change_disadvantageous": {
+        "kind": "bool",
+        "meaning": "Whether the change in charges is to the cardholder's disadvantage."
+      },
+      "outstanding_dues": {
+        "kind": "amount",
+        "meaning": "Dues on the card account unpaid when the program decides on the surrender."
+      }
+    },
+    "outputs": {
+      "surrender_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program let the cardholder surrender the card."
+      },
+      "closure_charge": {
+        "kind": "amount",
+        "meaning": "Extra charge the program levied for the closure."
+      }
+    },
+    "text": [
+      "If a cardholder desires to surrender his / her card on account of any change in charges to his / her disadvantage, he / she shall be permitted to do so without levying any extra charge for such closure, subject to payment of all dues by the cardholder."
+    ]
+  },
+  "payment-window": {
+    "inputs": {
+      "statement_sent_date": {
+        "kind": "date",
+        "meaning": "Day the bill or statement was sent, dispatched or emailed to the customer."
+      },
+      "entity_fully_liable": {
+        "kind": "bool",
+        "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."
+      },
+      "agreed_due_date": {
+        "kind": "date",
+        "meaning": "Payment date that follows from an agreement between the card-issuer and the principal account holder; empty if there is none."
+      }
+    },
+    "outputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Last day the program gave the customer to pay before interest starts getting charged."
+      }
+    },
+    "text": [
+      "Card-issuers shall ensure that there is no delay in sending / dispatching / emailing bills / statements and the customer has sufficient number of days (at least one fortnight) for making payment before the interest starts getting charged."
+    ]
+  },
+  "bill-protest-response": {
+    "inputs": {
+      "complaint_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder complained about the bill."
+      },
+      "evidence_applicable": {
+        "kind": "bool",
+        "meaning": "Whether documentary evidence is applicable to the protested bill."
+      }
+    },
+    "outputs": {
+      "explanation_date": {
+        "kind": "date",
+        "meaning": "Day the program provided an explanation to the cardholder; empty if it provided none."
+      },
+      "evidence_date": {
+        "kind": "date",
+        "meaning": "Day the program provided documentary evidence to the cardholder; empty if it provided none."
+      }
+    },
+    "text": [
+      "In case, a cardholder protests any bill, the card-issuer shall provide explanation and, wherever applicable, documentary evidence shall be provided to the cardholder within a maximum period of 30 days from the date of complaint."
+    ]
+  },
+  "credit-consent-need": {
+    "inputs": {
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit of the card."
+      },
+      "credit_source": {
+        "kind": "enum",
+        "values": [
+          "refund",
+          "other",
+          "failed_transaction",
+          "reversed_transaction",
+          "similar_transaction"
+        ],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."
+      }
+    },
+    "outputs": {
+      "consent_sought": {
+        "kind": "bool",
+        "meaning": "Whether the program sought the cardholder's explicit consent to adjust the credit amount against the credit limit."
+      }
+    },
+    "text": [
+      "Card-issuers shall seek explicit consent of the cardholder to adjust credit amount beyond a cut-off, one percent of the credit limit or ₹5000, whichever is lower, arising out of refund / failed / reversed transactions or similar transactions against the credit limit for which payment has already been made by the cardholder."
+    ]
+  },
+  "credit-consent-collection": {
+    "inputs": {
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit of the card."
+      },
+      "credit_source": {
+        "kind": "enum",
+        "values": [
+          "refund",
+          "other",
+          "failed_transaction",
+          "reversed_transaction",
+          "similar_transaction"
+        ],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."
+      },
+      "credit_date": {
+        "kind": "date",
+        "meaning": "Day of the credit transaction."
+      },
+      "entity_fully_liable": {
+        "kind": "bool",
+        "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."
+      },
+      "agreed_adjustment_date": {
+        "kind": "date",
+        "meaning": "Last day for the adjustment of the refund under an agreement between the card-issuer and the principal account holder; empty if there is none."
+      }
+    },
+    "outputs": {
+      "consent_date": {
+        "kind": "date",
+        "meaning": "Day the program obtained the cardholder's consent; empty if it obtained none."
+      },
+      "consent_channel": {
+        "kind": "enum",
+        "values": [
+          "phone_call",
+          "email",
+          "post",
+          "sms",
+          "mobile_app",
+          "internet_banking",
+          "none"
+        ],
+        "meaning": "Channel through which the program obtained the consent; none if it obtained no consent."
+      }
+    },
+    "text": [
+      "The consent shall be obtained through e-mail or SMS within seven days of the credit transaction."
+    ]
+  },
+  "credit-to-bank": {
+    "inputs": {
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit of the card."
+      },
+      "credit_source": {
+        "kind": "enum",
+        "values": [
+          "refund",
+          "other",
+          "failed_transaction",
+          "reversed_transaction",
+          "similar_transaction"
+        ],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."
+      },
+      "credit_date": {
+        "kind": "date",
+        "meaning": "Day of the credit transaction."
+      },
+      "cardholder_response": {
+        "kind": "enum",
+        "values": [
+          "consent_given",
+          "consent_refused",
+          "no_response"
+        ],
+        "meaning": "The cardholder's response, as of the as-of date, about adjusting the credit amount against the credit limit."
+      },
+      "response_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder's response was received; empty if there is none."
+      },
+      "reversal_requested": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder has asked for the credit amount to be moved to the cardholder's bank account."
+      },
+      "entity_fully_liable": {
+        "kind": "bool",
+        "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."
+      },
+      "agreed_adjustment_date": {
+        "kind": "date",
+        "meaning": "Last day for the adjustment of the refund under an agreement between the card-issuer and the principal account holder; empty if there is none."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the program decides what to do with the credit amount."
+      }
+    },
+    "outputs": {
+      "amount_to_bank": {
+        "kind": "amount",
+        "meaning": "Part of the credit amount the program moved to the cardholder's bank account; zero if it moved none."
+      }
+    },
+    "text": [
+      "The card-issuers shall reverse the credit transaction to the cardholder’s bank account, if no consent / response is received from the cardholder."
+    ]
+  },
+  "credit-reversal-request": {
+    "inputs": {
+      "request_made": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder asked the card-issuer to reverse the credit amount outstanding in the card account into their bank account."
+      },
+      "credit_outstanding": {
+        "kind": "amount",
+        "meaning": "Credit amount outstanding in the card account when the request was received."
+      },
+      "liability_with_business": {
+        "kind": "bool",
+        "meaning": "Whether the card is a business credit card on which the liability rests fully with the corporate or business entity."
+      },
+      "timeframe_agreed": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer and the principal account holder agreed a timeframe of their own for adjustment of refunds."
+      },
+      "agreed_working_days": {
+        "kind": "int",
+        "meaning": "Length of that agreed timeframe, in working days; only meaningful if one was agreed."
+      }
+    },
+    "outputs": {
+      "amount_reversed": {
+        "kind": "amount",
+        "meaning": "Amount the program reversed into the cardholder's bank account; zero if none."
+      },
+      "working_days_taken": {
+        "kind": "int",
+        "meaning": "Working days from receipt of the request to the reversal, or to the day of looking if nothing has been reversed."
+      }
+    },
+    "text": [
+      "Notwithstanding the cut-off, if a cardholder makes a request to the card-issuer for reversal of the credit amount outstanding in the card account into his / her bank account, the card-issuer shall do it within three working days from the receipt of such request."
+    ]
+  },
+  "refund-in-bill": {
+    "inputs": {
+      "purchase_date": {
+        "kind": "date",
+        "meaning": "Day of the transaction that the refund relates to."
+      },
+      "refund_date": {
+        "kind": "date",
+        "meaning": "Day the credit from the refund, failed or reversed transaction was received in the card account."
+      },
+      "refund_amount": {
+        "kind": "amount",
+        "meaning": "Amount of that credit."
+      },
+      "cycle_start_date": {
+        "kind": "date",
+        "meaning": "First day of the billing cycle that the bill covers."
+      },
+      "bill_date": {
+        "kind": "date",
+        "meaning": "Day the bill for that billing cycle is generated."
+      },
+      "net_debits": {
+        "kind": "amount",
+        "meaning": "Net debits on the card account for the bill, including the original transaction if it falls in the cycle, without counting the refund in any way."
+      },
+      "transaction_paid": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder had already paid for the original transaction when the refund was received."
+      },
+      "liability_with_business": {
+        "kind": "bool",
+        "meaning": "Whether the card is a business credit card on which the liability rests fully with the corporate or business entity."
+      },
+      "timeframe_agreed": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer and the principal account holder agreed a timeframe of their own for adjustment of refunds."
+      }
+    },
+    "outputs": {
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total Amount Due the program calculates for the bill."
+      }
+    },
+    "text": [
+      "As bill is yet to be generated in the given case, the refund amount received on October 19, 2023, shall be adjusted with other debits, prior to calculation of the Total Amount Due."
+    ]
+  },
+  "refund-consent": {
+    "inputs": {
+      "credit_origin": {
+        "kind": "enum",
+        "values": [
+          "cardholder_overpayment",
+          "failed_transaction",
+          "other_similar_transaction",
+          "refund",
+          "reversed_transaction"
+        ],
+        "meaning": "What the credit amount in the card account arose from."
+      },
+      "credit_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the credit."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit of the card."
+      },
+      "transaction_paid": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder had already paid the dues for the original transaction when the credit arose."
+      },
+      "bank_reversal_requested": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder asked for the credit to be paid into their bank account."
+      }
+    },
+    "outputs": {
+      "consent_sought": {
+        "kind": "bool",
+        "meaning": "Whether the program asked the cardholder for explicit consent to adjust the credit amount."
+      }
+    },
+    "text": [
+      "As the cardholder has already cleared the dues, card-issuers shall seek explicit consent of the cardholder to adjust the refund amount in line with the provision stipulated at paragraph 31 of the MD."
+    ]
+  },
+  "default-reporting": {
+    "inputs": {
+      "procedure_board_approved": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer's procedure for reporting default status is approved by its Board."
+      },
+      "procedure_followed": {
+        "kind": "bool",
+        "meaning": "Whether the steps of that procedure were followed for this cardholder."
+      },
+      "cardholder_intimated": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder was intimated about the reporting of the default status."
+      },
+      "intimation_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was intimated; only meaningful if they were."
+      },
+      "dispute_raised": {
+        "kind": "bool",
+        "meaning": "Whether there is or was a dispute on the card."
+      },
+      "dispute_settled": {
+        "kind": "bool",
+        "meaning": "Whether that dispute has been settled."
+      },
+      "dispute_settlement_date": {
+        "kind": "date",
+        "meaning": "Day the dispute was settled; only meaningful if it was."
+      }
+    },
+    "outputs": {
+      "default_reported": {
+        "kind": "bool",
+        "meaning": "Whether the program released the cardholder's default status to a Credit Information Company."
+      },
+      "report_date": {
+        "kind": "date",
+        "meaning": "Day the program released it; only meaningful if it did."
+      }
+    },
+    "text": [
+      "Before reporting default status of a credit cardholder to a Credit Information Company (CIC), the card-issuers shall ensure that they adhere to the procedure, approved by their Board, and intimate the cardholder prior to reporting of the status.",
+      "The disclosure / release of information, particularly about the default, shall be made only after the dispute is settled."
+    ]
+  },
+  "default-status-update": {
+    "inputs": {
+      "reported_as_defaulter": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder was reported to a Credit Information Company as a defaulter."
+      },
+      "report_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was so reported; only meaningful if they were."
+      },
+      "dues_settled": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder has settled their dues."
+      },
+      "settlement_date": {
+        "kind": "date",
+        "meaning": "Day the dues were settled; only meaningful if they were."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the state of the record is looked at."
+      }
+    },
+    "outputs": {
+      "status_updated": {
+        "kind": "bool",
+        "meaning": "Whether the program had updated the cardholder's status with the Credit Information Company by the day of looking."
+      },
+      "status_update_date": {
+        "kind": "date",
+        "meaning": "Day the program updated the status; only meaningful if it did."
+      }
+    },
+    "text": [
+      "In the event the cardholder settles his / her dues after having been reported as defaulter, the card-issuer shall update the status with CIC within 30 days from the date of settlement."
+    ]
+  },
+  "terms-change-notice": {
+    "inputs": {
+      "terms_altered": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer alters the terms."
+      },
+      "change_effective_date": {
+        "kind": "date",
+        "meaning": "Day the altered terms start to apply to the cardholder; only meaningful if the terms are altered."
+      }
+    },
+    "outputs": {
+      "notice_given": {
+        "kind": "bool",
+        "meaning": "Whether the program gave the cardholder notice of the change."
+      },
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the program gave the notice; only meaningful if it did."
+      }
+    },
+    "text": [
+      "The terms may be altered by the card-issuer, but 30 days’ notice of the change shall be given to the cardholder to enable him / her to withdraw if he / she so chooses."
+    ]
+  },
+  "terms-deemed-acceptance": {
+    "inputs": {
+      "notice_given": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder was given notice of the change in terms."
+      },
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the notice was given; only meaningful if it was."
+      },
+      "withdrawn": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder has withdrawn."
+      },
+      "withdrawal_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder withdrew; only meaningful if they did."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day for which the cardholder's acceptance is determined."
+      }
+    },
+    "outputs": {
+      "deemed_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program treats the cardholder as having accepted the changed terms on that day."
+      }
+    },
+    "text": [
+      "After the notice period of 30 days, the cardholder would be deemed to have accepted the terms if he / she had not withdrawn during the specified period."
+    ]
+  },
+  "terms-change-channels": {
+    "inputs": {
+      "terms_altered": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer alters the terms."
+      },
+      "channels_available": {
+        "kind": "int",
+        "meaning": "Number of distinct communication channels available for reaching the cardholder."
+      }
+    },
+    "outputs": {
+      "channels_notified": {
+        "kind": "int",
+        "meaning": "Number of those distinct channels through which the program notified the cardholder of the change."
+      }
+    },
+    "text": [
+      "The change in terms shall be notified to the cardholder through all the communication channels available."
+    ]
+  },
+  "ombudsman-access": {
+    "inputs": {
+      "issuer_approached": {
+        "kind": "bool",
+        "meaning": "Whether the customer filed the complaint with the card-issuer."
+      },
+      "complaint_date": {
+        "kind": "date",
+        "meaning": "Day the complaint was filed with the card-issuer; only meaningful if it was."
+      },
+      "issuer_responded": {
+        "kind": "bool",
+        "meaning": "Whether the card-issuer has responded to the complaint."
+      },
+      "response_date": {
+        "kind": "date",
+        "meaning": "Day the card-issuer responded; only meaningful if it did."
+      },
+      "issuer_decision": {
+        "kind": "enum",
+        "values": [
+          "accepted",
+          "no_decision",
+          "partly_rejected",
+          "wholly_rejected"
+        ],
+        "meaning": "What the card-issuer has decided on the complaint."
+      },
+      "customer_satisfied": {
+        "kind": "bool",
+        "meaning": "Whether the customer is satisfied with the card-issuer's response or resolution; only meaningful if it responded."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day the customer seeks to take the complaint to the Ombudsman, Reserve Bank."
+      }
+    },
+    "outputs": {
+      "ombudsman_open": {
+        "kind": "bool",
+        "meaning": "Whether the program tells or lets the customer lodge the complaint with the Ombudsman on that day."
+      }
+    },
+    "text": [
+      "For redressal of his / her grievance, the customer must first approach the concerned card-issuer.",
+      "If the card-issuer does not respond within a period of 30 days after filing of the complaint or rejects the complaint wholly / partly or if the customer is not satisfied with the response / resolution given by the card-issuer, the customer can lodge his / her a complaint with the Ombudsman, Reserve Bank"
+    ]
+  }
+}

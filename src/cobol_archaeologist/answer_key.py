@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -208,7 +209,7 @@ def score(pack: Pack) -> dict[str, Any]:
                 side: answers(packs.encoding(pack, rule_id, side), x, y)
                 for side in packs.SIDES
             }
-            given["rule"] = answers(pack.rule(rule_id), x, y)
+            given["standing"] = answers(pack.rule(rule_id), x, y)
             rows.append(
                 {"example": example, "rule": rule_id, "says": case["says"], **given}
             )
@@ -221,10 +222,10 @@ def score(pack: Pack) -> dict[str, Any]:
         "cases": len(rows),
         "right": {
             who: sum(r[who] == r["says"] for r in rows)
-            for who in (*packs.SIDES, "rule")
+            for who in (*packs.SIDES, "standing")
         },
         "wrong": [
-            r for r in rows if any(r[w] != r["says"] for w in ("a", "b", "rule"))
+            r for r in rows if any(r[w] != r["says"] for w in ("a", "b", "standing"))
         ],
         "encodings differ on": sorted(r for r, d in differ.items() if d),
         "skipped": {i: e["skip"] for i, e in found.items() if e.get("skip")},
@@ -243,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     pack = packs.load(args.pack)
     if args.command == "write":
+        if args.send and args.work is None:
+            args.work = Path(tempfile.mkdtemp(prefix="intake_"))
         rows = packs._jsonl(args.examples)
         folders, cost = write(pack, rows, args.send, args.work)
         print("\n".join(map(str, folders)), f"${cost:.2f}")

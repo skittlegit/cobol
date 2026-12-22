@@ -1,0 +1,267 @@
+{
+  "card-use": {
+    "clauses": ["20#4", "20#5"],
+    "paragraphs": ["20"],
+    "inputs": {
+      "activity": {
+        "kind": "enum",
+        "values": ["financial_transaction", "general_enquiry", "statement_generation", "pin_change", "transaction_controls_change", "complaint", "other_process"],
+        "meaning": "What the activity on the card account was."
+      },
+      "initiated_by_cardholder": {"kind": "bool", "meaning": "Whether the cardholder initiated the activity."},
+      "via_customer_care_call": {"kind": "bool", "meaning": "Whether the activity took place through a call to the customer care centre."}
+    },
+    "outputs": {
+      "counted_as_use": {"kind": "bool", "meaning": "Whether the program counted the activity as use of the card."}
+    }
+  },
+  "inactive-card-closure": {
+    "clauses": ["20#2"],
+    "paragraphs": ["20"],
+    "inputs": {
+      "last_use_date": {"kind": "date", "meaning": "Day the card was last used."},
+      "intimation_date": {"kind": "date", "meaning": "Day the cardholder was intimated about the closure process; empty if not intimated."},
+      "reply_received": {"kind": "bool", "meaning": "Whether the cardholder has replied to the intimation."},
+      "reply_date": {"kind": "date", "meaning": "Day the cardholder's reply was received; empty if there is none."},
+      "outstanding_dues": {"kind": "amount", "meaning": "Dues on the card account unpaid on the as-of date."},
+      "as_of_date": {"kind": "date", "meaning": "Day on which the program decides about the account."}
+    },
+    "outputs": {
+      "account_closed": {"kind": "bool", "meaning": "Whether the program closed the card account on the as-of date."}
+    }
+  },
+  "closure-cic-update": {
+    "clauses": ["20#3"],
+    "paragraphs": ["19", "20"],
+    "inputs": {
+      "closure_date": {"kind": "date", "meaning": "Day the card account was closed."},
+      "closure_reason": {
+        "kind": "enum",
+        "values": ["cardholder_request", "card_not_used"],
+        "meaning": "Why the card account was closed."
+      }
+    },
+    "outputs": {
+      "cic_update_date": {"kind": "date", "meaning": "Day the program updated the credit information companies about the closure."}
+    }
+  },
+  "minimum-amount-due": {
+    "clauses": ["23#7", "23#9"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "interest_for_month": {"kind": "amount", "meaning": "Interest payable for the month on the outstanding amount."},
+      "taxes_and_other_charges": {"kind": "amount", "meaning": "Tax and other charges payable for the month along with the interest."}
+    },
+    "outputs": {
+      "minimum_amount_due": {"kind": "amount", "meaning": "Minimum amount due the program set for the month."}
+    }
+  },
+  "days-past-due": {
+    "clauses": ["23#15"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "payment_due_date": {"kind": "date", "meaning": "Payment due date mentioned in the credit card statement."},
+      "as_of_date": {"kind": "date", "meaning": "Day for which the count is made."},
+      "account_past_due": {"kind": "bool", "meaning": "Whether the account is past due on the as-of date."}
+    },
+    "outputs": {
+      "days_past_due": {"kind": "int", "meaning": "Number of days past due the program computed."}
+    }
+  },
+  "past-due-reporting": {
+    "clauses": ["23#14", "23#15"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "payment_due_date": {"kind": "date", "meaning": "Payment due date mentioned in the credit card statement."},
+      "as_of_date": {"kind": "date", "meaning": "Day on which the program decides about reporting."},
+      "account_past_due": {"kind": "bool", "meaning": "Whether the account is past due on the as-of date."}
+    },
+    "outputs": {
+      "reported_past_due": {"kind": "bool", "meaning": "Whether the program reported the account as past due to credit information companies on the as-of date."}
+    }
+  },
+  "late-charge-levy": {
+    "clauses": ["23#14", "23#15"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "payment_due_date": {"kind": "date", "meaning": "Payment due date mentioned in the credit card statement."},
+      "as_of_date": {"kind": "date", "meaning": "Day on which the program decides about the charges."},
+      "account_past_due": {"kind": "bool", "meaning": "Whether the account is past due on the as-of date."}
+    },
+    "outputs": {
+      "late_charge_levied": {"kind": "bool", "meaning": "Whether the program levied late payment or other related charges on the as-of date."}
+    }
+  },
+  "late-charge-start": {
+    "clauses": ["23#15"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "payment_due_date": {"kind": "date", "meaning": "Payment due date mentioned in the credit card statement."}
+    },
+    "outputs": {
+      "late_charge_start_date": {"kind": "date", "meaning": "Day from which the program computed the late payment charges."}
+    }
+  },
+  "late-charge-base": {
+    "clauses": ["23#8", "23#16", "23#19"],
+    "paragraphs": ["23", "30", "31"],
+    "inputs": {
+      "total_amount_due": {"kind": "amount", "meaning": "Total amount due shown in the statement."},
+      "payments_credited": {"kind": "amount", "meaning": "Payments towards that statement credited up to the day the charge is computed."},
+      "refunds_credited": {"kind": "amount", "meaning": "Refunds credited to the account after the statement and up to the day the charge is computed."},
+      "reversals_credited": {"kind": "amount", "meaning": "Reversed transactions credited after the statement and up to the day the charge is computed."},
+      "unpaid_taxes_levies_charges": {"kind": "amount", "meaning": "Taxes, levies and charges included in the total amount due and still unpaid on the day the charge is computed."}
+    },
+    "outputs": {
+      "late_charge_base": {"kind": "amount", "meaning": "Amount on which the program levied the late payment and related charges."}
+    }
+  },
+  "interest-base": {
+    "clauses": ["23#8", "23#17", "23#18"],
+    "paragraphs": ["23", "30", "31"],
+    "inputs": {
+      "total_amount_due": {"kind": "amount", "meaning": "Total amount due shown in the statement."},
+      "payments_credited": {"kind": "amount", "meaning": "Payments towards that statement credited up to the day for which interest is computed."},
+      "refunds_credited": {"kind": "amount", "meaning": "Refunds credited to the account after the statement and up to the day for which interest is computed."},
+      "reversals_credited": {"kind": "amount", "meaning": "Reversed transactions credited after the statement and up to the day for which interest is computed."},
+      "unpaid_taxes_levies_charges": {"kind": "amount", "meaning": "Taxes, levies and charges included in the total amount due and still unpaid on the day for which interest is computed."}
+    },
+    "outputs": {
+      "interest_base": {"kind": "amount", "meaning": "Amount on which the program levied interest for that day."}
+    }
+  },
+  "interest-start": {
+    "clauses": ["23#18"],
+    "paragraphs": ["23", "30", "31"],
+    "inputs": {
+      "transaction_date": {"kind": "date", "meaning": "Day of the transaction."},
+      "payment_due_date": {"kind": "date", "meaning": "Payment due date of the statement that includes the transaction."},
+      "total_amount_due": {"kind": "amount", "meaning": "Total amount due shown in that statement."},
+      "payments_by_due_date": {"kind": "amount", "meaning": "Payments towards that statement credited up to the payment due date."},
+      "refunds_by_due_date": {"kind": "amount", "meaning": "Refunds credited after the statement and up to the payment due date."},
+      "reversals_by_due_date": {"kind": "amount", "meaning": "Reversed transactions credited after the statement and up to the payment due date."},
+      "previous_bill_balance": {"kind": "amount", "meaning": "Balance of the previous month's bill still outstanding."}
+    },
+    "outputs": {
+      "interest_levied": {"kind": "bool", "meaning": "Whether the program levied interest on the transaction."},
+      "interest_start_date": {"kind": "date", "meaning": "Day from which the program levied interest on the transaction; empty if it levied none."}
+    }
+  },
+  "charge-change-effect": {
+    "clauses": ["23#20"],
+    "paragraphs": ["23"],
+    "inputs": {
+      "notice_date": {"kind": "date", "meaning": "Day the cardholder was given notice of the change in charges."}
+    },
+    "outputs": {
+      "effective_date": {"kind": "date", "meaning": "Day from which the program applied the changed charges."}
+    }
+  },
+  "charge-change-surrender": {
+    "clauses": ["23#21"],
+    "paragraphs": ["19", "23"],
+    "inputs": {
+      "due_to_charge_change": {"kind": "bool", "meaning": "Whether the cardholder asks to surrender the card on account of a change in charges."},
+      "change_disadvantageous": {"kind": "bool", "meaning": "Whether the change in charges is to the cardholder's disadvantage."},
+      "outstanding_dues": {"kind": "amount", "meaning": "Dues on the card account unpaid when the program decides on the surrender."}
+    },
+    "outputs": {
+      "surrender_accepted": {"kind": "bool", "meaning": "Whether the program let the cardholder surrender the card."},
+      "closure_charge": {"kind": "amount", "meaning": "Extra charge the program levied for the closure."}
+    }
+  },
+  "payment-window": {
+    "clauses": ["24#1"],
+    "paragraphs": ["24", "32"],
+    "inputs": {
+      "statement_sent_date": {"kind": "date", "meaning": "Day the bill or statement was sent, dispatched or emailed to the customer."},
+      "entity_fully_liable": {"kind": "bool", "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."},
+      "agreed_due_date": {"kind": "date", "meaning": "Payment date that follows from an agreement between the card-issuer and the principal account holder; empty if there is none."}
+    },
+    "outputs": {
+      "payment_due_date": {"kind": "date", "meaning": "Last day the program gave the customer to pay before interest starts getting charged."}
+    }
+  },
+  "bill-protest-response": {
+    "clauses": ["25#2"],
+    "paragraphs": ["25"],
+    "inputs": {
+      "complaint_date": {"kind": "date", "meaning": "Day the cardholder complained about the bill."},
+      "evidence_applicable": {"kind": "bool", "meaning": "Whether documentary evidence is applicable to the protested bill."}
+    },
+    "outputs": {
+      "explanation_date": {"kind": "date", "meaning": "Day the program provided an explanation to the cardholder; empty if it provided none."},
+      "evidence_date": {"kind": "date", "meaning": "Day the program provided documentary evidence to the cardholder; empty if it provided none."}
+    }
+  },
+  "credit-consent-need": {
+    "clauses": ["31#1"],
+    "paragraphs": ["30", "31"],
+    "inputs": {
+      "credit_amount": {"kind": "amount", "meaning": "Amount of the credit transaction."},
+      "credit_limit": {"kind": "amount", "meaning": "Credit limit of the card."},
+      "credit_source": {
+        "kind": "enum",
+        "values": ["refund", "other", "failed_transaction", "reversed_transaction", "similar_transaction"],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {"kind": "bool", "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."}
+    },
+    "outputs": {
+      "consent_sought": {"kind": "bool", "meaning": "Whether the program sought the cardholder's explicit consent to adjust the credit amount against the credit limit."}
+    }
+  },
+  "credit-consent-collection": {
+    "clauses": ["31#2"],
+    "paragraphs": ["30", "31", "32"],
+    "inputs": {
+      "credit_amount": {"kind": "amount", "meaning": "Amount of the credit transaction."},
+      "credit_limit": {"kind": "amount", "meaning": "Credit limit of the card."},
+      "credit_source": {
+        "kind": "enum",
+        "values": ["refund", "other", "failed_transaction", "reversed_transaction", "similar_transaction"],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {"kind": "bool", "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."},
+      "credit_date": {"kind": "date", "meaning": "Day of the credit transaction."},
+      "entity_fully_liable": {"kind": "bool", "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."},
+      "agreed_adjustment_date": {"kind": "date", "meaning": "Last day for the adjustment of the refund under an agreement between the card-issuer and the principal account holder; empty if there is none."}
+    },
+    "outputs": {
+      "consent_date": {"kind": "date", "meaning": "Day the program obtained the cardholder's consent; empty if it obtained none."},
+      "consent_channel": {
+        "kind": "enum",
+        "values": ["phone_call", "email", "post", "sms", "mobile_app", "internet_banking", "none"],
+        "meaning": "Channel through which the program obtained the consent; none if it obtained no consent."
+      }
+    }
+  },
+  "credit-to-bank": {
+    "clauses": ["31#3"],
+    "paragraphs": ["30", "31", "32"],
+    "inputs": {
+      "credit_amount": {"kind": "amount", "meaning": "Amount of the credit transaction."},
+      "credit_limit": {"kind": "amount", "meaning": "Credit limit of the card."},
+      "credit_source": {
+        "kind": "enum",
+        "values": ["refund", "other", "failed_transaction", "reversed_transaction", "similar_transaction"],
+        "meaning": "What the credit amount arose from."
+      },
+      "payment_already_made": {"kind": "bool", "meaning": "Whether the cardholder had already made payment for the transaction the credit relates to."},
+      "credit_date": {"kind": "date", "meaning": "Day of the credit transaction."},
+      "cardholder_response": {
+        "kind": "enum",
+        "values": ["consent_given", "consent_refused", "no_response"],
+        "meaning": "The cardholder's response, as of the as-of date, about adjusting the credit amount against the credit limit."
+      },
+      "response_date": {"kind": "date", "meaning": "Day the cardholder's response was received; empty if there is none."},
+      "reversal_requested": {"kind": "bool", "meaning": "Whether the cardholder has asked for the credit amount to be moved to the cardholder's bank account."},
+      "entity_fully_liable": {"kind": "bool", "meaning": "Whether the card is a business credit card whose liability rests fully with the corporate or business entity."},
+      "agreed_adjustment_date": {"kind": "date", "meaning": "Last day for the adjustment of the refund under an agreement between the card-issuer and the principal account holder; empty if there is none."},
+      "as_of_date": {"kind": "date", "meaning": "Day on which the program decides what to do with the credit amount."}
+    },
+    "outputs": {
+      "amount_to_bank": {"kind": "amount", "meaning": "Part of the credit amount the program moved to the cardholder's bank account; zero if it moved none."}
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "credit-reversal-request": {
+    "clauses": ["31#4"],
+    "paragraphs": ["31", "32"],
+    "inputs": {
+      "request_made": {"kind": "bool", "meaning": "Whether the cardholder asked the card-issuer to reverse the credit amount outstanding in the card account into their bank account."},
+      "credit_outstanding": {"kind": "amount", "meaning": "Credit amount outstanding in the card account when the request was received."},
+      "liability_with_business": {"kind": "bool", "meaning": "Whether the card is a business credit card on which the liability rests fully with the corporate or business entity."},
+      "timeframe_agreed": {"kind": "bool", "meaning": "Whether the card-issuer and the principal account holder agreed a timeframe of their own for adjustment of refunds."},
+      "agreed_working_days": {"kind": "int", "meaning": "Length of that agreed timeframe, in working days; only meaningful if one was agreed."}
+    },
+    "outputs": {
+      "amount_reversed": {"kind": "amount", "meaning": "Amount the program reversed into the cardholder's bank account; zero if none."},
+      "working_days_taken": {"kind": "int", "meaning": "Working days from receipt of the request to the reversal, or to the day of looking if nothing has been reversed."}
+    }
+  },
+  "refund-in-bill": {
+    "clauses": ["31#5"],
+    "paragraphs": ["30", "31", "32"],
+    "inputs": {
+      "purchase_date": {"kind": "date", "meaning": "Day of the transaction that the refund relates to."},
+      "refund_date": {"kind": "date", "meaning": "Day the credit from the refund, failed or reversed transaction was received in the card account."},
+      "refund_amount": {"kind": "amount", "meaning": "Amount of that credit."},
+      "cycle_start_date": {"kind": "date", "meaning": "First day of the billing cycle that the bill covers."},
+      "bill_date": {"kind": "date", "meaning": "Day the bill for that billing cycle is generated."},
+      "net_debits": {"kind": "amount", "meaning": "Net debits on the card account for the bill, including the original transaction if it falls in the cycle, without counting the refund in any way."},
+      "transaction_paid": {"kind": "bool", "meaning": "Whether the cardholder had already paid for the original transaction when the refund was received."},
+      "liability_with_business": {"kind": "bool", "meaning": "Whether the card is a business credit card on which the liability rests fully with the corporate or business entity."},
+      "timeframe_agreed": {"kind": "bool", "meaning": "Whether the card-issuer and the principal account holder agreed a timeframe of their own for adjustment of refunds."}
+    },
+    "outputs": {
+      "total_amount_due": {"kind": "amount", "meaning": "Total Amount Due the program calculates for the bill."}
+    }
+  },
+  "refund-consent": {
+    "clauses": ["31#7"],
+    "paragraphs": ["30", "31"],
+    "inputs": {
+      "credit_origin": {"kind": "enum", "values": ["cardholder_overpayment", "failed_transaction", "other_similar_transaction", "refund", "reversed_transaction"], "meaning": "What the credit amount in the card account arose from."},
+      "credit_amount": {"kind": "amount", "meaning": "Amount of the credit."},
+      "credit_limit": {"kind": "amount", "meaning": "Credit limit of the card."},
+      "transaction_paid": {"kind": "bool", "meaning": "Whether the cardholder had already paid the dues for the original transaction when the credit arose."},
+      "bank_reversal_requested": {"kind": "bool", "meaning": "Whether the cardholder asked for the credit to be paid into their bank account."}
+    },
+    "outputs": {
+      "consent_sought": {"kind": "bool", "meaning": "Whether the program asked the cardholder for explicit consent to adjust the credit amount."}
+    }
+  },
+  "default-reporting": {
+    "clauses": ["36#1", "36#4"],
+    "paragraphs": ["36"],
+    "inputs": {
+      "procedure_board_approved": {"kind": "bool", "meaning": "Whether the card-issuer's procedure for reporting default status is approved by its Board."},
+      "procedure_followed": {"kind": "bool", "meaning": "Whether the steps of that procedure were followed for this cardholder."},
+      "cardholder_intimated": {"kind": "bool", "meaning": "Whether the cardholder was intimated about the reporting of the default status."},
+      "intimation_date": {"kind": "date", "meaning": "Day the cardholder was intimated; only meaningful if they were."},
+      "dispute_raised": {"kind": "bool", "meaning": "Whether there is or was a dispute on the card."},
+      "dispute_settled": {"kind": "bool", "meaning": "Whether that dispute has been settled."},
+      "dispute_settlement_date": {"kind": "date", "meaning": "Day the dispute was settled; only meaningful if it was."}
+    },
+    "outputs": {
+      "default_reported": {"kind": "bool", "meaning": "Whether the program released the cardholder's default status to a Credit Information Company."},
+      "report_date": {"kind": "date", "meaning": "Day the program released it; only meaningful if it did."}
+    }
+  },
+  "default-status-update": {
+    "clauses": ["36#2"],
+    "paragraphs": ["36"],
+    "inputs": {
+      "reported_as_defaulter": {"kind": "bool", "meaning": "Whether the cardholder was reported to a Credit Information Company as a defaulter."},
+      "report_date": {"kind": "date", "meaning": "Day the cardholder was so reported; only meaningful if they were."},
+      "dues_settled": {"kind": "bool", "meaning": "Whether the cardholder has settled their dues."},
+      "settlement_date": {"kind": "date", "meaning": "Day the dues were settled; only meaningful if they were."},
+      "as_of_date": {"kind": "date", "meaning": "Day on which the state of the record is looked at."}
+    },
+    "outputs": {
+      "status_updated": {"kind": "bool", "meaning": "Whether the program had updated the cardholder's status with the Credit Information Company by the day of looking."},
+      "status_update_date": {"kind": "date", "meaning": "Day the program updated the status; only meaningful if it did."}
+    }
+  },
+  "terms-change-notice": {
+    "clauses": ["79#1"],
+    "paragraphs": ["79"],
+    "inputs": {
+      "terms_altered": {"kind": "bool", "meaning": "Whether the card-issuer alters the terms."},
+      "change_effective_date": {"kind": "date", "meaning": "Day the altered terms start to apply to the cardholder; only meaningful if the terms are altered."}
+    },
+    "outputs": {
+      "notice_given": {"kind": "bool", "meaning": "Whether the program gave the cardholder notice of the change."},
+      "notice_date": {"kind": "date", "meaning": "Day the program gave the notice; only meaningful if it did."}
+    }
+  },
+  "terms-deemed-acceptance": {
+    "clauses": ["79#2"],
+    "paragraphs": ["79"],
+    "inputs": {
+      "notice_given": {"kind": "bool", "meaning": "Whether the cardholder was given notice of the change in terms."},
+      "notice_date": {"kind": "date", "meaning": "Day the notice was given; only meaningful if it was."},
+      "withdrawn": {"kind": "bool", "meaning": "Whether the cardholder has withdrawn."},
+      "withdrawal_date": {"kind": "date", "meaning": "Day the cardholder withdrew; only meaningful if they did."},
+      "as_of_date": {"kind": "date", "meaning": "Day for which the cardholder's acceptance is determined."}
+    },
+    "outputs": {
+      "deemed_accepted": {"kind": "bool", "meaning": "Whether the program treats the cardholder as having accepted the changed terms on that day."}
+    }
+  },
+  "terms-change-channels": {
+    "clauses": ["79#3"],
+    "paragraphs": ["79"],
+    "inputs": {
+      "terms_altered": {"kind": "bool", "meaning": "Whether the card-issuer alters the terms."},
+      "channels_available": {"kind": "int", "meaning": "Number of distinct communication channels available for reaching the cardholder."}
+    },
+    "outputs": {
+      "channels_notified": {"kind": "int", "meaning": "Number of those distinct channels through which the program notified the cardholder of the change."}
+    }
+  },
+  "ombudsman-access": {
+    "clauses": ["85#2", "85#3"],
+    "paragraphs": ["85"],
+    "inputs": {
+      "issuer_approached": {"kind": "bool", "meaning": "Whether the customer filed the complaint with the card-issuer."},
+      "complaint_date": {"kind": "date", "meaning": "Day the complaint was filed with the card-issuer; only meaningful if it was."},
+      "issuer_responded": {"kind": "bool", "meaning": "Whether the card-issuer has responded to the complaint."},
+      "response_date": {"kind": "date", "meaning": "Day the card-issuer responded; only meaningful if it did."},
+      "issuer_decision": {"kind": "enum", "values": ["accepted", "no_decision", "partly_rejected", "wholly_rejected"], "meaning": "What the card-issuer has decided on the complaint."},
+      "customer_satisfied": {"kind": "bool", "meaning": "Whether the customer is satisfied with the card-issuer's response or resolution; only meaningful if it responded."},
+      "as_of_date": {"kind": "date", "meaning": "Day the customer seeks to take the complaint to the Ombudsman, Reserve Bank."}
+    },
+    "outputs": {
+      "ombudsman_open": {"kind": "bool", "meaning": "Whether the program tells or lets the customer lodge the complaint with the Ombudsman on that day."}
+    }
+  }
+}

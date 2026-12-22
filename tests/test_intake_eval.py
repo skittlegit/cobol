@@ -122,6 +122,17 @@ def test_adapters_are_checked_on_our_probes(build, tmp_path):
         assert (problems == []) if said is None else (said in problems[0])
 
 
+def test_adapters_are_written_before_any_encoding(build, tmp_path):
+    pack = build()
+    drafted = packs.replace(pack, versions={})
+    row = {"id": "25#4", "paragraph": "25", "item": "", "verdict": "checkable"}
+    text = intake_eval.records("kyc")["KYC-otp-credits"]["texts"][0]
+    (pack.folder / "sorted.jsonl").write_text(json.dumps({**row, "quote": text}))
+    packs._jsonl.cache_clear()
+    folder, _ = intake_eval.adapt(drafted, "kyc", False, tmp_path / "w")
+    assert {p.name for p in folder.iterdir()} == {"TASK.md", "ours.json", "theirs.json"}
+
+
 def test_only_clauses_that_cover_a_record_are_selected(build):
     pack = build()
     row = {"item": "", "reason": "x"}

@@ -66,6 +66,7 @@ def test_a_wrong_encoding_fails_the_key(pack, tmp_path):  # noqa: F811
     answer_key.write(p, EXAMPLES, True, tmp_path / "key", session)
     result = answer_key.score(p)
     assert result["cases"] == 2 and result["examples used"] == 1
-    assert result["right"] == {"a": 2, "b": 1, "rule": 1}
+    assert result["right"] == {"a": 2, "b": 1, "standing": 1}
+    assert result["wrong"][0]["rule"] == "credit-limit"
     assert result["encodings differ on"] == ["credit-limit"]
     assert result["wrong"][0]["b"] == "allowed"

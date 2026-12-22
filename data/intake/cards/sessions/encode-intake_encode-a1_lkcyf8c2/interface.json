@@ -1,0 +1,297 @@
+{
+  "total-amount-due": {
+    "inputs": {
+      "amount_payable": {
+        "kind": "amount",
+        "meaning": "Amount payable by the cardholder at the end of the billing cycle, before any credit received during the cycle is taken into account."
+      },
+      "credit_received": {
+        "kind": "amount",
+        "meaning": "Credit received in the card account during the billing cycle; 0 if there was none."
+      }
+    },
+    "outputs": {
+      "total_amount_due": {
+        "kind": "amount",
+        "meaning": "Total Amount Due the program shows on the credit card statement."
+      }
+    }
+  },
+  "unsolicited-card-issue": {
+    "inputs": {
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure",
+          "upgradation"
+        ],
+        "meaning": "What the card-issuer is about to do: the kind of card issue, or an upgradation of an existing card."
+      },
+      "request_form": {
+        "kind": "enum",
+        "values": [
+          "written_request",
+          "digital_request",
+          "oral_request",
+          "application",
+          "none"
+        ],
+        "meaning": "Form in which the customer asked for this particular card or upgradation."
+      }
+    },
+    "outputs": {
+      "carried_out": {
+        "kind": "bool",
+        "meaning": "Whether the program issued the card or made the upgradation."
+      }
+    }
+  },
+  "unsolicited-card-penalty": {
+    "inputs": {
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure",
+          "upgradation"
+        ],
+        "meaning": "What the card-issuer did: the kind of card issue, or an upgradation of an existing card."
+      },
+      "request_form": {
+        "kind": "enum",
+        "values": [
+          "written_request",
+          "digital_request",
+          "oral_request",
+          "application",
+          "none"
+        ],
+        "meaning": "Form in which the recipient asked for this particular card or upgradation."
+      },
+      "activated": {
+        "kind": "bool",
+        "meaning": "Whether the issued or upgraded card was activated."
+      },
+      "consent": {
+        "kind": "enum",
+        "values": [
+          "explicit",
+          "implied",
+          "none"
+        ],
+        "meaning": "Consent of the recipient to the card or upgradation and its activation."
+      },
+      "charges_billed": {
+        "kind": "amount",
+        "meaning": "Charges billed to the recipient for the card or upgradation; 0 if nothing was billed."
+      }
+    },
+    "outputs": {
+      "charges_reversed": {
+        "kind": "amount",
+        "meaning": "Charges the program reversed; 0 if none."
+      },
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the program paid to the recipient, not counting the charges reversed; 0 if none."
+      }
+    }
+  },
+  "activation-consent-request": {
+    "inputs": {
+      "issue_date": {
+        "kind": "date",
+        "meaning": "Day the credit card was issued."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day on which the program looks at the card."
+      },
+      "activated": {
+        "kind": "bool",
+        "meaning": "Whether the customer has activated the card by the check date."
+      }
+    },
+    "outputs": {
+      "otp_consent_sought": {
+        "kind": "bool",
+        "meaning": "Whether the program asked the cardholder for One Time Password based consent to activate the card."
+      }
+    }
+  },
+  "inactivated-card-closure": {
+    "inputs": {
+      "consent_received": {
+        "kind": "bool",
+        "meaning": "Whether the customer gave consent to activate the card after the card-issuer sought confirmation."
+      },
+      "issue_type": {
+        "kind": "enum",
+        "values": [
+          "first_card",
+          "renewal_on_expiry",
+          "replacement_account_relationship_change",
+          "replacement_new_technology",
+          "replacement_lost_blocked_or_suspended",
+          "new_account_after_closure"
+        ],
+        "meaning": "Kind of issue by which the customer got the card."
+      },
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Dues on the card account that the cardholder has not paid; 0 if none."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the credit card account."
+      },
+      "working_days_to_close": {
+        "kind": "int",
+        "meaning": "Working days from the day confirmation was sought from the customer to the day the account was closed; 0 if it was not closed."
+      },
+      "closure_cost": {
+        "kind": "amount",
+        "meaning": "Amount the program charged the customer for the closure; 0 if none."
+      },
+      "customer_intimated": {
+        "kind": "bool",
+        "meaning": "Whether the program told the customer that the account has been closed."
+      }
+    }
+  },
+  "overlimit-use": {
+    "inputs": {
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit sanctioned and advised to the cardholder."
+      },
+      "used_before": {
+        "kind": "amount",
+        "meaning": "Amount outstanding on the card before the transaction, not including the interest, charges and fees given separately."
+      },
+      "interest_and_charges": {
+        "kind": "amount",
+        "meaning": "Interest, charges and fees outstanding on the card before the transaction."
+      },
+      "transaction_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the transaction the cardholder is attempting."
+      },
+      "overlimit_consent": {
+        "kind": "enum",
+        "values": [
+          "explicit_before_transaction",
+          "explicit_after_transaction",
+          "implied",
+          "none"
+        ],
+        "meaning": "Consent of the cardholder to the overlimit facility, and when it was given."
+      }
+    },
+    "outputs": {
+      "transaction_approved": {
+        "kind": "bool",
+        "meaning": "Whether the program let the transaction go through."
+      },
+      "overlimit_charge": {
+        "kind": "amount",
+        "meaning": "Overlimit charge the program levied; 0 if none."
+      }
+    }
+  },
+  "overlimit-option": {
+    "inputs": {
+      "requested_setting": {
+        "kind": "enum",
+        "values": [
+          "enable",
+          "disable"
+        ],
+        "meaning": "What the cardholder asked for, through the transaction control mechanism, for the overlimit option."
+      }
+    },
+    "outputs": {
+      "overlimit_enabled": {
+        "kind": "bool",
+        "meaning": "Whether the overlimit option is on for the card after the program handled the request."
+      }
+    }
+  },
+  "closure-on-request": {
+    "inputs": {
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Dues on the card account that the cardholder has still not paid; 0 if none."
+      },
+      "working_days_to_clear_dues": {
+        "kind": "int",
+        "meaning": "Working days the cardholder took to clear the dues that were outstanding when the closure request was received; 0 if there were none."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the credit card account after the request."
+      },
+      "working_days_to_close": {
+        "kind": "int",
+        "meaning": "All working days from the day the closure request was received to the day the account was closed, with nothing taken out; 0 if it was not closed."
+      }
+    }
+  },
+  "closure-delay-penalty": {
+    "inputs": {
+      "closure_due_date": {
+        "kind": "date",
+        "meaning": "Last day of the time the card-issuer had to complete the closure, worked out with working days and any excluded days already counted."
+      },
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the account was closed, or the day of the computation if it is still open."
+      },
+      "dues_unpaid": {
+        "kind": "amount",
+        "meaning": "Amount outstanding in the account after the closure due date; 0 if none."
+      }
+    },
+    "outputs": {
+      "penalty": {
+        "kind": "amount",
+        "meaning": "Penalty the program pays to the cardholder for the closure, in rupees; 0 if none."
+      }
+    }
+  },
+  "closure-notice": {
+    "inputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the credit card has been closed."
+      },
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the credit card was closed, if it was."
+      }
+    },
+    "outputs": {
+      "notice_sent": {
+        "kind": "bool",
+        "meaning": "Whether the program notified the cardholder about the closure."
+      },
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the program notified the cardholder, if it did."
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+- RBI (Commercial Banks - Credit Cards and Debit Cards: Issuance and Conduct) Directions, 2025, in force from 2025-11-28.

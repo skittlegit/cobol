@@ -1,0 +1,952 @@
+{
+  "statement-sending": {
+    "clauses": [
+      "1026.5(b)(2)(i)#1"
+    ],
+    "paragraphs": [
+      "1026.5(b)(2)(i)"
+    ],
+    "inputs": {
+      "cycle_end_balance": {
+        "kind": "amount",
+        "meaning": "Account balance at the end of the billing cycle; positive for a debit balance, negative for a credit balance."
+      },
+      "finance_charge_imposed": {
+        "kind": "bool",
+        "meaning": "Whether a finance charge was imposed on the account for the billing cycle."
+      },
+      "deemed_uncollectible": {
+        "kind": "bool",
+        "meaning": "Whether the creditor deems the account uncollectible."
+      },
+      "collection_proceedings_instituted": {
+        "kind": "bool",
+        "meaning": "Whether delinquency collection proceedings have been instituted on the account."
+      },
+      "charged_off": {
+        "kind": "bool",
+        "meaning": "Whether the creditor has charged off the account in accordance with loan-loss provisions."
+      },
+      "further_charges_planned": {
+        "kind": "bool",
+        "meaning": "Whether the creditor will charge any additional fees or interest on the account."
+      },
+      "sending_violates_federal_law": {
+        "kind": "bool",
+        "meaning": "Whether furnishing the statement would violate Federal law."
+      }
+    },
+    "outputs": {
+      "statement_sent": {
+        "kind": "bool",
+        "meaning": "Whether the program mails or delivers a periodic statement for the billing cycle."
+      }
+    }
+  },
+  "statement-timing": {
+    "clauses": [
+      "1026.5(b)(2)(ii)(A)(1)#1",
+      "1026.5(b)(2)(ii)(B)(1)(i)#1",
+      "1026.5(b)(2)(ii)(B)(2)(i)#1"
+    ],
+    "paragraphs": [
+      "1026.5(b)(2)(ii)(A)",
+      "1026.5(b)(2)(ii)(A)(1)",
+      "1026.5(b)(2)(ii)(B)",
+      "1026.5(b)(2)(ii)(B)(1)",
+      "1026.5(b)(2)(ii)(B)(1)(i)",
+      "1026.5(b)(2)(ii)(B)(2)",
+      "1026.5(b)(2)(ii)(B)(2)(i)",
+      "1026.5(b)(2)(ii)(B)(3)"
+    ],
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date disclosed on the periodic statement."
+      },
+      "grace_period_applies": {
+        "kind": "bool",
+        "meaning": "Whether a grace period applies to the account."
+      },
+      "grace_period_expiration_date": {
+        "kind": "date",
+        "meaning": "Day the grace period expires; not used if no grace period applies."
+      },
+      "late_cutoff_date": {
+        "kind": "date",
+        "meaning": "Last day the required minimum periodic payment can be received without the creditor treating it as late."
+      }
+    },
+    "outputs": {
+      "statement_sent_date": {
+        "kind": "date",
+        "meaning": "Day the program mails or delivers the periodic statement."
+      }
+    }
+  },
+  "late-treatment": {
+    "clauses": [
+      "1026.5(b)(2)(ii)(A)(2)#1",
+      "1026.5(b)(2)(ii)(B)(2)(ii)#1"
+    ],
+    "paragraphs": [
+      "1026.5(b)(2)(ii)(A)",
+      "1026.5(b)(2)(ii)(A)(2)",
+      "1026.5(b)(2)(ii)(B)",
+      "1026.5(b)(2)(ii)(B)(2)",
+      "1026.5(b)(2)(ii)(B)(2)(ii)"
+    ],
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "statement_sent_date": {
+        "kind": "date",
+        "meaning": "Day the periodic statement disclosing the due date for the payment was mailed or delivered."
+      },
+      "payment_received_date": {
+        "kind": "date",
+        "meaning": "Day the creditor received the payment."
+      },
+      "payment_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the payment received."
+      },
+      "required_minimum_payment": {
+        "kind": "amount",
+        "meaning": "Required minimum periodic payment shown for the billing cycle."
+      }
+    },
+    "outputs": {
+      "treated_as_late": {
+        "kind": "bool",
+        "meaning": "Whether the program treats the payment as late for any purpose."
+      }
+    }
+  },
+  "grace-loss-charge": {
+    "clauses": [
+      "1026.5(b)(2)(ii)(B)(1)(ii)#1"
+    ],
+    "paragraphs": [
+      "1026.5(b)(2)(ii)(B)",
+      "1026.5(b)(2)(ii)(B)(1)",
+      "1026.5(b)(2)(ii)(B)(1)(ii)",
+      "1026.5(b)(2)(ii)(B)(3)"
+    ],
+    "inputs": {
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "grace_period_applies": {
+        "kind": "bool",
+        "meaning": "Whether a grace period applies to the account."
+      },
+      "statement_sent_date": {
+        "kind": "date",
+        "meaning": "Day the periodic statement was mailed or delivered."
+      },
+      "payment_received_date": {
+        "kind": "date",
+        "meaning": "Day the creditor received the payment."
+      },
+      "payment_satisfies_grace_terms": {
+        "kind": "bool",
+        "meaning": "Whether the payment satisfies the terms of the grace period, leaving aside the day it was received."
+      }
+    },
+    "outputs": {
+      "grace_loss_finance_charge": {
+        "kind": "amount",
+        "meaning": "Finance charges the program imposes as a result of the loss of the grace period; zero if none."
+      }
+    }
+  },
+  "fees-after-opening": {
+    "clauses": [
+      "1026.52(a)(1)#1",
+      "1026.52(a)(1)#2",
+      "1026.52(a)(2)(i)#1",
+      "1026.52(a)(2)(ii)#1"
+    ],
+    "paragraphs": [
+      "1026.52(a)(1)",
+      "1026.52(a)(2)",
+      "1026.52(a)(2)(i)",
+      "1026.52(a)(2)(ii)",
+      "1026.52(a)(3)"
+    ],
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "account_opening_date": {
+        "kind": "date",
+        "meaning": "Day the creditor's records show the account as opened."
+      },
+      "first_usable_date": {
+        "kind": "date",
+        "meaning": "First day the consumer may use the account to engage in transactions."
+      },
+      "credit_limit_at_opening": {
+        "kind": "amount",
+        "meaning": "Credit limit in effect when the account is opened."
+      },
+      "fee_date": {
+        "kind": "date",
+        "meaning": "Day the fee under consideration is charged to the account."
+      },
+      "fee_type": {
+        "kind": "enum",
+        "values": [
+          "annual",
+          "application",
+          "balance_transfer",
+          "cash_advance",
+          "late_payment",
+          "over_the_limit",
+          "returned_payment",
+          "other"
+        ],
+        "meaning": "Type of the fee under consideration."
+      },
+      "consumer_required_to_pay": {
+        "kind": "bool",
+        "meaning": "Whether the consumer is required to pay the fee with respect to the account."
+      },
+      "earlier_fees_total": {
+        "kind": "amount",
+        "meaning": "Total of the earlier fees on the account that the text counts together, not including the fee under consideration."
+      }
+    },
+    "outputs": {
+      "fee_charged": {
+        "kind": "amount",
+        "meaning": "Amount of the fee under consideration that the program charges; zero if none."
+      }
+    }
+  },
+  "excess-payment-allocation": {
+    "clauses": [
+      "1026.53(a)#1",
+      "1026.53(b)(1)(i)#1"
+    ],
+    "paragraphs": [
+      "1026.53(a)",
+      "1026.53(b)(1)",
+      "1026.53(b)(1)(i)",
+      "1026.53(b)(1)(ii)",
+      "1026.53(b)(2)"
+    ],
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "payment_amount": {
+        "kind": "amount",
+        "meaning": "Amount of the consumer's payment."
+      },
+      "required_minimum_payment": {
+        "kind": "amount",
+        "meaning": "Required minimum periodic payment for the billing cycle."
+      },
+      "balance_a_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance A just before any payment above the required minimum is allocated; zero if there is no such balance. The letters A, B and C are labels only and imply no order."
+      },
+      "balance_a_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance A."
+      },
+      "balance_b_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance B just before any payment above the required minimum is allocated; zero if there is no such balance."
+      },
+      "balance_b_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance B."
+      },
+      "balance_c_amount": {
+        "kind": "amount",
+        "meaning": "Amount owed on balance C just before any payment above the required minimum is allocated; zero if there is no such balance."
+      },
+      "balance_c_apr": {
+        "kind": "pct",
+        "meaning": "Annual percentage rate applicable to balance C."
+      },
+      "deferred_interest_balance": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "balance_a",
+          "balance_b",
+          "balance_c"
+        ],
+        "meaning": "Which balance, if any, is subject to a deferred interest or similar program when the payment is made."
+      },
+      "cycle_position_before_expiration": {
+        "kind": "int",
+        "meaning": "Position of the billing cycle in which the payment is made, counted back from the expiration of the deferred interest or similar program's specified period; the last billing cycle before expiration is 1, the one before it is the next number up, and so on. Zero if there is no such program or its period has expired."
+      },
+      "secured_balance": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "balance_a",
+          "balance_b",
+          "balance_c"
+        ],
+        "meaning": "Which balance, if any, is secured."
+      },
+      "consumer_requested_allocation": {
+        "kind": "bool",
+        "meaning": "Whether the consumer requested a particular allocation of the amount above the required minimum."
+      },
+      "issuer_opts_to_follow_request": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer chooses to follow the consumer's requested allocation."
+      },
+      "requested_to_balance_a": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance A; zero if none."
+      },
+      "requested_to_balance_b": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance B; zero if none."
+      },
+      "requested_to_balance_c": {
+        "kind": "amount",
+        "meaning": "Amount the consumer asked to have allocated to balance C; zero if none."
+      }
+    },
+    "outputs": {
+      "excess_to_balance_a": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance A."
+      },
+      "excess_to_balance_b": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance B."
+      },
+      "excess_to_balance_c": {
+        "kind": "amount",
+        "meaning": "Part of the payment above the required minimum that the program allocates to balance C."
+      }
+    }
+  },
+  "over-limit-fee": {
+    "clauses": [
+      "1026.56(a)#1",
+      "1026.56(b)(1)#1",
+      "1026.56(b)(1)(i)#1",
+      "1026.56(b)(1)(iii)#1",
+      "1026.56(b)(1)(iv)#1",
+      "1026.56(b)(1)(v)#1",
+      "1026.56(b)(2)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(b)(1)",
+      "1026.56(b)(1)(i)",
+      "1026.56(b)(1)(ii)",
+      "1026.56(b)(1)(iii)",
+      "1026.56(b)(1)(iv)",
+      "1026.56(b)(1)(v)",
+      "1026.56(b)(2)",
+      "1026.56(c)"
+    ],
+    "inputs": {
+      "credit_card_account": {
+        "kind": "bool",
+        "meaning": "Whether the account is a credit card account."
+      },
+      "open_end_consumer_plan": {
+        "kind": "bool",
+        "meaning": "Whether the account is under an open-end consumer credit plan."
+      },
+      "home_secured": {
+        "kind": "bool",
+        "meaning": "Whether the plan is home-secured."
+      },
+      "balance_before_transaction": {
+        "kind": "amount",
+        "meaning": "Account balance just before the transaction."
+      },
+      "transaction_amount": {
+        "kind": "amount",
+        "meaning": "Amount of credit needed to complete the transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit on the account at the time of the transaction."
+      },
+      "transaction_paid": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer extended credit to complete the transaction."
+      },
+      "opt_in_notice_method": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "oral",
+          "written",
+          "electronic"
+        ],
+        "meaning": "How the card issuer gave the consumer a notice about opting in to the payment of over-the-limit transactions."
+      },
+      "opt_in_notice_segregated": {
+        "kind": "bool",
+        "meaning": "Whether the opt-in notice was segregated from all other information."
+      },
+      "opt_in_notice_describes_right": {
+        "kind": "bool",
+        "meaning": "Whether the opt-in notice described the consumer's right to affirmatively consent."
+      },
+      "reasonable_opportunity_given": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer gave the consumer a reasonable opportunity to affirmatively consent."
+      },
+      "consumer_consent": {
+        "kind": "enum",
+        "values": [
+          "not_given",
+          "given",
+          "given_then_revoked"
+        ],
+        "meaning": "State, at the time of the transaction, of the consumer's affirmative consent to the card issuer's payment of over-the-limit transactions."
+      },
+      "consent_confirmation_method": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "oral",
+          "written",
+          "electronic"
+        ],
+        "meaning": "How the card issuer gave the consumer confirmation of the consent."
+      },
+      "agreed_to_electronic_confirmation": {
+        "kind": "bool",
+        "meaning": "Whether the consumer agreed to receive the confirmation electronically."
+      },
+      "revocation_notice_method": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "oral",
+          "written",
+          "electronic"
+        ],
+        "meaning": "How the card issuer gives the consumer notice of the right to revoke the consent."
+      },
+      "revocation_notice_timing": {
+        "kind": "enum",
+        "values": [
+          "before_assessment",
+          "after_assessment"
+        ],
+        "meaning": "When the notice of the right to revoke is given relative to the assessment of the over-the-limit fee or charge; not used if no such notice is given."
+      }
+    },
+    "outputs": {
+      "over_limit_fee": {
+        "kind": "amount",
+        "meaning": "Fee or charge the program assesses on the account for the transaction exceeding the credit limit; zero if none."
+      }
+    }
+  },
+  "revocation-methods": {
+    "clauses": [
+      "1026.56(c)#2"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(c)"
+    ],
+    "inputs": {
+      "consent_in_writing": {
+        "kind": "bool",
+        "meaning": "Whether the consumer can give consent in writing."
+      },
+      "consent_orally": {
+        "kind": "bool",
+        "meaning": "Whether the consumer can give consent orally."
+      },
+      "consent_electronically": {
+        "kind": "bool",
+        "meaning": "Whether the consumer can give consent electronically."
+      }
+    },
+    "outputs": {
+      "revoke_in_writing": {
+        "kind": "bool",
+        "meaning": "Whether the program lets the consumer revoke consent in writing."
+      },
+      "revoke_orally": {
+        "kind": "bool",
+        "meaning": "Whether the program lets the consumer revoke consent orally."
+      },
+      "revoke_electronically": {
+        "kind": "bool",
+        "meaning": "Whether the program lets the consumer revoke consent electronically."
+      }
+    }
+  },
+  "initial-notice-fee-timing": {
+    "clauses": [
+      "1026.56(d)(1)(i)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(d)(1)(i)"
+    ],
+    "inputs": {
+      "fee_assessed": {
+        "kind": "bool",
+        "meaning": "Whether an over-the-limit fee or charge was assessed on the account."
+      },
+      "fee_date": {
+        "kind": "date",
+        "meaning": "Day the over-the-limit fee or charge was assessed; read only when fee_assessed is true."
+      }
+    },
+    "outputs": {
+      "notice_provided": {
+        "kind": "bool",
+        "meaning": "Whether the program provided the initial notice, the one under paragraph (b)(1)(i), to the consumer."
+      },
+      "notice_date": {
+        "kind": "date",
+        "meaning": "Day the program provided the initial notice; read only when notice_provided is true."
+      }
+    }
+  },
+  "initial-notice-consent-timing": {
+    "clauses": [
+      "1026.56(d)(1)(ii)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(c)",
+      "1026.56(d)(1)(ii)"
+    ],
+    "inputs": {
+      "consent_method": {
+        "kind": "enum",
+        "values": [
+          "written",
+          "oral",
+          "electronic",
+          "none"
+        ],
+        "meaning": "Means by which the consumer consented to the payment of over-the-limit transactions; none if the consumer did not consent."
+      }
+    },
+    "outputs": {
+      "notice_point": {
+        "kind": "enum",
+        "values": [
+          "well_before_consent",
+          "directly_before_consent",
+          "after_consent",
+          "not_provided"
+        ],
+        "meaning": "Point, relative to obtaining the consent, at which the program provided the initial notice, the one under paragraph (b)(1)(i). If there was no consent, any value other than not_provided only says that a notice was given."
+      }
+    }
+  },
+  "confirmation-notice-timing": {
+    "clauses": [
+      "1026.56(d)(2)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(d)(2)"
+    ],
+    "inputs": {
+      "consent_date": {
+        "kind": "date",
+        "meaning": "Day the consumer consented to the payment of over-the-limit transactions."
+      },
+      "next_statement_date": {
+        "kind": "date",
+        "meaning": "Day the first periodic statement following the consent was sent."
+      }
+    },
+    "outputs": {
+      "confirmation_provided": {
+        "kind": "bool",
+        "meaning": "Whether the program provided the confirmation of the consent, the notice under paragraph (b)(1)(iv)."
+      },
+      "confirmation_date": {
+        "kind": "date",
+        "meaning": "Day the program provided the confirmation; read only when confirmation_provided is true."
+      }
+    }
+  },
+  "revocation-notice-placement": {
+    "clauses": [
+      "1026.56(d)(3)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(d)(3)"
+    ],
+    "inputs": {
+      "statement_shows_fee": {
+        "kind": "bool",
+        "meaning": "Whether the periodic statement reflects the assessment of an over-the-limit fee or charge on the account."
+      }
+    },
+    "outputs": {
+      "notice_location": {
+        "kind": "enum",
+        "values": [
+          "front_of_first_page",
+          "front_of_later_page",
+          "back_of_page",
+          "separate_document",
+          "not_provided"
+        ],
+        "meaning": "Where the program put the notice of the right of revocation, the one under paragraph (b)(1)(v), for this periodic statement."
+      }
+    }
+  },
+  "initial-notice-fee-content": {
+    "clauses": [
+      "1026.56(e)(1)(i)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(e)(1)",
+      "1026.56(e)(1)(i)",
+      "1026.56(e)(3)"
+    ],
+    "inputs": {
+      "fee_charged": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer assesses a fee or charge for an over-the-limit transaction."
+      },
+      "fee_amount": {
+        "kind": "amount",
+        "meaning": "Fee or charge the card issuer assesses for an over-the-limit transaction; read only when fee_charged is true."
+      },
+      "notice_form": {
+        "kind": "enum",
+        "values": [
+          "model_form_g25a",
+          "model_form_g25b",
+          "substantially_similar",
+          "other"
+        ],
+        "meaning": "Form used for the initial notice, described by its relation to the model forms in appendix G."
+      }
+    },
+    "outputs": {
+      "fee_disclosed": {
+        "kind": "bool",
+        "meaning": "Whether the initial notice the program produced states a dollar amount for an over-the-limit fee or charge."
+      },
+      "disclosed_fee": {
+        "kind": "amount",
+        "meaning": "Dollar amount of the fee or charge stated in the initial notice; read only when fee_disclosed is true."
+      }
+    }
+  },
+  "initial-notice-rate-content": {
+    "clauses": [
+      "1026.56(e)(1)(ii)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(e)(1)",
+      "1026.56(e)(1)(ii)",
+      "1026.56(e)(3)"
+    ],
+    "inputs": {
+      "rate_increase_possible": {
+        "kind": "bool",
+        "meaning": "Whether an increased periodic rate may be imposed on the account as a result of an over-the-limit transaction."
+      },
+      "increased_yearly_rate": {
+        "kind": "pct",
+        "meaning": "Yearly equivalent of the increased periodic rate; read only when rate_increase_possible is true."
+      },
+      "notice_form": {
+        "kind": "enum",
+        "values": [
+          "model_form_g25a",
+          "model_form_g25b",
+          "substantially_similar",
+          "other"
+        ],
+        "meaning": "Form used for the initial notice, described by its relation to the model forms in appendix G."
+      }
+    },
+    "outputs": {
+      "rate_disclosed": {
+        "kind": "bool",
+        "meaning": "Whether the initial notice the program produced states an increased rate."
+      },
+      "disclosed_rate": {
+        "kind": "pct",
+        "meaning": "Increased rate as the figure printed in the initial notice; read only when rate_disclosed is true."
+      },
+      "disclosed_rate_basis": {
+        "kind": "enum",
+        "values": [
+          "daily",
+          "monthly",
+          "annual"
+        ],
+        "meaning": "Period over which the printed rate is expressed; read only when rate_disclosed is true."
+      }
+    }
+  },
+  "account-consent-status": {
+    "clauses": [
+      "1026.56(f)#1",
+      "1026.56(f)#2",
+      "1026.56(h)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(f)",
+      "1026.56(g)",
+      "1026.56(h)"
+    ],
+    "inputs": {
+      "plan_type": {
+        "kind": "enum",
+        "values": [
+          "open_end_not_home_secured",
+          "open_end_home_secured",
+          "not_open_end"
+        ],
+        "meaning": "Type of consumer credit plan the credit card account is under."
+      },
+      "jointly_liable": {
+        "kind": "bool",
+        "meaning": "Whether the second consumer is jointly liable on the account with the first consumer, who is always liable on it."
+      },
+      "first_last_election": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "consent",
+          "revocation"
+        ],
+        "meaning": "Most recent election the first consumer made about the payment of over-the-limit transactions."
+      },
+      "first_election_date": {
+        "kind": "date",
+        "meaning": "Day of the first consumer's most recent election; read only when first_last_election is not none."
+      },
+      "second_last_election": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "consent",
+          "revocation"
+        ],
+        "meaning": "Most recent election the second consumer made about the payment of over-the-limit transactions."
+      },
+      "second_election_date": {
+        "kind": "date",
+        "meaning": "Day of the second consumer's most recent election; read only when second_last_election is not none."
+      },
+      "issuer_ceased_paying": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer has decided to cease paying over-the-limit transactions on the account."
+      },
+      "issuer_ceased_date": {
+        "kind": "date",
+        "meaning": "Day of the card issuer's most recent decision to cease paying; read only when issuer_ceased_paying is true."
+      }
+    },
+    "outputs": {
+      "consent_in_effect": {
+        "kind": "bool",
+        "meaning": "Whether the program treats the account as having affirmative consent in effect after all the events given."
+      }
+    }
+  },
+  "consent-request": {
+    "clauses": [
+      "1026.56(g)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(c)",
+      "1026.56(e)(1)(iii)",
+      "1026.56(g)"
+    ],
+    "inputs": {
+      "manner_in_initial_notice": {
+        "kind": "bool",
+        "meaning": "Whether the manner in which the consumer gave the consent is one described in the initial notice, the one under paragraph (b)(1)(i)."
+      }
+    },
+    "outputs": {
+      "consent_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program accepted the consent the consumer submitted."
+      }
+    }
+  },
+  "revocation-request": {
+    "clauses": [
+      "1026.56(g)#2"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(c)",
+      "1026.56(d)(3)",
+      "1026.56(g)"
+    ],
+    "inputs": {
+      "manner_in_revocation_notice": {
+        "kind": "bool",
+        "meaning": "Whether the manner in which the consumer made the revocation is one described in the notice of the right of revocation, the one under paragraph (b)(1)(v)."
+      }
+    },
+    "outputs": {
+      "revocation_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program accepted the revocation the consumer submitted."
+      }
+    }
+  },
+  "over-limit-fee-2": {
+    "clauses": [
+      "1026.56(j)(1)(i)#1",
+      "1026.56(j)(1)(i)#2",
+      "1026.56(j)(1)(i)#3",
+      "1026.56(j)(1)(ii)#1",
+      "1026.56(j)(2)#1",
+      "1026.56(j)(4)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(j)",
+      "1026.56(j)(1)(i)",
+      "1026.56(j)(1)(ii)",
+      "1026.56(j)(2)",
+      "1026.56(j)(4)"
+    ],
+    "inputs": {
+      "limit_exceeded": {
+        "kind": "bool",
+        "meaning": "Whether the account was over the credit limit at any point during the billing cycle the fee decision is for."
+      },
+      "over_limit_cause": {
+        "kind": "enum",
+        "values": [
+          "transaction_alone",
+          "transaction_and_other_causes",
+          "unreplenished_credit_alone",
+          "plan_charges_this_cycle_alone",
+          "plan_charges_earlier_cycle_alone",
+          "non_plan_charges_alone"
+        ],
+        "meaning": "What put the account over the credit limit; read only when limit_exceeded is true. A transaction is one by the consumer, made in this or an earlier cycle. Unreplenished credit is available credit the card issuer had not yet restored after crediting a payment. Plan charges are fees or interest the card issuer charged as part of the plan under § 1026.6(b)(3), split by whether they were charged during this billing cycle or an earlier one. Non-plan charges are fees or interest the card issuer charged otherwise."
+      },
+      "earlier_fee_cycles": {
+        "kind": "int",
+        "meaning": "Number of billing cycles before this one for which an over-the-limit fee or charge was imposed for the same over-the-limit transaction."
+      },
+      "credit_limit": {
+        "kind": "amount",
+        "meaning": "Credit limit on the account."
+      },
+      "balance_last_due_date": {
+        "kind": "amount",
+        "meaning": "Account balance at the payment due date for the most recent billing cycle, after payments received by then."
+      },
+      "balance_previous_due_date": {
+        "kind": "amount",
+        "meaning": "Account balance at the payment due date for the billing cycle just before the most recent one, after payments received by then."
+      },
+      "new_transaction_last_cycle": {
+        "kind": "bool",
+        "meaning": "Whether another over-the-limit transaction occurred during the most recent billing cycle, the one balance_last_due_date refers to."
+      },
+      "new_transaction_previous_cycle": {
+        "kind": "bool",
+        "meaning": "Whether another over-the-limit transaction occurred during the billing cycle just before the most recent one, the one balance_previous_due_date refers to."
+      }
+    },
+    "outputs": {
+      "fees_imposed": {
+        "kind": "int",
+        "meaning": "Number of over-the-limit fees or charges the program imposed on the account for this billing cycle."
+      }
+    }
+  },
+  "credit-limit-setting": {
+    "clauses": [
+      "1026.56(j)(3)#1"
+    ],
+    "paragraphs": [
+      "1026.56(a)",
+      "1026.56(j)",
+      "1026.56(j)(3)"
+    ],
+    "inputs": {
+      "fee_for_service": {
+        "kind": "bool",
+        "meaning": "Whether the card issuer assesses a fee or charge for paying over-the-limit transactions."
+      }
+    },
+    "outputs": {
+      "limit_with_consent": {
+        "kind": "amount",
+        "meaning": "Credit limit the program sets for the consumer if the consumer affirmatively consents to the payment of over-the-limit transactions."
+      },
+      "limit_without_consent": {
+        "kind": "amount",
+        "meaning": "Credit limit the program sets for the same consumer, all other facts unchanged, if the consumer does not consent."
+      }
+    }
+  }
+}

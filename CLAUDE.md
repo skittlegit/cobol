@@ -20,6 +20,8 @@ history with it.
 | `docs/tasks/<ID>.md` | One file per task: goal, done-when, result. |
 | `docs/research/` | The research review behind the plan, with its notes. |
 | `packs/rbi/` | The RBI regulation pack: pinned PDFs, text, clause records, one file per rule, approvals (`docs/tasks/A20.md`). |
+| `packs/regz/` | A22: US Regulation Z, made by the intake pipeline; no rule approved. |
+| `data/intake/` | A21: the RBI Directions through the same pipeline, scored against `packs/rbi/`; A22's correction trial. |
 | `data/programs/` | Seed and temporal COBOL programs and copybooks. |
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
 | `data/blind/` | Blind sessions: packets, their rulebooks, notes and transcripts. |
@@ -51,6 +53,11 @@ Source (`src/cobol_archaeologist/`):
   (boundary inputs), `prove.py` (findings and containment), `feasibility.py`
   (the A1 run), `detect.py` (bind, sweep, prove and classify every bound
   program).
+- **New regulations:** `intake.py` (A21: a document to a pack: new, sort, draft,
+  encode twice, review, settle, correct), `intake_eval.py` (A21: its score
+  against the RBI pack), `answer_key.py` (A22: its score against a regulator's
+  own examples). Sessions run only with `--send`; only a person settles,
+  corrects or approves.
 - **Parser:** `cleaner.py` (preprocessor), `grammar.py`, `copybooks.py`,
   `paragraphs.py`.
 - **Static analysis:** `static.py` (reachability, dependence, constants,

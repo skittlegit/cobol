@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -61,7 +62,9 @@ class Sessions:
 
     def __call__(self, folder):
         self.folders.append(folder)
-        self.write(folder, sum(f == folder for f in self.folders))
+        n = sum(f == folder for f in self.folders)
+        self.write(folder, n)
+        (folder / f"transcript{n}.jsonl").write_text("{}\n", encoding="utf-8")
         return intake.Session(folder, 0.5, [])
 
 
@@ -197,6 +200,20 @@ def test_a_path_outside_the_folder_is_seen(tmp_path):
     assert intake.touched(json.dumps(message)) == ["../secret.md"]
 
 
+def test_a_session_may_open_its_own_long_output(tmp_path):
+    def saved(folder):
+        slug = re.sub(r"[^A-Za-z0-9]", "-", str(folder.resolve()))
+        return f"C:/Users/x/.claude/projects/{slug}/ab-12/tool-results/toolu_1.txt"
+
+    assert intake.outside([saved(tmp_path)], tmp_path) == []
+    others = [
+        saved(tmp_path.parent),
+        saved(tmp_path).replace("tool-results", "memory"),
+        saved(tmp_path).replace("toolu_1.txt", "../../../other/tool-results/x.txt"),
+    ]
+    assert intake.outside(others, tmp_path) == others
+
+
 def test_a_failed_check_goes_back_once(pack, tmp_path):
     def careless(folder, n):
         _sorter(folder, n)
@@ -271,6 +288,54 @@ def test_an_encoding_must_fit_its_interface(tmp_path, old, new, said):
     assert any(said in p for p in problems), problems
 
 
+def test_an_input_that_can_be_absent_is_none(tmp_path):
+    from cobol_archaeologist.rules import ANYTHING, Rule, Var
+
+    rule = Rule(
+        "r",
+        "1#1",
+        "1",
+        "2026-01-01",
+        inputs=(Var("last", "date"),),
+        outputs=("ok",),
+        readings={"only": lambda x: {"ok": ANYTHING}},
+        probes=lambda: [{"last": None}] * 6,
+        source="primary",
+    )
+
+    def said(meaning):
+        spec = {
+            "inputs": {"last": {"kind": "date", "meaning": meaning}},
+            "outputs": {"ok": {"kind": "bool", "meaning": "x"}},
+        }
+        return intake.check_rule("r", spec, rule)
+
+    assert said("Day of the last one; absent if there was none.") == []
+    assert "not of the interface's kind" in said("Day of the last one.")[0]
+
+
+def test_a_stopped_encoding_picks_up_where_it_was(pack, tmp_path):
+    def careless(folder, n):
+        _encoder(RULE)(folder, n)
+        if folder.name == "encode-b1":
+            (folder / "gaps.json").unlink()
+
+    intake.sort(pack, True, work_dir=tmp_path / "s", run=Sessions(_sorter))
+    p = packs.load(pack.folder)
+    intake.draft(p, True, work_dir=tmp_path / "d", run=Sessions(_drafter))
+    p = packs.load(pack.folder)
+    work = tmp_path / "encode"
+    with pytest.raises(RuntimeError, match="1 of 2 sessions failed") as error:
+        intake.encode(p, True, work, run=Sessions(careless))
+    assert str(work) in str(error.value)
+    assert not (p.folder / "rules").exists()
+
+    run = Sessions(_encoder(RULE))
+    intake.encode(p, True, work, run=run)
+    assert [f.name for f in run.folders] == ["encode-b1"]
+    assert packs.load(p.folder).rule("credit-limit")
+
+
 def test_the_encoders_get_the_same_task_and_no_verdicts(pack, tmp_path):
     _encoded(pack, tmp_path)
     a, b = (tmp_path / "encode" / f"encode-{side}1" for side in packs.SIDES)
@@ -312,6 +377,32 @@ def test_a_disagreement_keeps_both_until_a_person_chooses(pack, tmp_path):
     assert "A. Person chose a: The text says $1,500." in intake.review(p)
 
 
+def test_a_ruling_has_both_encodings_written_again(pack, tmp_path):
+    wrong = RULE.replace("Decimal(1500)", "Decimal(1800)")
+    p = _encoded(pack, tmp_path, wrong)
+    intake.settle(p, "credit-limit", "b", "A. Person", "It looked right.")
+    p = packs.load(p.folder)
+    p.approve("credit-limit", "A. Person")
+    p = packs.load(p.folder)
+    with pytest.raises(ValueError, match="a name and a note"):
+        intake.correct(p, "credit-limit", "A. Person", " ")
+    intake.correct(p, "credit-limit", "A. Person", "The limit is $1,500.")
+
+    def again(folder, n):
+        text = (folder / "sources" / "credit-limit.md").read_text(encoding="utf-8")
+        assert "Rulings that settle" in text and "The limit is $1,500." in text
+        _encoder()(folder, n)
+
+    work = tmp_path / "again"
+    with pytest.raises(ValueError, match="no such rules"):
+        intake.encode(p, True, work, Sessions(again), only=["other"])
+    intake.encode(p, True, work, Sessions(again), only=["credit-limit"])
+    p = packs.load(p.folder)
+    assert p.choice("credit-limit") is None and p.approved_by("credit-limit") is None
+    assert intake.disagreements(p, "credit-limit") == []
+    assert "Ruling by A. Person: The limit is $1,500." in intake.review(p)
+
+
 def test_an_encoding_is_judged_only_where_both_call_the_input_possible():
     [a] = packs.load("rbi").versions["otp-credit-cap"][-1:]
     b = packs.replace(a, valid=lambda x: x["credit"] != 1)
@@ -328,3 +419,14 @@ def test_values_have_the_interfaces_kind():
     assert fits(Decimal("1.5"), {"kind": "pct"}) and not fits(1.5, {"kind": "pct"})
     assert fits(dt.date(2026, 1, 1), {"kind": "date"})
     assert not fits("x", {"kind": "enum", "values": ["y"]})
+
+
+def test_many_outcomes_are_sampled_and_few_are_all_tried():
+    from cobol_archaeologist import blind
+
+    few = [[1, 2, 3], ["a", "b"]]
+    assert set(blind.outcomes(few)) == {(i, c) for i in (1, 2, 3) for c in "ab"}
+    many = [list(range(40))] * 4
+    tried = blind.outcomes(many)
+    assert len(set(tried)) == blind.OUTCOMES and tried == blind.outcomes(many)
+    assert all({combo[i] for combo in tried} == set(range(40)) for i in range(4))

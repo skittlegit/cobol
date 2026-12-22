@@ -1,0 +1,1 @@
+- RBI (Commercial Banks - Know Your Customer) Directions, 2025, in force from 2025-11-28.

@@ -1,0 +1,262 @@
+{
+  "closure-request-channel": {
+    "inputs": {
+      "request_channel": {
+        "kind": "enum",
+        "values": [
+          "helpline",
+          "dedicated_email",
+          "ivr",
+          "website_link",
+          "internet_banking",
+          "mobile_app",
+          "post",
+          "other"
+        ],
+        "meaning": "Channel through which the cardholder submits the closure request."
+      }
+    },
+    "outputs": {
+      "request_accepted": {
+        "kind": "bool",
+        "meaning": "Whether the program took the closure request in through that channel."
+      }
+    }
+  },
+  "closure-request-resubmission": {
+    "inputs": {
+      "request_channel": {
+        "kind": "enum",
+        "values": [
+          "helpline",
+          "dedicated_email",
+          "ivr",
+          "website_link",
+          "internet_banking",
+          "mobile_app",
+          "post",
+          "other"
+        ],
+        "meaning": "Channel through which the cardholder first submitted the closure request."
+      }
+    },
+    "outputs": {
+      "means_insisted_on": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "post",
+          "other_means_with_delay",
+          "other_means_without_delay"
+        ],
+        "meaning": "Means by which the program insisted the closure request be sent before acting on it; delay refers to the receipt of the request."
+      }
+    }
+  },
+  "closure-dues-details": {
+    "inputs": {
+      "request_date": {
+        "kind": "date",
+        "meaning": "Day the closure request was received."
+      },
+      "billing_cycle_end": {
+        "kind": "date",
+        "meaning": "Last day of the billing cycle in which the closure request was received."
+      },
+      "dues_at_request": {
+        "kind": "amount",
+        "meaning": "Dues outstanding on the card account when the closure request was received; 0 if none."
+      }
+    },
+    "outputs": {
+      "details_provided": {
+        "kind": "bool",
+        "meaning": "Whether the program gave the cardholder details of the outstanding dues."
+      },
+      "details_date": {
+        "kind": "date",
+        "meaning": "Day the program gave those details, if it did."
+      },
+      "payment_advised": {
+        "kind": "bool",
+        "meaning": "Whether the program advised the cardholder to pay the dues in order to complete the closure."
+      }
+    }
+  },
+  "closure-cic-report": {
+    "inputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the card account has been closed."
+      }
+    },
+    "outputs": {
+      "closure_reported": {
+        "kind": "bool",
+        "meaning": "Whether the program reported the card account as closed to the Credit Information Companies (CICs)."
+      }
+    }
+  },
+  "unused-card-closure-start": {
+    "inputs": {
+      "last_transaction_date": {
+        "kind": "date",
+        "meaning": "Day of the latest financial transaction on the card; the card's issue date if there has been none."
+      },
+      "last_cardholder_process_date": {
+        "kind": "date",
+        "meaning": "Day of the latest process initiated by the cardholder, such as generation of statement, change of PIN or change in transaction controls; the card's issue date if there has been none."
+      },
+      "last_other_call_date": {
+        "kind": "date",
+        "meaning": "Day of the latest call to the customer care centre for any other reason; the card's issue date if there has been none."
+      },
+      "check_date": {
+        "kind": "date",
+        "meaning": "Day on which the program looks at the card."
+      }
+    },
+    "outputs": {
+      "closure_process_started": {
+        "kind": "bool",
+        "meaning": "Whether the program initiated the process to close the card."
+      },
+      "intimation": {
+        "kind": "enum",
+        "values": [
+          "before_start",
+          "after_start",
+          "not_sent"
+        ],
+        "meaning": "Whether the program intimated the cardholder about the closure process, and when relative to its start."
+      }
+    }
+  },
+  "card-use": {
+    "inputs": {
+      "activity": {
+        "kind": "enum",
+        "values": [
+          "financial_transaction",
+          "general_enquiry",
+          "statement_generation",
+          "pin_change",
+          "transaction_controls_change",
+          "complaint",
+          "other_process"
+        ],
+        "meaning": "What the activity on the card account was."
+      },
+      "initiated_by_cardholder": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder initiated the activity."
+      },
+      "via_customer_care_call": {
+        "kind": "bool",
+        "meaning": "Whether the activity took place through a call to the customer care centre."
+      }
+    },
+    "outputs": {
+      "counted_as_use": {
+        "kind": "bool",
+        "meaning": "Whether the program counted the activity as use of the card."
+      }
+    }
+  },
+  "inactive-card-closure": {
+    "inputs": {
+      "last_use_date": {
+        "kind": "date",
+        "meaning": "Day the card was last used."
+      },
+      "intimation_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder was intimated about the closure process; empty if not intimated."
+      },
+      "reply_received": {
+        "kind": "bool",
+        "meaning": "Whether the cardholder has replied to the intimation."
+      },
+      "reply_date": {
+        "kind": "date",
+        "meaning": "Day the cardholder's reply was received; empty if there is none."
+      },
+      "outstanding_dues": {
+        "kind": "amount",
+        "meaning": "Dues on the card account unpaid on the as-of date."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day on which the program decides about the account."
+      }
+    },
+    "outputs": {
+      "account_closed": {
+        "kind": "bool",
+        "meaning": "Whether the program closed the card account on the as-of date."
+      }
+    }
+  },
+  "closure-cic-update": {
+    "inputs": {
+      "closure_date": {
+        "kind": "date",
+        "meaning": "Day the card account was closed."
+      },
+      "closure_reason": {
+        "kind": "enum",
+        "values": [
+          "cardholder_request",
+          "card_not_used"
+        ],
+        "meaning": "Why the card account was closed."
+      }
+    },
+    "outputs": {
+      "cic_update_date": {
+        "kind": "date",
+        "meaning": "Day the program updated the credit information companies about the closure."
+      }
+    }
+  },
+  "minimum-amount-due": {
+    "inputs": {
+      "interest_for_month": {
+        "kind": "amount",
+        "meaning": "Interest payable for the month on the outstanding amount."
+      },
+      "taxes_and_other_charges": {
+        "kind": "amount",
+        "meaning": "Tax and other charges payable for the month along with the interest."
+      }
+    },
+    "outputs": {
+      "minimum_amount_due": {
+        "kind": "amount",
+        "meaning": "Minimum amount due the program set for the month."
+      }
+    }
+  },
+  "days-past-due": {
+    "inputs": {
+      "payment_due_date": {
+        "kind": "date",
+        "meaning": "Payment due date mentioned in the credit card statement."
+      },
+      "as_of_date": {
+        "kind": "date",
+        "meaning": "Day for which the count is made."
+      },
+      "account_past_due": {
+        "kind": "bool",
+        "meaning": "Whether the account is past due on the as-of date."
+      }
+    },
+    "outputs": {
+      "days_past_due": {
+        "kind": "int",
+        "meaning": "Number of days past due the program computed."
+      }
+    }
+  }
+}

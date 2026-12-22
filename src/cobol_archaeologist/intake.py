@@ -11,8 +11,9 @@ Each step writes into the pack's folder, so a person can stop and look:
    for that interface. Every reasonable reading is kept.
 5. ``review``: the two are compared at their boundaries, and ``review.md``
    shows a person each clause beside worked cases and the disagreements.
-6. ``settle`` records which encoding a person chose; ``packs approve`` signs
-   a rule off.
+6. ``settle`` records which encoding a person chose. Where neither is right,
+   ``correct`` records what the text means, and ``encode --only`` writes both
+   again with that ruling. ``packs approve`` signs a rule off.
 
 Until somebody settles a disagreement both encodings stay: a program breaks
 the rule only if it breaks every reading of both. Until somebody approves the
@@ -33,6 +34,9 @@ and answer its own probes. A failed check goes back to a session once.
     python -m cobol_archaeologist.intake review packs/acme
     python -m cobol_archaeologist.intake settle packs/acme <rule-id> --use a \\
         --by NAME --why "..."
+    python -m cobol_archaeologist.intake correct packs/acme <rule-id> \\
+        --by NAME --note "..."
+    python -m cobol_archaeologist.intake encode packs/acme --only <rule-id> --send
     python -m cobol_archaeologist.packs approve packs/acme <rule-id> --by NAME
 """
 
@@ -263,15 +267,21 @@ def touched(transcript: str) -> list[str]:
 
 
 def outside(paths: list[str], folder: Path) -> list[str]:
+    """The paths outside ``folder``. Claude Code saves a tool result that is too
+    long to show in a file of its own; a session may open the ones it made."""
     root = str(Path(folder).resolve()).replace("\\", "/").lower()
+    own = f"/.claude/projects/{re.sub(r'[^a-z0-9]', '-', root)}/"
     found = []
     for given in paths:
         path = given.replace("\\", "/")
         if not re.match(r"^([a-z]:)?/", path, re.IGNORECASE):
             path = f"{root}/{path}"
         full = str(Path(path).resolve()).replace("\\", "/").lower()
-        if full != root and not full.startswith(f"{root}/"):
-            found.append(given)
+        if full == root or full.startswith(f"{root}/"):
+            continue
+        if own in full and "/tool-results/" in full:
+            continue
+        found.append(given)
     return found
 
 
@@ -316,9 +326,21 @@ def work(
     run: Callable[[Path], Session] = run_session,
 ) -> float:
     """Run a session in each folder, four at a time, check what it wrote, and
-    send it back once if the check fails. Returns the cost."""
+    send it back once if the check fails. Returns the cost. A folder whose
+    session already passed is not run again, and one that fails does not stop
+    the others, so the same call on the same folders picks up what is left."""
+
+    def passed(folder: Path) -> bool:
+        logs = [p.read_text("utf-8") for p in folder.glob("transcript*.jsonl")]
+        return (
+            bool(logs)
+            and not any(outside(touched(log), folder) for log in logs)
+            and not check(folder)
+        )
 
     def one(folder: Path) -> float:
+        if passed(folder):
+            return 0.0
         cost = 0.0
         problems: list[str] = []
         task = (folder / "TASK.md").read_text(encoding="utf-8")
@@ -335,26 +357,35 @@ def work(
         raise RuntimeError(f"{folder}: {len(problems)} problems left: {problems[:5]}")
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return sum(pool.map(one, folders))
+        jobs = [pool.submit(one, folder) for folder in folders]
+    failed = [str(e) for job in jobs if (e := job.exception())]
+    if failed:
+        raise RuntimeError(
+            f"{len(failed)} of {len(folders)} sessions failed; run the step again "
+            f"with --work {folders[0].parent} to redo only those:\n" + "\n".join(failed)
+        )
+    return sum(job.result() for job in jobs)
 
 
 def _desk(work_dir: Path | None, name: str) -> Path:
     """An empty folder for one session, outside the repository."""
     if work_dir is None:
-        return Path(tempfile.mkdtemp(prefix=f"intake_{name}_"))
+        parent = Path(tempfile.mkdtemp(prefix="intake_"))
+        (parent / name).mkdir()
+        return parent / name
     folder = Path(work_dir) / name
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
 def _keep(pack: Pack, step: str, folder: Path) -> None:
     """Keep the session's folder, transcript included, in the pack."""
-    shutil.copytree(
-        folder,
-        pack.folder / "sessions" / f"{step}-{folder.name}",
-        ignore=shutil.ignore_patterns("__pycache__"),
-        dirs_exist_ok=True,
-    )
+    name, n = f"{step}-{folder.name}", 1
+    while (
+        to := pack.folder / "sessions" / (name if n == 1 else f"{name}-{n}")
+    ).exists():
+        n += 1
+    shutil.copytree(folder, to, ignore=shutil.ignore_patterns("__pycache__"))
 
 
 # --------------------------------------------------------------- 2. sorting
@@ -532,6 +563,8 @@ Group the clauses into rules and write `interface.json`:
   requires, and never repeat a threshold, period, rate or list from it: the
   two people must find those themselves. An enum of things the text accepts or
   refuses mixes both and does not say which is which.
+- An input or output that can be missing says so in its meaning: "absent if
+  there was none".
 - `paragraphs`: every paragraph somebody needs to read to write the rule,
   including definitions.
 
@@ -703,7 +736,9 @@ For each rule:
 - `source`: "primary". Other fields are optional.
 
 Values: ints are `int`; amounts and percentages `decimal.Decimal` (15 means
-15%); dates `datetime.date`; bools `bool`; enums the strings listed.
+15%); dates `datetime.date`; bools `bool`; enums the strings listed. An input
+whose meaning says it can be absent or empty is `None` then; never leave it
+out.
 
 When the files are written, read them back once for errors: they will be
 imported and run as they stand. Then stop.
@@ -723,6 +758,10 @@ def kinds_fit(value: Any, var: dict[str, Any]) -> bool:
     if kind == "enum":
         return value in var["values"]
     return isinstance(value, Decimal)
+
+
+def can_be_absent(var: dict[str, Any]) -> bool:
+    return bool(re.search(r"\b(absent|empty)\b", var["meaning"], re.IGNORECASE))
 
 
 def check_rule(rule_id: str, spec: dict[str, Any], rule: Rule) -> list[str]:
@@ -745,7 +784,12 @@ def check_rule(rule_id: str, spec: dict[str, Any], rule: Rule) -> list[str]:
         for x in probes:
             if set(x) != set(spec["inputs"]):
                 return [f"probe {x} does not give exactly the inputs"]
-            wrong = [k for k, v in x.items() if not kinds_fit(v, spec["inputs"][k])]
+            wrong = [
+                k
+                for k, v in x.items()
+                if not kinds_fit(v, spec["inputs"][k])
+                and not (v is None and can_be_absent(spec["inputs"][k]))
+            ]
             if wrong:
                 return [f"probe {x}: {wrong} not of the interface's kind"]
             if rule.valid(x):
@@ -791,19 +835,25 @@ def encode(
     send: bool,
     work_dir: Path | None = None,
     run: Callable[[Path], Session] = run_session,
+    only: list[str] | None = None,
 ) -> tuple[list[Path], float]:
-    """Two encodings of every rule, in sessions that share nothing."""
+    """Two encodings of every rule, or of ``only`` some, in sessions that
+    share nothing. A new encoding voids the choice made between the old."""
     if not pack.interface:
         raise ValueError("draft the interface first")
     found = {c["id"]: c for c in clauses(pack)}
-    ids = list(pack.interface)
+    rulings = packs._json(pack.folder / "corrections.json", {})
+    ids = only or list(pack.interface)
+    unknown = [i for i in ids if i not in pack.interface]
+    if unknown:
+        raise ValueError(f"no such rules: {unknown}")
     parts = [ids[i : i + PER_SESSION] for i in range(0, len(ids), PER_SESSION)]
     jobs: dict[Path, tuple[str, dict[str, Any]]] = {}
     for side in packs.SIDES:
         for i, part in enumerate(parts, 1):
             folder = _desk(work_dir, f"encode-{side}{i}")
-            (folder / "sources").mkdir()
-            (folder / "rules").mkdir()
+            (folder / "sources").mkdir(exist_ok=True)
+            (folder / "rules").mkdir(exist_ok=True)
             spec = {}
             for rule_id in part:
                 entry = pack.interface[rule_id]
@@ -815,12 +865,19 @@ def encode(
                         f"- `{c}`, paragraph {clause['paragraph']}"
                         f"{clause['item']}: {clause['quote']}"
                     )
+                if rule_id in rulings:
+                    out += ["", "Rulings that settle what the text means here:", ""]
+                    out += [f"- {ruling['note']}" for ruling in rulings[rule_id]]
                 for excerpt in pack.excerpts[rule_id]:
                     name = excerpt["chunk"].split("::", 1)[1]
                     out += ["", f"## Paragraph {name}", "", pack.paragraph(excerpt)]
-                (folder / "sources" / f"{rule_id}.md").write_text(
-                    "\n".join(out) + "\n", encoding="utf-8"
-                )
+                source = folder / "sources" / f"{rule_id}.md"
+                text = "\n".join(out) + "\n"
+                if source.exists() and source.read_text("utf-8") != text:
+                    # What an earlier session here was given has changed.
+                    for log in folder.glob("transcript*.jsonl"):
+                        log.unlink()
+                source.write_text(text, encoding="utf-8")
             packs._write(folder / "interface.json", spec)
             (folder / "documents.md").write_text(
                 "\n".join(f"- {d['about']}" for d in pack.about["documents"].values())
@@ -833,7 +890,7 @@ def encode(
     if not send:
         return list(jobs), 0.0
     cost = work(list(jobs), lambda f: check_encoded(jobs[f][1], f), run)
-    gaps: dict[str, dict[str, list[str]]] = {}
+    gaps = packs._json(pack.folder / "gaps.json", {})
     for folder, (side, spec) in jobs.items():
         said = json.loads((folder / "gaps.json").read_text(encoding="utf-8"))
         for rule_id in spec:
@@ -843,7 +900,15 @@ def encode(
             gaps.setdefault(rule_id, {})[side] = said[rule_id]
         _keep(pack, "encode", folder)
     packs._write(pack.folder / "gaps.json", gaps)
-    packs._write(pack.folder / "pack.json", {**pack.about, "rules": ids})
+    encoded = {*pack.about["rules"], *ids}
+    packs._write(
+        pack.folder / "pack.json",
+        {**pack.about, "rules": [i for i in pack.interface if i in encoded]},
+    )
+    chosen = packs._json(pack.folder / "decisions.json", {})
+    if set(chosen) & set(ids):
+        kept = {k: v for k, v in chosen.items() if k not in ids}
+        packs._write(pack.folder / "decisions.json", kept)
     packs.load.cache_clear()
     return list(jobs), cost
 
@@ -908,6 +973,7 @@ def review(pack: Pack) -> str:
     found = {c["id"]: c for c in clauses(pack)}
     gaps = packs._json(pack.folder / "gaps.json", {})
     left = packs._json(pack.folder / "left_out.json", {})
+    rulings = packs._json(pack.folder / "corrections.json", {})
     counts = {v: sum(c["verdict"] == v for c in found.values()) for v in VERDICTS}
     differ = {rule_id: disagreements(pack, rule_id) for rule_id in pack.versions}
     out = [
@@ -932,6 +998,8 @@ def review(pack: Pack) -> str:
         out.append(f"**{'Approved by ' + by if by else 'Not approved'}.**")
         if choice:
             out.append(f"{choice['by']} chose {choice['use']}: {choice['why']}")
+        for ruling in rulings.get(rule_id, []):
+            out.append(f"Ruling by {ruling['by']}: {ruling['note']}")
         out.append("")
         for c in entry["clauses"]:
             clause = found[c]
@@ -986,6 +1054,24 @@ def settle(pack: Pack, rule_id: str, use: str, by: str, why: str) -> None:
     packs.load.cache_clear()
 
 
+def correct(pack: Pack, rule_id: str, by: str, note: str) -> None:
+    """Record a person's ruling on what a rule's text means, for the next
+    encoding of it."""
+    if rule_id not in pack.interface:
+        raise ValueError(f"no rule {rule_id}")
+    if not by.strip() or not note.strip():
+        raise ValueError("a ruling needs a name and a note")
+    path = pack.folder / "corrections.json"
+    rows = packs._json(path, {})
+    ruling = {
+        "by": by.strip(),
+        "on": dt.date.today().isoformat(),
+        "note": " ".join(note.split()),
+    }
+    rows.setdefault(rule_id, []).append(ruling)
+    packs._write(path, dict(sorted(rows.items())))
+
+
 # --------------------------------------------------------------------- main
 
 
@@ -1004,6 +1090,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--work", type=Path, help="where the sessions' folders go")
         if name == "draft":
             p.add_argument("--only", nargs="+", help="clause ids, not all of them")
+        if name == "encode":
+            p.add_argument("--only", nargs="+", help="rule ids, not all of them")
     sub.add_parser("review").add_argument("pack")
     p = sub.add_parser("settle")
     p.add_argument("pack")
@@ -1011,12 +1099,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--use", required=True, choices=(*packs.SIDES, "both"))
     p.add_argument("--by", required=True)
     p.add_argument("--why", required=True)
+    p = sub.add_parser("correct")
+    p.add_argument("pack")
+    p.add_argument("rule")
+    p.add_argument("--by", required=True)
+    p.add_argument("--note", required=True)
     args = parser.parse_args(argv)
     if args.command == "new":
         n = new(args.pack, args.document, args.title, args.effective)
         print(f"{args.pack}: {n} paragraphs")
         return 0
     pack = packs.load(args.pack)
+    if getattr(args, "send", False) and args.work is None:
+        args.work = Path(tempfile.mkdtemp(prefix="intake_"))
     if args.command == "review":
         path = pack.folder / "review.md"
         path.write_text(review(pack), encoding="utf-8", newline="\n")
@@ -1025,11 +1120,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "settle":
         settle(pack, args.rule, args.use, args.by, args.why)
         return 0
+    if args.command == "correct":
+        correct(pack, args.rule, args.by, args.note)
+        print(f"now run: encode {args.pack} --only {args.rule} --send")
+        return 0
     if args.command == "draft":
         folders, cost = draft(pack, args.send, args.only, args.work)
+    elif args.command == "encode":
+        folders, cost = encode(pack, args.send, args.work, only=args.only)
     else:
-        step = {"sort": sort, "encode": encode}[args.command]
-        folders, cost = step(pack, args.send, args.work)
+        folders, cost = sort(pack, args.send, args.work)
     if args.send:
         print(f"{len(folders)} sessions, ${cost:.2f}")
         return 0

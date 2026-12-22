@@ -19,6 +19,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -328,19 +329,24 @@ def score_rule(pack: Pack, rule_id: str, adapters: list[dict[str, Any]]) -> dict
     return out
 
 
+def _row(name: str, rule_id: str) -> dict[str, Any]:
+    pack = packs.load(OUT / name)
+    adapters = packs.run_file(pack.folder / "adapters.py", {}).ADAPTERS[rule_id]
+    if not adapters:
+        return {"rule": rule_id, "theirs": [], "points": 0}
+    return score_rule(pack, rule_id, adapters)
+
+
 def score() -> dict[str, Any]:
-    """The four bars over both sets."""
-    found, rows = {}, []
+    """The four bars over both sets, a rule to a process."""
+    found, jobs = {}, []
     for name in SETS:
         pack = packs.load(OUT / name)
         for record, cs in matches(pack, name).items():
             found[record] = sorted({c["verdict"] for c in cs})
-        adapters = packs.run_file(pack.folder / "adapters.py", {}).ADAPTERS
-        for rule_id in our_rules(pack, name):
-            if adapters[rule_id]:
-                rows.append(score_rule(pack, rule_id, adapters[rule_id]))
-            else:
-                rows.append({"rule": rule_id, "theirs": [], "points": 0})
+        jobs += [(name, rule_id) for rule_id in our_rules(pack, name)]
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        rows = list(pool.map(_row, *zip(*jobs, strict=True)))
     sides = [(r, side) for r in rows for side in packs.SIDES]
     right = [bool(r["points"]) and r["differs"][side] == 0 for r, side in sides]
     wrong = [r for r in rows if not r["points"] or any(r["differs"].values())]
