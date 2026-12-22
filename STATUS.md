@@ -199,9 +199,12 @@ the bypass proof) passes all three gates.
 | A20 | Regulation packs (cobcrab's H3) | done (97 programs detected again, no result changed) | 5 h | 1.5 h |
 | A21 | From a document to a pack (cobcrab's H4) | done (1 of 4 bars passes) | see cobcrab's plan | |
 | A22 | A second regulator, US Regulation Z (cobcrab's H5) | done (105 of 110 cases before review; the after-review bar waits on a person) | see cobcrab's plan | |
+| A23 | Claude's review of both packs (not an approval) | done (5 RBI definitions corrected, no result changed; 10 questions left for an expert) | 2 h | |
 
 ## Waiting on the user
 
+- **A23:** an expert's answers to ten questions (`docs/tasks/A23.md`). They
+  are where to start; approving a rule still means reading it.
 - **A22:** the after-review bar. Read `packs/regz/review.md`, then settle,
   correct or approve its rules.
 - **A14:** the kit at `C:\Users\deepa\Downloads\cobol-planted` is
