@@ -10,7 +10,9 @@ A pack holds everything a rule rests on:
   (their paragraphs);
 - ``clauses.jsonl``: the clause records the rules encode;
 - ``rules/<rule-id>.py``: ``VERSIONS``, the rule's versions by date, built
-  from ``rulekit`` (:mod:`rules`); ``rules/common.py`` is shared;
+  from ``rulekit`` (:mod:`rules`); ``rules/common.py`` is shared. A rule from
+  :mod:`intake` has two encodings instead, ``rules/<rule-id>/a.py`` and
+  ``b.py``, and ``decisions.json`` says which one a person chose;
 - ``interface.json``: what each rule's inputs and outputs mean;
 - ``excerpts.json``: the paragraphs each rule was read from;
 - ``approvals.json``: who approved which rule.
@@ -50,6 +52,8 @@ from cobol_archaeologist.rules import Rule, chain
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKS = ROOT / "packs"
+KIT = {"rulekit": rulekit}
+SIDES = ("a", "b")  # the two encodings of a rule from intake
 
 # ------------------------------------------------------------ rule sources
 
@@ -203,6 +207,16 @@ class Pack:
     def rule_file(self, rule_id: str) -> Path:
         return self.folder / "rules" / f"{rule_id}.py"
 
+    def rule_files(self, rule_id: str) -> list[Path]:
+        """The rule's one file, or its two encodings."""
+        one = self.rule_file(rule_id)
+        both = [self.folder / "rules" / rule_id / f"{side}.py" for side in SIDES]
+        return [one] if one.exists() else both
+
+    def choice(self, rule_id: str) -> dict[str, str] | None:
+        """The encoding a person chose, with their name and reason."""
+        return _json(self.folder / "decisions.json", {}).get(rule_id)
+
     # ------------------------------------------------------------ approval
 
     @property
@@ -214,7 +228,8 @@ class Pack:
     def digest(self, rule_id: str) -> str:
         """What an approval of ``rule_id`` covers, as one hash."""
         parts = {
-            "rule": self.rule_file(rule_id).read_text(encoding="utf-8"),
+            "rule": [p.read_text("utf-8") for p in self.rule_files(rule_id)],
+            "choice": self.choice(rule_id),
             "common": _text(self.folder / "rules" / "common.py"),
             "interface": self.interface[rule_id],
             "paragraphs": [
@@ -263,20 +278,64 @@ def find(pack: str | Path) -> Path:
     raise FileNotFoundError(f"no regulation pack {pack}: no pack.json there")
 
 
+def encoding(pack: Pack, rule_id: str, side: str) -> Rule:
+    """One of the two encodings of a rule from :mod:`intake`."""
+    path = pack.folder / "rules" / rule_id / f"{side}.py"
+    [version] = run_file(path, KIT).VERSIONS
+    return chain([version])[0]
+
+
+def merge(a: Rule, b: Rule) -> Rule:
+    """Both encodings as one rule: every reading of each, so an output breaks
+    it only if it breaks both. An input counts only if both call it possible,
+    and an output must not depend on an input only if both say so."""
+
+    def named(rule_: Rule, side: str) -> dict[str, Any]:
+        return {f"{side}: {k}": v for k, v in rule_.readings.items()}
+
+    def probes() -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for x in [*a.probes(), *b.probes()]:
+            if x not in out:
+                out.append(x)
+        return out
+
+    outputs = [set(r.invariant_outputs or r.outputs) for r in (a, b)]
+    fixed = outputs[0] & outputs[1]
+    invariant = tuple(i for i in a.invariant_to if i in b.invariant_to and fixed)
+    return replace(
+        a,
+        readings={**named(a, "A"), **named(b, "B")},
+        probes=probes,
+        valid=lambda x: a.valid(x) and b.valid(x),
+        invariant_to=invariant,
+        invariant_outputs=tuple(sorted(fixed)) if invariant else (),
+        marks={
+            k: tuple(dict.fromkeys([*a.marks.get(k, ()), *b.marks.get(k, ())]))
+            for k in {**a.marks, **b.marks}
+        },
+        edges=tuple(dict.fromkeys([*a.edges, *b.edges])),
+        source="primary" if a.source == b.source == "primary" else "secondary",
+    )
+
+
+def _found(pack: Pack, rule_id: str, kit: dict[str, Any]) -> list[Rule]:
+    if pack.rule_file(rule_id).exists():
+        return run_file(pack.rule_file(rule_id), kit).VERSIONS
+    use = (pack.choice(rule_id) or {}).get("use", "both")
+    sides = [encoding(pack, rule_id, s) for s in (SIDES if use == "both" else [use])]
+    return [merge(*sides)] if len(sides) == 2 else sides
+
+
 @functools.cache
 def load(pack: str | Path = "rbi") -> Pack:
     folder = find(pack)
     about = _json(folder / "pack.json")
-    kit = {"rulekit": rulekit}
+    kit = dict(KIT)
     common = folder / "rules" / "common.py"
     if common.exists():
         kit["common"] = run_file(common, kit)
-    versions = {}
-    for rule_id in about["rules"]:
-        found = run_file(folder / "rules" / f"{rule_id}.py", kit).VERSIONS
-        if {v.id for v in found} != {rule_id}:
-            raise ValueError(f"{rule_id}.py holds {sorted({v.id for v in found})}")
-        versions[rule_id] = chain(found)
+    versions: dict[str, list[Rule]] = {}
     out = Pack(
         folder,
         about,
@@ -284,6 +343,11 @@ def load(pack: str | Path = "rbi") -> Pack:
         _json(folder / "excerpts.json", {}),
         versions,
     )
+    for rule_id in about["rules"]:
+        found = _found(out, rule_id, kit)
+        if {v.id for v in found} != {rule_id}:
+            raise ValueError(f"{rule_id}.py holds {sorted({v.id for v in found})}")
+        versions[rule_id] = chain(found)
     if out.needs_approval:
         for rule_id, chained in versions.items():
             if out.approved_by(rule_id) is None:
@@ -301,7 +365,7 @@ def rulebook(pack: str | Path = "rbi") -> str:
     read."""
     p = load(pack)
     files = [Path(rulekit.__file__), p.folder / "rules" / "common.py"]
-    files += [p.rule_file(rule_id) for rule_id in p.versions]
+    files += [path for rule_id in p.versions for path in p.rule_files(rule_id)]
     return "\n\n".join(
         f"# ===== {path.name}\n\n{path.read_text(encoding='utf-8')}"
         for path in files

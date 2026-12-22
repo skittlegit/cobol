@@ -38,6 +38,9 @@ def interface(rule_id: str, pack: Pack | None = None) -> dict[str, Any]:
     pack = pack or load_pack()
     current = pack.versions[rule_id][-1]
     spec = pack.interface[rule_id]
+    if "clauses" in spec:  # drafted by intake: it already holds the kinds
+        sides = {k: spec[k] for k in ("inputs", "outputs")}
+        return {"record": spec["clauses"][0], **sides}
     inputs = {
         var.name: {
             "kind": var.kind,
