@@ -188,6 +188,7 @@ the bypass proof) passes all three gates.
 | A17 | Rulebook growth, scoped | done, minimal scope (6 of 6 found, no false alarm, 0 of 6 classed as intended) | 2 h + 1 day | 4.5 h |
 | A18 | The mainframe check | package built (95 programs, 1646 cases); waiting on a z/OS run | 2 h | 2 h |
 | A19 | Drift classes for date rules, KYC accounts rules | done (13 of 13 found, no false alarm, 10 of 13 classed as intended) | 1 day | 5 h |
+| A20 | Regulation packs (cobcrab's H3) | done (97 programs detected again, no result changed) | 5 h | 1.5 h |
 
 ## Waiting on the user
 
@@ -196,7 +197,7 @@ the bypass proof) passes all three gates.
   Plant them in that folder (or say where the edited copies are), keep the
   key outside it, and say "planted, done" again.
 - **Any time:** the RBI PDF for RBI/2026-27/29 (27 April 2026), saved into
-  `data/regulations/sources/`. Until then the amended 23(5) rule produces no
+  `packs/rbi/sources/`. Until then the amended 23(5) rule produces no
   proven findings.
 - **After A10:** whether `main` becomes the default branch. The plan proposes
   it only if every gate passes. After A13, 8 of 9 pass; McNemar cannot pass

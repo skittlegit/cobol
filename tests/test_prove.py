@@ -10,7 +10,7 @@ import pytest
 
 from cobol_archaeologist import cobc, prove, sweep
 from cobol_archaeologist.bind import Binding, Interface, inputs_from_json
-from cobol_archaeologist.rules import rule
+from cobol_archaeologist.packs import rule
 
 ROOT = Path(__file__).resolve().parents[1]
 BINDINGS = ROOT / "data" / "bindings"

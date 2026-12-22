@@ -7,7 +7,7 @@ import json
 import pytest
 
 from cobol_archaeologist import feasibility
-from cobol_archaeologist.rules import RULES
+from cobol_archaeologist.packs import load
 
 
 def test_every_mutant_applies_to_exactly_one_place(tmp_path):
@@ -44,7 +44,7 @@ def test_mutant_text_must_match_its_line(tmp_path):
         feasibility._variant(base, bad, tmp_path)
 
 
-@pytest.mark.parametrize("rule", list(RULES.values()), ids=list(RULES))
+@pytest.mark.parametrize("rule", list(load().rules.values()), ids=list(load().rules))
 def test_random_inputs_cover_every_input(rule):
     xs = feasibility.random_inputs(rule, 50, seed=1)
     assert len(xs) == 50

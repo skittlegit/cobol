@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-SOURCES = Path(__file__).resolve().parents[1] / "data" / "regulations" / "sources"
+SOURCES = Path(__file__).resolve().parents[1] / "packs" / "rbi" / "sources"
 
 
 def _entries() -> list[dict]:

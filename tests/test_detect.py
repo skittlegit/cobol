@@ -12,7 +12,7 @@ import pytest
 
 from cobol_archaeologist import cobc, detect
 from cobol_archaeologist.bind import Binding, Interface
-from cobol_archaeologist.rules import rule
+from cobol_archaeologist.packs import rule
 
 ROOT = Path(__file__).resolve().parents[1]
 BINDINGS = ROOT / "data" / "bindings"

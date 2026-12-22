@@ -18,10 +18,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from cobol_archaeologist import rules
+from cobol_archaeologist import packs
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
+PACK = packs.load("rbi")
 OUT = ROOT / "docs" / "report.md"
 DOCS = {
     "rbi-commercial-banks-cc-dc-directions-2025": (
@@ -150,12 +151,12 @@ def coverage() -> list[dict[str, Any]]:
     ones and the triage category."""
     triage = _load(DATA / "report" / "triage.json")
     encoded: dict[str, set[str]] = defaultdict(set)
-    for record in _jsonl(DATA / "regulations" / "clauses.jsonl"):
+    for record in PACK.clauses():
         clause = record["clause"]
         encoded[clause["doc"]].add(clause["clause_id"])
     rows = []
     for stem, (title, doc) in DOCS.items():
-        chunks = _jsonl(DATA / "regulations" / "text" / f"{stem}.jsonl")
+        chunks = _jsonl(PACK.folder / "text" / f"{stem}.jsonl")
         chapter_of: dict[str, str] = {}
         first: dict[str, str] = {}
         paragraphs: dict[str, set[str]] = defaultdict(set)
@@ -211,9 +212,9 @@ def _summary(
             f"{len(bound)} bound to a rule, {len(unbound)} with a recorded reason they are not."
         ),
         (
-            f"- **Rulebook:** {len(rules.VERSIONS)} rules in "
-            f"{sum(len(v) for v in rules.VERSIONS.values())} versions, from "
-            f"{len(_jsonl(DATA / 'regulations' / 'clauses.jsonl'))} clause records."
+            f"- **Rulebook:** {len(PACK.versions)} rules in "
+            f"{sum(len(v) for v in PACK.versions.values())} versions, from "
+            f"{len(PACK.clauses())} clause records."
         ),
         (
             f"- **Real defects:** {len(real)} proven findings on {len(defective)} unmodified "
@@ -622,8 +623,8 @@ def _rules(real: list[dict[str, Any]]) -> list[str]:
         ),
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for rule_id, versions in sorted(rules.VERSIONS.items()):
-        current = rules.RULES[rule_id]
+    for rule_id, versions in sorted(PACK.versions.items()):
+        current = PACK.rules[rule_id]
         reading = sorted(
             n
             for n in by_rule[rule_id]

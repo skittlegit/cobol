@@ -19,7 +19,7 @@ history with it.
 | `docs/plan.md` | Goal, method, tasks, gates, risks. |
 | `docs/tasks/<ID>.md` | One file per task: goal, done-when, result. |
 | `docs/research/` | The research review behind the plan, with its notes. |
-| `data/regulations/` | Clause records, pinned RBI PDFs, extracted text. |
+| `packs/rbi/` | The RBI regulation pack: pinned PDFs, text, clause records, one file per rule, approvals (`docs/tasks/A20.md`). |
 | `data/programs/` | Seed and temporal COBOL programs and copybooks. |
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |
 | `data/blind/` | Blind sessions: packets, their rulebooks, notes and transcripts. |
@@ -45,7 +45,8 @@ Source (`src/cobol_archaeologist/`):
   linking, PARM driver), `files.py` (file definitions, indexed loader),
   `corpus.py` (corpus programs on their data, spec in `data/harness/`),
   `layout.py` (PICTURE, encode and decode, store and load, record offsets).
-- **Rules and proof:** `rules.py` (the rulebook), `bind.py` (rule ↔ program
+- **Rules and proof:** `rules.py` (the rule template), `packs.py` (regulation
+  packs: loading, approval), `bind.py` (rule ↔ program
   bindings, through ACCEPT and DISPLAY or through files), `sweep.py`
   (boundary inputs), `prove.py` (findings and containment), `feasibility.py`
   (the A1 run), `detect.py` (bind, sweep, prove and classify every bound
@@ -106,7 +107,7 @@ Source (`src/cobol_archaeologist/`):
 5. **Regulations:** RBI Credit and Debit Card Directions 2025 and RBI KYC
    Directions 2025, with the repealed 2022 Master Direction and 2016 KYC
    Master Direction for older versions. PDFs pinned by sha256 in
-   `data/regulations/sources/MANIFEST.json`. A rule backed only by a
+   `packs/rbi/sources/MANIFEST.json`. A rule backed only by a
    secondary source produces no proven findings.
 
 ## Commands

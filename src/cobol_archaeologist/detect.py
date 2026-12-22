@@ -32,7 +32,7 @@ from typing import Any
 from cobol_archaeologist import prove, rules, sweep
 from cobol_archaeologist.bind import Binding, value_to_json
 from cobol_archaeologist.corpus import Corpus
-from cobol_archaeologist.rules import VERSIONS, Reading, Rule
+from cobol_archaeologist.rules import Reading, Rule
 from cobol_archaeologist.static import Analysis
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,9 +72,7 @@ def _marks(rule: Rule) -> tuple[dict[str, set[Decimal]], dict[str, set[Decimal]]
     """Marks of the version in force, and marks only earlier versions had."""
     now = {k: {Decimal(str(m)) for m in v} for k, v in rule.marks.items()}
     old: dict[str, set[Decimal]] = {}
-    for version in VERSIONS[rule.id]:
-        if version.effective >= rule.effective:
-            continue
+    for version in rule.earlier:
         for k, v in version.marks.items():
             stale = {Decimal(str(m)) for m in v} - now.get(k, set())
             if stale:
@@ -309,8 +307,8 @@ def classify(
         for m in marks & constants:
             if abs(x - m) <= STEP[kinds[name]] and (x - m) * (n - m) <= 0 and x != n:
                 return "D5", f"{name}={x} fails next to the mark {m}; {n} passes"
-    for version in VERSIONS[rule.id]:
-        if version.effective >= rule.effective or version.source != "primary":
+    for version in rule.earlier:
+        if version.source != "primary":
             continue
         try:
             met = version.valid(f.inputs) and not version.breaks_every_reading(

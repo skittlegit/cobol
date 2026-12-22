@@ -15,7 +15,7 @@ from cobol_archaeologist import cobc, dataflow, sweep
 from cobol_archaeologist.bind import Binding, Interface
 from cobol_archaeologist.corpus import Corpus
 from cobol_archaeologist.feasibility import _variant
-from cobol_archaeologist.rules import rule as get_rule
+from cobol_archaeologist.packs import rule as get_rule
 from cobol_archaeologist.static import Analysis, Site
 
 ROOT = Path(__file__).resolve().parents[1]

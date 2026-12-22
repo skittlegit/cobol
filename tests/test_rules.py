@@ -10,32 +10,28 @@ from pathlib import Path
 
 import pytest
 
+from cobol_archaeologist import rules
+from cobol_archaeologist.packs import load, rule, run_file
 from cobol_archaeologist.rules import (
-    ANCHOR,
     COUNTED,
     NOT_COUNTED,
-    NOT_EXECUTABLE,
-    RULES,
-    VERSIONS,
     Rule,
     add_months,
-    least_calendar_delay,
     passed,
     passed_months,
-    rule,
     weekend_layout,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDS = {
-    r["record_id"]: r
-    for r in (
-        json.loads(line)
-        for line in (ROOT / "data" / "regulations" / "clauses.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    )
-}
+PACK = load("rbi")
+ANCHOR, VERSIONS, RULES = PACK.anchor, PACK.versions, PACK.rules
+NOT_EXECUTABLE = PACK.about["not_executable"]
+KIT = {"rulekit": rules}
+KIT["common"] = run_file(PACK.folder / "rules" / "common.py", KIT)
+least_calendar_delay = run_file(
+    PACK.rule_file("closure-penalty"), KIT
+).least_calendar_delay
+RECORDS = {r["record_id"]: r for r in PACK.clauses()}
 ALL = [v for versions in VERSIONS.values() for v in versions]
 IDS = [f"{v.id}@{v.effective}" for v in ALL]
 STEP = {"int": 1, "amount": D("0.01"), "pct": D("0.01")}

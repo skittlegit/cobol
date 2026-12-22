@@ -9,23 +9,24 @@ from pathlib import Path
 
 import pytest
 
-from cobol_archaeologist import blind, rules
+from cobol_archaeologist import blind, packs, rules
 
+PACK = packs.load("rbi")
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_packet_is_complete(tmp_path):
     blind.packet(tmp_path)
     spec = json.loads((tmp_path / "interface.json").read_text(encoding="utf-8"))
-    assert set(spec) == set(rules.VERSIONS) == set(blind.SOURCES)
+    assert set(spec) == set(PACK.versions) == set(PACK.excerpts)
     for rule_id, entry in spec.items():
-        current = rules.VERSIONS[rule_id][-1]
+        current = PACK.versions[rule_id][-1]
         assert list(entry["inputs"]) == [v.name for v in current.inputs]
         assert list(entry["outputs"]) == list(current.outputs)
         assert all(v["meaning"] for v in entry["inputs"].values())
         assert all(v["meaning"] for v in entry["outputs"].values())
         text = (tmp_path / "sources" / f"{rule_id}.md").read_text(encoding="utf-8")
-        assert text.count("```") == 2 * len(blind.SOURCES[rule_id])
+        assert text.count("```") == 2 * len(PACK.excerpts[rule_id])
     assert (tmp_path / "TASK.md").exists() and (tmp_path / "documents.md").exists()
 
 
@@ -45,8 +46,8 @@ def test_packet_gives_no_encoding(tmp_path):
         "sla_days",
     ):
         assert leak not in ours, leak
-    for rule_id in rules.VERSIONS:
-        for version in rules.VERSIONS[rule_id]:
+    for rule_id in PACK.versions:
+        for version in PACK.versions[rule_id]:
             for reading in version.readings:
                 assert reading not in ours, (rule_id, reading)
             for marks in version.marks.values():
@@ -65,7 +66,7 @@ def test_kit_is_the_rulebook_core(tmp_path):
 
 
 def test_the_rulebook_agrees_with_itself():
-    assert blind.compare(rules.VERSIONS) == []
+    assert blind.compare(PACK.versions) == []
 
 
 def test_a_changed_floor_is_found():
@@ -75,7 +76,7 @@ def test_a_changed_floor_is_found():
             return {"penalty": rules.ANYTHING}
         return {"penalty": rules.at_least(400 * Decimal(working - 7))}
 
-    theirs = dict(rules.VERSIONS)
+    theirs = dict(PACK.versions)
     current = theirs["closure-penalty"][-1]
     theirs["closure-penalty"] = [
         *theirs["closure-penalty"][:-1],
@@ -84,14 +85,14 @@ def test_a_changed_floor_is_found():
     [found] = blind.compare(theirs)
     assert (found.rule, found.on, found.kind) == (
         "closure-penalty",
-        rules.ANCHOR,
+        PACK.anchor,
         "every",
     )
     assert any("penalty=499.99" in e for e in found.examples)
 
 
 def test_versions_readings_and_invariance_are_compared():
-    theirs = dict(rules.VERSIONS)
+    theirs = dict(PACK.versions)
     # One version instead of three, from the 2025 date only.
     theirs["grievance-ombudsman"] = [theirs["grievance-ombudsman"][-1]]
     # One counting reading instead of two.
@@ -130,11 +131,11 @@ def test_load_rebuilds_a_blind_rulebook(tmp_path):
     theirs = blind.load(tmp_path / "blind_rules.py")
     assert isinstance(theirs["bo-partnership"][0], rules.Rule)
     found = blind.compare_rule(
-        "bo-partnership", rules.VERSIONS["bo-partnership"], theirs["bo-partnership"]
+        "bo-partnership", PACK.versions["bo-partnership"], theirs["bo-partnership"]
     )
     # Ours has versions from 2016 and 2023 that theirs lacks; on the anchor they agree.
     assert {d.kind for d in found} == {"version"}
-    assert all(d.on < rules.ANCHOR for d in found)
+    assert all(d.on < PACK.anchor for d in found)
 
 
 A3 = ROOT / "data" / "blind" / "A3"

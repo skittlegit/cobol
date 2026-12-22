@@ -32,6 +32,7 @@ from typing import Any
 from cobol_archaeologist import cobc, detect, mutate, prove, sweep
 from cobol_archaeologist.bind import Binding, inputs_from_json, value_to_json
 from cobol_archaeologist.feasibility import random_inputs
+from cobol_archaeologist.packs import rulebook
 from cobol_archaeologist.rules import Rule
 from cobol_archaeologist.static import Analysis
 from cobol_archaeologist.stats import mcnemar_exact
@@ -194,7 +195,7 @@ def packet(folder: Path) -> None:
     folder = Path(folder)
     (folder / "programs").mkdir(parents=True, exist_ok=True)
     (folder / "inputs").mkdir(exist_ok=True)
-    shutil.copy(ROOT / "src" / "cobol_archaeologist" / "rules.py", folder / "rules.py")
+    (folder / "rules.py").write_text(rulebook(), encoding="utf-8")
     for path in detect.bindings():
         _binding, t, xs = _swept(path)
         write_program(folder / "programs" / path.stem, path, t, xs)

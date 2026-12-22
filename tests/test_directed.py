@@ -11,7 +11,7 @@ import pytest
 
 from cobol_archaeologist import cobc, directed, prove
 from cobol_archaeologist.bind import Binding
-from cobol_archaeologist.rules import rule
+from cobol_archaeologist.packs import rule
 from cobol_archaeologist.stats import mcnemar_exact
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -60,6 +60,7 @@ from cobol_archaeologist.rules import Rule, Var
 class Binding:
     program: Path
     rule: str
+    pack: str = "rbi"  # the pack the rule is in: its id or folder
     accept: list[dict[str, Any]] = field(default_factory=list)
     display: dict[str, dict[str, Any]] = field(default_factory=dict)
     effective: str | None = None
@@ -80,6 +81,7 @@ class Binding:
         return cls(
             program=root / data["program"],
             rule=data["rule"],
+            pack=data.get("pack", "rbi"),
             accept=data.get("accept", []),
             display=data.get("display", {}),
             effective=data.get("effective"),

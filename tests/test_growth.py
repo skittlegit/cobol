@@ -9,7 +9,7 @@ import pytest
 
 from cobol_archaeologist import detect, growth, prove
 from cobol_archaeologist.bind import Binding
-from cobol_archaeologist.rules import rule
+from cobol_archaeologist.packs import rule
 
 
 @pytest.mark.parametrize(("batch", "folder"), [("A17", "growth"), ("A19", "accounts")])

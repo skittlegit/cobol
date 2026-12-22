@@ -9,7 +9,7 @@ from decimal import Decimal as D
 import pytest
 
 from cobol_archaeologist import benchmark, cobc, fix, prove
-from cobol_archaeologist.rules import rule
+from cobol_archaeologist.packs import rule
 
 needs_cobc = pytest.mark.skipif(shutil.which("cobc") is None, reason="cobc not on PATH")
 

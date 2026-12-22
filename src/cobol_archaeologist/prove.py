@@ -37,8 +37,8 @@ from typing import Any
 from cobol_archaeologist import cobc
 from cobol_archaeologist.bind import Binding, Interface, value_to_json
 from cobol_archaeologist.bind import interface as make_interface
+from cobol_archaeologist.packs import rule as get_rule
 from cobol_archaeologist.rules import Rule
-from cobol_archaeologist.rules import rule as get_rule
 
 REPLAYS = 3
 # IBM's TRUNC(BIN): binary fields hold what their bytes hold.
@@ -235,7 +235,7 @@ def target(
         raise RuntimeError(f"{program.name} does not compile: {build.messages}")
     return Target(
         binding,
-        get_rule(binding.rule, binding.effective),
+        get_rule(binding.rule, binding.effective, binding.pack),
         program,
         build,
         interface,

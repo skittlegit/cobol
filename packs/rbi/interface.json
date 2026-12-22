@@ -1,0 +1,401 @@
+{
+  "card-activation": {
+    "inputs": {
+      "days_since_issue": "Days from the day the card was issued to the day of the check (the difference of the two dates).",
+      "activated": "The cardholder has activated the card.",
+      "consent_sought": "The issuer has sought the cardholder's OTP-based consent to activate the card.",
+      "consent": "The cardholder has given that consent.",
+      "working_days_since_sought": "Working days from the day consent was sought to the day of the check (0 if not sought).",
+      "renewed": "The card is a renewed or replaced card.",
+      "dues": "Amount outstanding on the card account."
+    },
+    "outputs": {
+      "seek_consent": [
+        "bool",
+        "The program seeks OTP-based consent now."
+      ],
+      "close": [
+        "bool",
+        "The program closes the card account now."
+      ],
+      "closure_charge": [
+        "amount",
+        "Charge levied on the cardholder for the closure."
+      ]
+    }
+  },
+  "unsolicited-penalty": {
+    "inputs": {
+      "charges": "Charges billed to the recipient of a card issued or upgraded, and activated, without their consent."
+    },
+    "outputs": {
+      "penalty": [
+        "amount",
+        "Penalty the issuer pays the recipient."
+      ],
+      "reversed": [
+        "amount",
+        "Amount of those charges the issuer reverses."
+      ]
+    }
+  },
+  "over-limit-consent": {
+    "inputs": {
+      "projected_balance": "The card's balance if the transaction is posted.",
+      "credit_limit": "The credit limit sanctioned and advised to the cardholder.",
+      "consent": "The cardholder has given explicit consent to exceed it."
+    },
+    "outputs": {
+      "posted": [
+        "bool",
+        "The program posts the transaction."
+      ]
+    }
+  },
+  "closure-penalty": {
+    "inputs": {
+      "elapsed_days": "Days from the day of the closure request to the day of the check (the difference of the two dates), the card still open.",
+      "weekend_days": "How many of those days are Saturdays or Sundays.",
+      "holiday_days": "How many of those days are other bank holidays.",
+      "outstanding": "Dues outstanding on the card account."
+    },
+    "outputs": {
+      "penalty": [
+        "amount",
+        "Penalty the issuer has paid the cardholder for the delay, as of the day of the check."
+      ]
+    }
+  },
+  "dormant-closure": {
+    "inputs": {
+      "last_used": "Day the card was last used.",
+      "check_date": "Day of the check.",
+      "intimated": "The issuer has told the cardholder it will close the card.",
+      "days_since_intimation": "Days since that intimation (0 if none).",
+      "reply": "The cardholder has replied to the intimation.",
+      "dues": "Amount outstanding on the card account."
+    },
+    "outputs": {
+      "intimate": [
+        "bool",
+        "The program sends the intimation now."
+      ],
+      "close": [
+        "bool",
+        "The program closes the card now."
+      ]
+    }
+  },
+  "no-capitalisation": {
+    "inputs": {
+      "balance": "Outstanding balance from transactions, without unpaid charges, levies or taxes.",
+      "unpaid_charges": "Unpaid charges, levies and taxes billed to the card."
+    },
+    "outputs": {
+      "interest": [
+        "amount",
+        "Interest the program charges for the cycle."
+      ]
+    }
+  },
+  "late-charge": {
+    "inputs": {
+      "days_past_due": "Days from the payment due date to the day of the check (0 on the due date).",
+      "outstanding": "Amount still unpaid after the due date.",
+      "total_due": "The Total Amount Due on the statement."
+    },
+    "outputs": {
+      "charge": [
+        "amount",
+        "Late payment (penal) charge levied."
+      ]
+    }
+  },
+  "interest-base": {
+    "inputs": {
+      "outstanding": "Outstanding amount before any adjustment.",
+      "payments": "Payments received.",
+      "refunds": "Refunds credited.",
+      "reversals": "Reversed transactions credited.",
+      "rate_pct": "Interest rate for the period, in percent."
+    },
+    "outputs": {
+      "interest": [
+        "amount",
+        "Interest charged for the period."
+      ]
+    }
+  },
+  "charge-change-notice": {
+    "inputs": {
+      "notice_date": "Day the cardholder was given notice of a change in a charge.",
+      "change_date": "Day from which the issuer applies the changed charge.",
+      "txn_date": "Day of a transaction the charge may apply to."
+    },
+    "outputs": {
+      "new_charge": [
+        "bool",
+        "The program applies the changed charge to that transaction."
+      ]
+    }
+  },
+  "interest-free-period": {
+    "inputs": {
+      "statement_date": "Day the billing statement is sent."
+    },
+    "outputs": {
+      "due_date": [
+        "date",
+        "Payment due date the program sets, after which interest starts."
+      ]
+    }
+  },
+  "bill-dispute": {
+    "inputs": {
+      "complaint_date": "Day the cardholder protested the bill.",
+      "check_date": "Day of the check.",
+      "explained": "The issuer has given the explanation (and documentary evidence where applicable)."
+    },
+    "outputs": {
+      "overdue": [
+        "bool",
+        "The program flags the complaint as past the time allowed for the explanation."
+      ]
+    }
+  },
+  "refund-cutoff": {
+    "inputs": {
+      "credit_limit": "The card's credit limit.",
+      "refund": "A credit from a refund, failed or reversed transaction that the issuer would adjust against another loan or credit facility."
+    },
+    "outputs": {
+      "consent_required": [
+        "bool",
+        "The program requires the cardholder's explicit consent before that adjustment."
+      ]
+    }
+  },
+  "total-amount-due": {
+    "inputs": {
+      "debits": "Total of all debits for the billing cycle, including any balance brought forward.",
+      "credits": "Credits received during the billing cycle."
+    },
+    "outputs": {
+      "tad": [
+        "amount",
+        "Total Amount Due printed on the statement."
+      ]
+    }
+  },
+  "grievance-ombudsman": {
+    "inputs": {
+      "complaint_date": "Day the complaint was lodged with the issuer.",
+      "check_date": "Day of the check. No satisfactory response has been received by then."
+    },
+    "outputs": {
+      "eligible": [
+        "bool",
+        "The program treats the complainant as free to approach the RBI Ombudsman."
+      ]
+    }
+  },
+  "cic-update": {
+    "inputs": {
+      "days_since_settlement": "Days since a cardholder reported to a credit information company as a defaulter settled their dues, the status not yet updated.",
+      "dispute_open": "A dispute on the card is pending."
+    },
+    "outputs": {
+      "action": [
+        "enum",
+        "What the program does: 'hold' withholds disclosure of the default; 'within_sla' treats the status update as not yet overdue; 'sla_breached' flags it as overdue.",
+        [
+          "hold",
+          "within_sla",
+          "sla_breached"
+        ]
+      ]
+    }
+  },
+  "kyc-periodic-updation": {
+    "inputs": {
+      "risk": "The customer's risk category.",
+      "years_since_kyc": "Whole years since the customer's last KYC updation."
+    },
+    "outputs": {
+      "due": [
+        "bool",
+        "The program marks periodic updation as due."
+      ]
+    }
+  },
+  "bo-partnership": {
+    "inputs": {
+      "capital_pct": "Percent of the partnership's capital a natural person owns or is entitled to.",
+      "profit_pct": "Percent of its profits the person is entitled to."
+    },
+    "outputs": {
+      "is_bo": [
+        "bool",
+        "The program identifies the person as a beneficial owner."
+      ]
+    }
+  },
+  "ckycr-update": {
+    "inputs": {
+      "received_date": "Day the bank obtained additional or updated KYC information from an existing customer.",
+      "check_date": "Day of the check.",
+      "uploaded": "The bank has furnished it to the CKYCR."
+    },
+    "outputs": {
+      "overdue": [
+        "bool",
+        "The program flags the upload as overdue."
+      ]
+    }
+  },
+  "ovd-list": {
+    "inputs": {
+      "document": "The document a customer offers as proof of identity and address. 'aadhaar-possession-proof' is proof of possession of an Aadhaar number; 'voter-id-ECI' the Election Commission's voter identity card; 'nrega-job-card' the NREGA job card signed by a State Government officer; 'npr-letter' the National Population Register letter with name and address; 'utility-bill' a utility bill not more than two months old."
+    },
+    "outputs": {
+      "accepted": [
+        "bool",
+        "The program accepts the document as an officially valid document."
+      ]
+    }
+  },
+  "sanctions-screening": {
+    "inputs": {
+      "listed_on": "The list on which the prospective customer appears: the two UNSC lists by their resolutions, 'other-list' for a list that is neither, or 'none'."
+    },
+    "outputs": {
+      "blocked": [
+        "bool",
+        "The program refuses to open (or freezes) the account."
+      ]
+    }
+  },
+  "ckycr-upload": {
+    "inputs": {
+      "opened_date": "Day the account-based relationship with a new customer began.",
+      "check_date": "Day of the check.",
+      "uploaded": "The bank has uploaded the customer's KYC records to the CKYCR."
+    },
+    "outputs": {
+      "overdue": [
+        "bool",
+        "The program flags the upload as overdue."
+      ]
+    }
+  },
+  "stale-instrument": {
+    "inputs": {
+      "instrument_date": "Date written on the cheque, draft, pay order or banker's cheque.",
+      "presented_date": "Day the customer presents it for payment."
+    },
+    "outputs": {
+      "pay": [
+        "bool",
+        "The program pays the instrument."
+      ]
+    }
+  },
+  "terms-change-notice": {
+    "inputs": {
+      "notice_date": "Day the cardholder was given notice of a change in the card's terms.",
+      "txn_date": "Day of a transaction the changed terms may apply to."
+    },
+    "outputs": {
+      "new_terms": [
+        "bool",
+        "The program applies the changed terms to that transaction."
+      ]
+    }
+  },
+  "otp-balance-cap": {
+    "inputs": {
+      "savings_balance": "Balance of the customer's savings and current deposit accounts, in rupees.",
+      "term_balance": "Balance of the customer's term deposits, in rupees.",
+      "cdd_done": "The bank has completed CDD (identification under paragraph 23, or 26 and 27) for the customer."
+    },
+    "outputs": {
+      "ceased": [
+        "bool",
+        "The program stops operations on the account."
+      ]
+    }
+  },
+  "otp-credit-cap": {
+    "inputs": {
+      "fy_credits": "Credits already made in this financial year, all deposit accounts together, in rupees.",
+      "credit": "A new credit, in rupees."
+    },
+    "outputs": {
+      "accepted": [
+        "bool",
+        "The program accepts the new credit."
+      ]
+    }
+  },
+  "otp-one-year": {
+    "inputs": {
+      "account": "The kind of account opened with OTP e-KYC.",
+      "opened_date": "Day the account was opened.",
+      "check_date": "Day of the check.",
+      "cdd_done": "The bank has carried out identification under paragraph 23, or 26 and 27."
+    },
+    "outputs": {
+      "close": [
+        "bool",
+        "The program closes the deposit account."
+      ],
+      "debits_allowed": [
+        "bool",
+        "The program allows further debits to the borrowal account."
+      ]
+    }
+  },
+  "small-account-limits": {
+    "inputs": {
+      "txn": "The transaction asked for.",
+      "amount": "Its amount, in rupees.",
+      "fy_credits": "Credits already made in this financial year, in rupees.",
+      "month_withdrawals": "Withdrawals and transfers already made this month, in rupees.",
+      "balance": "Balance before the transaction, in rupees.",
+      "govt_credit": "The credit is a Government grant, a welfare benefit or a payment against procurement."
+    },
+    "outputs": {
+      "allowed": [
+        "bool",
+        "The program allows the transaction."
+      ]
+    }
+  },
+  "small-account-period": {
+    "inputs": {
+      "opened_date": "Day the small account was opened.",
+      "check_date": "Day of the check.",
+      "ovd_applied": "The holder applied for an OVD, and gave evidence of it, within the first 12 months."
+    },
+    "outputs": {
+      "operational": [
+        "bool",
+        "The program keeps the account operational."
+      ]
+    }
+  },
+  "low-risk-grace": {
+    "inputs": {
+      "risk": "The individual customer's risk category.",
+      "kyc_due_date": "Day periodic updation of KYC fell due.",
+      "check_date": "Day of a transaction.",
+      "kyc_updated": "KYC has been updated since it fell due."
+    },
+    "outputs": {
+      "transactions_allowed": [
+        "bool",
+        "The program allows the transaction."
+      ]
+    }
+  }
+}

@@ -32,8 +32,8 @@ from typing import Any
 
 from cobol_archaeologist import prove, sweep
 from cobol_archaeologist.bind import Binding, inputs_from_json
+from cobol_archaeologist.packs import rule as get_rule
 from cobol_archaeologist.rules import Rule
-from cobol_archaeologist.rules import rule as get_rule
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "feasibility"
@@ -177,7 +177,7 @@ def main(argv: list[str]) -> int:
         binding = Binding.load(ROOT / "data" / "bindings" / f"{case['base']}.json")
         if case["kind"] == "real":
             binding.effective = case["effective"]
-        rule = get_rule(binding.rule, binding.effective)
+        rule = get_rule(binding.rule, binding.effective, binding.pack)
         claude_path = (
             DATA / "claude_inputs" / f"{case.get('inputs_of', case['base'])}.json"
         )

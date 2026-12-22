@@ -51,7 +51,6 @@ import functools
 import json
 import multiprocessing
 import random
-import shutil
 import sys
 import tempfile
 import zlib
@@ -73,8 +72,9 @@ from cobol_archaeologist import (
 )
 from cobol_archaeologist.bind import Binding
 from cobol_archaeologist.feasibility import random_inputs
+from cobol_archaeologist.packs import rule as get_rule
+from cobol_archaeologist.packs import rulebook
 from cobol_archaeologist.rules import Rule
-from cobol_archaeologist.rules import rule as get_rule
 from cobol_archaeologist.stats import exact_binomial_interval, mcnemar_exact
 
 OUT = detect.ROOT / "data" / "benchmark"
@@ -282,7 +282,7 @@ def swept(t: prove.Target) -> list[dict[str, Any]]:
 
 def rule_of(program: str) -> Rule:
     binding = Binding.load(detect.BINDINGS / f"{program}.json")
-    return get_rule(binding.rule, binding.effective)
+    return get_rule(binding.rule, binding.effective, binding.pack)
 
 
 # ------------------------------------------------------------------ labels
@@ -449,9 +449,7 @@ def write_session(
     for sub in ("programs", "claims", "inputs", "notes"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
     private.mkdir(parents=True, exist_ok=True)
-    shutil.copy(
-        detect.ROOT / "src" / "cobol_archaeologist" / "rules.py", folder / "rules.py"
-    )
+    (folder / "rules.py").write_text(rulebook(), encoding="utf-8")
     (folder / "TASK.md").write_text(TASK, encoding="utf-8")
     manifest: dict[str, Any] = {"session": name, "folder": str(folder), "programs": {}}
     left_out = []
