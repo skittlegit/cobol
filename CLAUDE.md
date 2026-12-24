@@ -38,6 +38,7 @@ history with it.
 | `data/defective/` | A16: the drift census in programs with a real defect. |
 | `data/growth/` | A17: bindings, defect key and results for the programs in `data/programs/growth/`. |
 | `data/accounts/` | A19: bindings, defect key and results for the programs in `data/programs/accounts/`. |
+| `data/expert/` | A24: A23's ten questions, answered by an agent in a sandbox. |
 | `data/mainframe/` | A18: the cases replayed on z/OS and what GnuCOBOL gave. |
 | `docs/report.md` | The generated report; regenerate, never edit. |
 | `vendor/tree-sitter-cobol/` | The pinned grammar. |

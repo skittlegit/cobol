@@ -1,0 +1,314 @@
+[
+  {
+    "question": 1,
+    "rule": "interest-base",
+    "answer": "(a) Yes: interest for a month on an amount that a payment had already reduced before the month began is a breach on every reasonable reading; if the payment came during the month, full interest is lawful only for the days before it was credited, so an unreduced full-month charge is again a breach. (b) The two programs never take a payment off the purchase balance, so they break the clause whenever the rate table gives the payment category a zero (or lower) rate; the code alone does not prove this, because the rate table and the coding of incoming payments decide it.",
+    "settled": "settled",
+    "readings": [
+      "Interest for any day may be charged only on what is still owed after every payment, refund and reversal credited by then; interest for the days before a credit may still be charged on the higher balance."
+    ],
+    "reasons": "Para 23(6) allows interest 'only on the outstanding amount, adjusted for payments', and its Explanation fixes the timing: adjusted 'as and when credited'. The Explanation also lets interest run back to the date of transaction once the interest-free period is lost. That permits interest on the higher balance for the days before the payment, but not after it. The monthly 2% illustration in para 23(2) has no payment in it and does not say otherwise. The same words stood in the RBI's FAQ (Query 6) on the repealed 2022 direction; they now bind because the 2025 direction repeats them, and the FAQ itself is only supporting evidence. A payment that the bank applies first to fees, tax or cash advances has been deducted, so the test must be made on the whole account and not on the purchase balance alone. THE CODE. CBTRN02C, 2700-UPDATE-TCATBAL, builds the key from account, transaction type and category (lines 469-471) and adds the signed amount to that record only (lines 508, 527). A payment with its own type code therefore lands in its own record, and the purchase record stays as it was. The account balance ACCT-CURR-BAL is reduced (line 547), but CBACT04C never uses it as the interest base. CBACT04C reads each category record, looks up a rate for that type and category, skips the record if the rate is zero (line 214), and otherwise computes balance x rate / 1200 (lines 464-465). WHAT DECIDES IT is the rate on the payment row. Zero: the payment has no effect, purchases bear interest on their gross amount, and since neither program ever lowers the purchase record this repeats every month, even after full payment. Same rate as purchases: the payment record is negative, gives negative interest, and the sum in WS-TOTAL-INT is right for a payment credited before the month. A missing row falls back to the DEFAULT group, and the program abends if that is missing too, so some row for payments must exist. INNOCENT EXPLANATIONS: the payment row carries the purchase rate; the input file codes payments as negative amounts under the purchase type and category; or another job, not shown, spreads payments over the categories. Refunds and reversals with their own type codes raise the same point. SEPARATELY, the pair keeps no dates: a purchase posted on the last day of the month bears a full month's interest, although the Explanation allows interest only from the date of transaction, and nothing checks whether the last bill was paid in full by the due date.",
+    "quotes": [
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "interest may be levied from the date of transaction on the outstanding amount (adjusted for payments / refunds / reversed transactions as and when credited) and not on the total amount due"
+      },
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "Interest shall be levied only on the outstanding amount, adjusted for payments / refunds / reversed transactions."
+      },
+      {
+        "file": "program/CBTRN02C.cbl",
+        "text": "MOVE XREF-ACCT-ID TO FD-TRANCAT-ACCT-ID MOVE DALYTRAN-TYPE-CD TO FD-TRANCAT-TYPE-CD MOVE DALYTRAN-CAT-CD TO FD-TRANCAT-CD"
+      },
+      {
+        "file": "program/CBACT04C.cbl",
+        "text": "IF DIS-INT-RATE NOT = 0 PERFORM 1300-COMPUTE-INTEREST PERFORM 1400-COMPUTE-FEES END-IF"
+      }
+    ],
+    "from_memory": "In the public CardDemo sample, type 01 is purchase and 02 is payment, and I recall that the sample rate table gives payments a zero rate. If so, the pair breaches with its sample data. Neither the table nor the type codes are in this folder, so check them. That banks commonly apply payments first to taxes, fees and interest is also general knowledge.",
+    "against": "The clause fixes no method of calculation, and a bank could say that it computes interest once a month on a fixed balance and takes the payment into account next time. 'As and when credited' leaves no room for that. For the programs, the best defence is that the rate table is data outside the code, and a payment row with the purchase rate gives the right total.",
+    "rule_verdict": "right",
+    "rule_change": "The formula can stay. Tighten the definitions: (1) 'refunds' and 'reversals' need the same words as 'payments': credited before the days the interest is for, and each credit counted once. (2) 'outstanding' must be the whole account, including every due to which a payment may be applied; if only interest-bearing balances are given, 'payments' must be only the part applied to them. (3) If something is credited during the period, run the rule separately for the days before and after it. (4) Leave out a refund that para 31 sends to the cardholder's bank account.",
+    "confidence": "high",
+    "ask": "The rate table (DISCGRP) rows for the payment, credit, refund and reversal types; how the daily file codes payments; and whether any other job updates the category balance file."
+  },
+  {
+    "question": 2,
+    "rule": "dormant-closure",
+    "answer": "The bank must start the closure process once a card has been unused for more than a year, and telling the cardholder is the compulsory first step; but no deadline is set for that step, so not writing on the first possible day is not a clear breach. 'Used' covers any financial transaction and any process the cardholder starts, such as generating a statement, changing the PIN or changing transaction controls, but not other calls to customer care.",
+    "settled": "arguable",
+    "readings": [
+      "The duty to tell the cardholder and start closing arises as soon as the card has been unused for more than one year, and must be met at once.",
+      "The duty arises then, but the bank may meet it within a reasonable time, for instance in its next periodic review of unused cards.",
+      "Telling the cardholder is only a condition of closing: the bank may not close without it, but no date can be read into the clause at all."
+    ],
+    "reasons": "Para 20 says the process 'shall be initiated after intimating the cardholder'. 'Shall' makes starting a duty, so a bank that never starts is in breach. The words give the order of steps (tell, wait 30 days, close) and no time for the first one. Where the RBI wants speed it says so: seven working days in para 19, 'immediately notified' in the same paragraph, and 30 days for the reply and for the credit bureau update in para 20 itself. Para 10 requires a half-yearly review that covers 'cards not used for long durations', so the RBI expects such cards to exist for a while and to be picked up periodically. Six months is thus a sensible outer marker, though not a legal limit. The clause says 'intimating', not writing on paper; e-mail or SMS should do. For a business card the notice goes to the principal account holder unless the agreement says otherwise (para 11(6), Explanation (ii)). The meaning of 'used' is in the Explanation to para 20. It was Query 4 of the FAQ on the repealed 2022 direction and is now part of the direction, so the FAQ is no longer needed for it. Charges the bank posts itself, such as an annual fee or interest, are neither a transaction by the cardholder nor a process the cardholder started, and do not count as use.",
+    "quotes": [
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "If a credit card has not been used for a period of more than one year, the process to close the card shall be initiated after intimating the cardholder."
+      },
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "In addition to financial transactions, any process initiated by the cardholder such as generation of statement, change of PIN, change in transaction controls, etc., shall be considered for treating a card as"
+      },
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "card usage analysis including cards not used for long durations and the inherent risks therein"
+      }
+    ],
+    "from_memory": "That a duty without a stated time is read as due within a reasonable time is a general principle of interpretation, not a text here.",
+    "against": "The trigger is exact ('more than one year') and the verb is 'shall', so one can say that the duty is due the moment the year has passed, and that any delay leaves an unused card open to fraud, which the clause is meant to prevent.",
+    "rule_verdict": "too strict",
+    "rule_change": "In the branch 'dormant and not valid', replace intimate = exactly(True) by ANYTHING, and keep close = exactly(False) while no notice has been given. Blame a missing notice only when the program has no path that ever sends one, or when it is still missing after a long margin (six months, borrowed from para 10, is defensible; mark it as the team's choice and not as law). Likewise do not require close = True on the first day after the 30 days: para 20 names no day for the closure, so allow a few working days (para 19 uses seven). Define 'last_used' as the latest financial transaction or process started by the cardholder, excluding other customer-care calls and entries made by the bank.",
+    "confidence": "high",
+    "ask": "Ask the RBI (para 96) within what time the notice must go out after the year has passed. Also look at the bank's own published procedure, which para 91(5)(iv) requires in the most important terms and conditions."
+  },
+  {
+    "question": 3,
+    "rule": "cic-update",
+    "answer": "The better view is that the 30 days run: reporting that a debt has been settled corrects an entry already made and is not the disclosure of a default that the clause holds back. The other view, that nothing goes to the credit bureau until the dispute is settled, is reasonable enough that a program following either should not be blamed.",
+    "settled": "arguable",
+    "readings": [
+      "The 30-day duty runs from settlement whether or not a dispute is open; the dispute only stops the bank from disclosing the default.",
+      "While a dispute is open no information at all is released, so the status update waits until the dispute is settled."
+    ],
+    "reasons": "Para 36 has two separate commands. One is unconditional: after settlement the issuer 'shall update the status with CIC within 30 days from the date of settlement'. The other restricts 'disclosure / release of information, particularly about the default' until the dispute is settled. The second protects the cardholder from being shown as a defaulter while the debt is contested. Holding back the news of settlement would turn that protection against the cardholder and leave the harmful entry standing. Para 91(4)(ii) also treats withdrawal of the default report as something with a fixed period after settlement, and mentions no exception for disputes. But the second command speaks of 'information' in general and only 'particularly' of the default, and it comes after the 30-day sentence, so it can be read to cover every release. The text was the same in para 12(b) of the 2022 direction, and the FAQ does not deal with it. The rule knows only the second reading: with an open dispute it demands 'hold' and blames a program that keeps the 30-day clock running, which is what the better reading asks for.",
+    "quotes": [
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "In the event the cardholder settles his / her dues after having been reported as defaulter, the card-issuer shall update the status with CIC within 30 days from the date of settlement."
+      },
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "The disclosure / release of information, particularly about the default, shall be made only after the dispute is settled."
+      },
+      {
+        "file": "india/cards-2025-in-force.txt",
+        "text": "Procedure for withdrawal of default report and the period within which the default report would be withdrawn after settlement of dues"
+      }
+    ],
+    "from_memory": "The Credit Information Companies (Regulation) Act, 2005 requires credit information to be kept accurate and up to date. As I recall section 21(3), a requested correction is due within 30 days, but not while a dispute about that correction is pending before an arbitrator, tribunal or court. The first point favours the first reading and the second lends some support to the other. The Act is not in this folder.",
+    "against": "The clause says 'information', not 'the default', and the warning to be 'particularly careful' with pending disputes follows directly on the 30-day duty. If the dispute is about whether the debt or the settlement is genuine, any new status could be wrong, and silence is the careful course.",
+    "rule_verdict": "needs both readings",
+    "rule_change": "With dispute_open true, use two readings. First: up to 30 days anything; after 30 days exactly('sla_breached'), as without a dispute. Second: one_of('hold', 'within_sla', 'sla_breached'), since an internal overdue flag releases nothing. Together these blame none of the three actions during a dispute, which is the right result. To keep a real test, add an action such as 'disclose_default' (the default is newly reported or released during the dispute); it fails on both readings.",
+    "confidence": "medium",
+    "ask": "Ask the RBI whether a 'settled' status must be sent to the credit bureau while a dispute is pending, and check section 21 of the 2005 Act and its rules."
+  },
+  {
+    "question": 4,
+    "rule": "small-account-period",
+    "answer": "The text orders a review after 24 months, not a stop. The better view is still that the permission to run the account ends then unless the customer has been fully identified or the review supports going on, but a program that keeps the account open after such a review cannot be said to break every reasonable reading.",
+    "settled": "arguable",
+    "readings": [
+      "The account may operate for 12 months plus one extension of 12; nothing allows more, so it must stop at 24 months unless full identification is done or the Central Government notifies another period.",
+      "At 24 months the bank must review the relaxation for that account, and the account may go on or stop according to the outcome."
+    ],
+    "reasons": "Para 28(4)(v) lets the account run for 12 months, which the bank 'can extend for a further period of 12 months' if the holder has applied for an officially valid document. No further extension is mentioned, and a small account is an exception to full identification under para 23, so it should not be stretched. Clause (vii) keeps accounts operational in certain periods 'notwithstanding' clauses (v) and (vi), which suggests that without it those clauses could bring operation to an end. On the other side, clause (vi) says only that the bank shall 'review' the relaxation after 24 months. Compare para 25(7), which says that a deposit account opened by OTP shall be closed immediately after a year: where the RBI wants an account to end, it says so. PML Rule 9(5)(iii), the source of the clause, speaks of a review 'in respect of the said account', which points to a decision account by account and hence to more than one possible outcome. What is settled: with no application for a document in the first 12 months, the account stops at 12 months and does not revive at 24; and simply running on after 24 months without any review is a breach.",
+    "quotes": [
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "The bank shall review the entire relaxation provisions after 24 months."
+      },
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "The account shall remain operational initially for a period of 12 months which the bank can extend for a further period of 12 months"
+      },
+      {
+        "file": "india/pml-rules-2005-before-2024-amendment.txt",
+        "text": "with the entire relaxation provisions to be reviewed in respect of the said account after twenty four months"
+      }
+    ],
+    "from_memory": "Many banks, as far as I know, freeze small accounts at 24 months unless full documents are given. That is practice and not proof of what the law requires.",
+    "against": "For a strict stop: a power to extend once, for 12 months, means that there is no power to extend again, and a review cannot create one. On that view the present rule is right.",
+    "rule_verdict": "needs both readings",
+    "rule_change": "After 24 months: if ovd_applied is false, keep exactly(False). If it is true, use two readings: 'the period ends' gives exactly(False), 'the review decides' gives ANYTHING. Better still, add an input 'reviewed_after_24_months'; when it is false and the account is still running, exactly(False) holds on both readings. State in the definitions that the customer has not been fully identified under para 23 or paras 26 and 27, since otherwise the account is no longer a small account.",
+    "confidence": "medium",
+    "ask": "Ask the RBI or the Ministry of Finance whether a small account may continue after the 24-month review without a valid document, and whether the Central Government has notified any other period under clause (vii)."
+  },
+  {
+    "question": 5,
+    "rule": "ckycr-update",
+    "answer": "Yes, seven days is the right limit to use as long as the Central Government has not notified another period. I know of no such notification, but I cannot rule one out, so the number should be a setting that can be changed and not a fixed constant.",
+    "settled": "settled",
+    "readings": [
+      "Seven days apply unless and until the Central Government notifies another period; from then on the notified period applies."
+    ],
+    "reasons": "Para 65(8) gives the bank seven days 'or ... such period as may be notified by the Central Government'. The second half has effect only once there is a notification; until then the only period that exists is seven days. The mere possibility of a notification is not a second reading of the clause, but a fact to be checked. The history fits the rule's versions: the older copy of PML Rule 9(1D) here says 'as soon as possible'; the RBI brought in the seven days on 6 November 2024 to match the PML amendment of 19 July 2024; and the 2025 direction repeats them. The insurance regulator's circular of August 2024 only points to Rule 9(1D) and names no other period. If a longer period has been notified, the rule would accuse wrongly; if a shorter one, it would miss breaches.",
+    "quotes": [
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "the bank shall within seven days or within such period as may be notified by the Central Government, furnish the updated information to CKYCR"
+      },
+      {
+        "file": "india/pml-rules-2005-before-2024-amendment.txt",
+        "text": "shall as soon as possible furnish the updated information to the Central KYC Records Registry"
+      },
+      {
+        "file": "india/insurance-regulator-on-2024-pml-amendment.txt",
+        "text": "Insurers shall furnish the updated information to the CKYCR as per Rule 9(1D)."
+      }
+    ],
+    "from_memory": "I recall that Rule 9(1D), as amended by G.S.R. 419(E) of 19 July 2024, has the same words as para 65(8). I know of no notification fixing another period under it. I am fairly sure of this for the first months after the amendment and much less sure for 2025 and 2026; my not knowing of one does not prove that there is none.",
+    "against": "The period depends on a government act that the team has not checked, and a program that follows a longer notified period would be accused wrongly. Under the team's strict policy one could therefore hold the rule back until the check is done.",
+    "rule_verdict": "right",
+    "rule_change": "Make the 7 a parameter with a start date, as is done for the versions of the rule, and name the open point under 'omitted': another period notified by the Central Government.",
+    "confidence": "medium",
+    "ask": "Search the Gazette of India (Ministry of Finance, Department of Revenue) for notifications under Rule 9(1D) of the PML Rules since 19 July 2024, and the notices of CERSAI, which runs the registry."
+  },
+  {
+    "question": 6,
+    "rule": "otp-credit-cap",
+    "answer": "Yes, the two-lakh cap ends once full customer due diligence is complete, because the account is then converted into an ordinary one. Credits from before that day no longer count towards anything, but a breach of the cap before that day remains a breach.",
+    "settled": "settled",
+    "readings": [
+      "The cap is a condition of accounts that rest only on Aadhaar OTP e-KYC; it falls away for the future once the customer has been fully identified."
+    ],
+    "reasons": "Para 25 sets the conditions for accounts opened by OTP e-KYC without a face-to-face meeting. They make up for weak identification: a balance limit, a credit limit, a loan limit and a life of one year. Clause (6) lets the account go on beyond a year if the bank carries out identification under para 23 or by video (paras 26 and 27), and para 26(2) calls this 'conversion of existing accounts'. A converted account that still carried the limits for good would not be converted. Clause (3) likewise suspends operation only until due diligence is complete. Para 42(3)(vi) shows the same idea from the other side: OTP e-KYC used merely to update an existing customer does not bring in the conditions of para 25. Due diligence is done per customer and not per account (para 17(6)), so all of that customer's deposit accounts are freed together. After conversion there is no cap left against which an annual total could be measured, so the earlier credits are irrelevant. The rule applies only to accounts whose due diligence is not complete, as its input text says, and within that scope it is right.",
+    "quotes": [
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "Conversion of existing accounts opened in non-face-to-face mode using Aadhaar OTP based e-KYC authentication as per paragraph 25."
+      },
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "to operate for more than one year unless it carries out identification as per paragraph 23 or as per paragraphs 26 and 27 (V-CIP)"
+      },
+      {
+        "file": "india/kyc-2025-in-force.txt",
+        "text": "The aggregate of all credits in a financial year, in all the deposit accounts taken together, shall not exceed Rupees Two Lakh."
+      }
+    ],
+    "from_memory": "That the Indian financial year runs from 1 April to 31 March.",
+    "against": "Clause (4) says nothing about ending, while clause (3) expressly ends with due diligence, and para 25 speaks of accounts 'opened using' OTP e-KYC, which stays true for ever. Taken literally, the yearly cap could last, at least to the end of that financial year. This would make conversion nearly pointless, so I do not regard it as a reasonable reading.",
+    "rule_verdict": "right",
+    "rule_change": "The formula can stay. Add an input 'cdd_complete' (full due diligence of the customer was complete when the credit was made) and return ANYTHING when it is true. At present this condition is only in the description of 'fy_credits', where it is easily missed, and a program that rightly lifts the cap could be blamed.",
+    "confidence": "high",
+    "ask": ""
+  },
+  {
+    "question": 7,
+    "rule": "excess-payment-allocation",
+    "answer": "While the deferred interest period runs, that balance counts as having a rate of zero, so it is normally paid last; only in the last two billing cycles before the period ends is it paid first. Both encodings get the last two cycles right, but before that they rank the balance by its stated rate, which is wrong.",
+    "settled": "settled",
+    "readings": [
+      "Before the last two billing cycles the deferred balance ranks at a rate of zero; in the last two it comes first and the rest follows by descending rate; at any time the issuer may instead follow the consumer's request."
+    ],
+    "reasons": "Section 1026.53(b)(1)(i) sends the excess by descending rate, except that in the last two cycles the deferred balance comes first. Comment 53-4 says which rate to use for that balance: it 'must be treated as a balance with an annual percentage rate of zero'. Its example has two balances at 15%: the ordinary purchases are paid first until the last two cycles. Comment 53-5.v.A works the same case through, month by month. Section 1026.53(b)(1)(ii) allows a consumer request to be followed at any time in the period. In both encodings the order comes from balance_x_apr, which the interface defines as the 'annual percentage rate applicable' to the balance, that is, the stated rate. At cycle position 3 or more, a deferred balance at 24% is therefore put first, and a correct program that pays it last is blamed, while one that wrongly pays it first passes. Encoding a does this in _by_rank and encoding b in _required_order. The probes with the deferred balance A hide the error, because A has the lowest rate anyway. The counting of the last two cycles also needs care: under comment 53(b)-2 a cycle in which the program expires before the payment due date is not one of the two, yet payments made in it before expiry still go first to the deferred balance. With expiry on June 15 and a due date of June 25, that covers April, May and June 1-14, which is three cycles under the present definition.",
+    "quotes": [
+      {
+        "file": "us/1026.53-official-interpretation.txt",
+        "text": "that balance must be treated as a balance with an annual percentage rate of zero for purposes of § 1026.53 during that period of time"
+      },
+      {
+        "file": "us/1026.53-official-interpretation.txt",
+        "text": "the remaining $200 to the deferred interest balance (which is treated as a balance with a rate of zero)"
+      },
+      {
+        "file": "us/1026.53-official-interpretation.txt",
+        "text": "a billing cycle does not constitute one of the two billing cycles immediately preceding expiration of a deferred interest or similar program if the expiration date for the program precedes the payment due date in that billing cycle"
+      },
+      {
+        "file": "us/1026.53-regulation.txt",
+        "text": "during the two billing cycles immediately preceding expiration of the specified period, the excess amount must be allocated first to the balance subject to the deferred interest or similar program"
+      }
+    ],
+    "from_memory": "The Truth in Lending Act protects a creditor that follows the Official Interpretations in good faith (15 U.S.C. 1640(f)). A program that uses the zero rate can therefore hardly be blamed, whatever one makes of the bare text of the section.",
+    "against": "The section itself speaks only of the 'applicable annual percentage rate' and does not mention zero; interest does accrue at the stated rate. But the Official Interpretations settle the point with 'must' and a worked example.",
+    "rule_verdict": "wrong",
+    "rule_change": "In both encodings, when deferred_interest_balance is not 'none' and the position is above 2, set that balance's rate to 0 before ranking, also for the part of a payment that a consumer request leaves over. It then ties with any genuine 0% balance, which the code already handles. Redefine cycle_position_before_expiration: if the program expires before the payment due date of a cycle, that cycle is not counted; the two cycles before it are 1 and 2, and a payment made in it before expiry also gets position 1. Add probes in which the deferred balance has the highest stated rate at positions 3 and 4.",
+    "confidence": "high",
+    "ask": ""
+  },
+  {
+    "question": 8,
+    "rule": "over-limit-fee-2",
+    "answer": "If the balance is brought under the limit by the due date and does not go over again, no fee may be charged for that cycle, even though the account began the cycle over the limit. If a new transaction takes it over the limit again in that cycle, one fee may be charged for the new transaction; if only fees or interest charged in that cycle take it over, none may be. Both encodings miss the first case.",
+    "settled": "settled",
+    "readings": [
+      "From the second cycle on, a fee for the same over-the-limit transaction requires that the balance was not brought below the limit by that cycle's payment due date; a new over-the-limit transaction starts afresh."
+    ],
+    "reasons": "Section 1026.56(j)(1)(i) seems at first to use the due-date test only for the cap of three cycles. Comment 56(j)-2.ii shows that it applies earlier: the consumer goes over in December and brings the balance down by the February due date, with no further transactions; the issuer may charge for December and January but 'may not charge' for February. At that point only two fees have been charged, so the cap of three is not the reason. The same must hold when one fee has been charged and the balance comes down in the very next cycle. GOING OVER AGAIN: comment 56(j)-2.iii allows fees for a new transaction because the consumer 'has obtained an additional extension of credit', and still only one fee per cycle. If the new excess comes solely from fees or interest charged as part of the plan during that cycle, (j)(4) forbids the fee. THE ENCODINGS: both look at the balance on the due dates only when earlier_fee_cycles is 3 or more. With one or two earlier fees, a balance below the limit by the due date and no new transaction, they still allow a fee. They handle the (j)(4) case and the case of a new transaction correctly.",
+    "quotes": [
+      {
+        "file": "us/1026.56-official-interpretation.txt",
+        "text": "because the consumer's account balance was below the credit limit by the payment due date for the February billing cycle, the card issuer may not charge an over-the-limit fee for the February billing cycle"
+      },
+      {
+        "file": "us/1026.56-official-interpretation.txt",
+        "text": "Because the consumer has obtained an additional extension of credit which causes the consumer to exceed his credit limit, the card issuer may charge over-the-limit fees"
+      },
+      {
+        "file": "us/1026.56-regulation.txt",
+        "text": "if a consumer exceeds a credit limit solely because of fees or interest charged by the card issuer to the consumer's account during that billing cycle"
+      }
+    ],
+    "from_memory": "",
+    "against": "On its bare text (j)(1)(i) allows a fee if the limit 'was exceeded during the billing cycle', which is true of the first days of the cycle, and it ties the due date only to the cap of three cycles. The comment decides the very case the other way.",
+    "rule_verdict": "too lax",
+    "rule_change": "In every reading of both encodings, also allow no fee when earlier_fee_cycles >= 1 and balance_last_due_date < credit_limit and not new_transaction_last_cycle. Say in the interface that 'the most recent billing cycle' is the cycle the fee decision is for; at present it can also be read as the one before, and the new test would then look at the wrong due date. To be safe, exempt over_limit_cause 'non_plan_charges_alone', which no example covers. Add probes with earlier_fee_cycles 1 and 2 and the balance below, at and above the limit.",
+    "confidence": "high",
+    "ask": ""
+  },
+  {
+    "question": 9,
+    "rule": "initial-notice-fee-content",
+    "answer": "Yes, when the fee varies the notice may say 'up to' the highest amount; the official model form does exactly that. An exact statement of each amount is allowed too, but a stated maximum below what the bank actually charges is not.",
+    "settled": "settled",
+    "readings": [
+      "The notice must give the dollar amount, and for a fee that varies this may be done by stating 'up to' the highest amount that may be charged."
+    ],
+    "reasons": "Section 1026.56(e)(1)(i) asks for 'the dollar amount of any fees or charges'. Comment 56(e)-1 refers to Model Forms G-25(A) and G-25(B) for how to disclose the amount, and both say 'a fee of up to $35'. The comment is addressed to every issuer and not only to those using the model form, so the wording is open to a notice in any format. The figure must be the issuer's own highest fee. The rule requires the stated amount to equal the single fee_amount that is assessed. With a form of kind 'other', a notice saying 'up to $35' is therefore blamed when the fee charged was $25, although it follows the official wording.",
+    "quotes": [
+      {
+        "file": "us/model-forms-G25.txt",
+        "text": "If you have over-the-credit limit coverage and you go over your credit limit, we will charge you a fee of up to $35."
+      },
+      {
+        "file": "us/1026.56-official-interpretation.txt",
+        "text": "See Model Forms G-25(A) and G-25(B) for guidance on how to disclose the amount of the over-the-limit fee."
+      },
+      {
+        "file": "us/1026.56-regulation.txt",
+        "text": "The dollar amount of any fees or charges assessed by the card issuer on a consumer's account for an over-the-limit transaction"
+      }
+    ],
+    "from_memory": "Section 1026.52(b), which is not in this folder, makes these fees vary by nature: it allows a higher amount for a repeated violation within the next six billing cycles, and it limits the fee to the dollar amount by which the limit was exceeded. That is why an 'up to' statement makes sense.",
+    "against": "The section says 'the dollar amount', and 'up to' does not tell the consumer what the next fee will be. But the agency's own form uses the phrase and the comment points to it.",
+    "rule_verdict": "too strict",
+    "rule_change": "Replace fee_amount by highest_fee, the highest fee the issuer may assess for an over-the-limit transaction under its terms, and add an output for the wording: 'exact', 'up_to' or 'each_amount'. Accept 'up_to' with disclosed_fee equal to highest_fee, whatever smaller fee was charged in a given case; accept 'exact' when the fee does not vary; accept a list of all amounts. Blame a stated maximum below highest_fee. Do not blame an 'up to' figure above highest_fee without a closer look: it is misleading, but the words remain literally true.",
+    "confidence": "high",
+    "ask": ""
+  },
+  {
+    "question": 10,
+    "rule": "initial-notice-rate-content",
+    "answer": "Yes. The increased rate in this notice must be expressed as an annual percentage rate, and the tolerance of one eighth of a percentage point up or down applies to it; the Official Interpretations name section 1026.56 expressly.",
+    "settled": "settled",
+    "readings": [
+      "The stated annual rate is accurate if it is within 0.125 percentage points above or below the exact annual rate, however it is rounded."
+    ],
+    "reasons": "Section 1026.56(e)(1)(ii) requires the increased periodic rate 'expressed as an annual percentage rate'. Section 1026.14(b) lists 1026.56 among the sections whose rate is the periodic rate multiplied by the number of periods in a year. Section 1026.14(a) counts a rate as accurate if it is not more than one eighth of a point off. Comment 14(a)-1 applies this to 'any required disclosure' and lists 1026.56 again. Comment 14(a)-2 allows any rounding within the tolerance: 14.33333% may be shown as 14.3% or 14 1/4%, but not as 14.2%. Both encodings accept only the exact rate or the rate rounded to two or more decimals. They wrongly blame, for example, 29.9 or 30 for an exact rate of 29.99.",
+    "quotes": [
+      {
+        "file": "us/1026.14-official-interpretation.txt",
+        "text": "The tolerance of 1/8th of 1 percentage point above or below the annual percentage rate applies to any required disclosure of the annual percentage rate."
+      },
+      {
+        "file": "us/1026.14-regulation.txt",
+        "text": "An annual percentage rate shall be considered accurate if it is not more than 1/8th of 1 percentage point above or below the annual percentage rate determined in accordance with this section."
+      },
+      {
+        "file": "us/1026.56-regulation.txt",
+        "text": "Any increased periodic rate(s) (expressed as an annual percentage rate(s)) that may be imposed on the account as a result of an over-the-limit transaction"
+      }
+    ],
+    "from_memory": "",
+    "against": "The model form prints the penalty rate as XX.XX%, which suggests two decimals, and the increased rate is a known contract figure that needs no estimate. Neither point displaces a tolerance that is expressly extended to this section.",
+    "rule_verdict": "too strict",
+    "rule_change": "In both encodings replace the 'exact' and 'rounded' tests by abs(disclosed_rate - increased_yearly_rate) <= 0.125, both ends included. Define increased_yearly_rate as the unrounded periodic rate multiplied by the number of periods in a year (1026.14(b)). Keep the requirement that the basis is annual. Add probes at 0.125 and just beyond it, on both sides.",
+    "confidence": "high",
+    "ask": ""
+  }
+]
