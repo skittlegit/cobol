@@ -25,5 +25,5 @@ it produce no proven findings until its PDF is saved here and pinned.
 
 `../text/*.jsonl` holds the text of each PDF split by paragraph, one record per
 chunk with its paragraph number, version and effective date. It was extracted
-from these PDFs on `master` (commit 0256a33d) and is kept as data; it is not
+from these PDFs on `master` (commit 548240fd) and is kept as data; it is not
 regenerated on this branch.
