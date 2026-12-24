@@ -70,3 +70,12 @@ def test_a_wrong_encoding_fails_the_key(pack, tmp_path):  # noqa: F811
     assert result["wrong"][0]["rule"] == "credit-limit"
     assert result["encodings differ on"] == ["credit-limit"]
     assert result["wrong"][0]["b"] == "allowed"
+
+
+def test_the_committed_rules_pass_every_worked_example(monkeypatch):
+    """Since A25. Comparing the encodings is slow and is not needed here."""
+    monkeypatch.setattr(answer_key.intake, "disagreements", lambda *a: [])
+    regz = packs.load("regz")
+    found = answer_key.score(regz)
+    assert found["wrong"] == []
+    assert found["right"] == packs._json(regz.folder / "score.json")["right"]

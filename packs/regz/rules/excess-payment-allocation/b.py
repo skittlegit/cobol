@@ -1,9 +1,11 @@
-from rulekit import Allowed, Rule, Var
+from rulekit import Allowed, Rule, Var, exactly
 
 from decimal import Decimal
+from typing import Any
 
+D = Decimal
+ZERO = Decimal("0")
 BALANCES = ("balance_a", "balance_b", "balance_c")
-WHICH = ("none",) + BALANCES
 
 INPUTS = (
     Var("credit_card_account", "bool"),
@@ -17,260 +19,264 @@ INPUTS = (
     Var("balance_b_apr", "pct"),
     Var("balance_c_amount", "amount"),
     Var("balance_c_apr", "pct"),
-    Var("deferred_interest_balance", "enum", WHICH),
+    Var("deferred_interest_balance", "enum", ("none",) + BALANCES),
     Var("cycle_position_before_expiration", "int"),
-    Var("secured_balance", "enum", WHICH),
+    Var("secured_balance", "enum", ("none",) + BALANCES),
     Var("consumer_requested_allocation", "bool"),
     Var("issuer_opts_to_follow_request", "bool"),
     Var("requested_to_balance_a", "amount"),
     Var("requested_to_balance_b", "amount"),
     Var("requested_to_balance_c", "amount"),
 )
+OUTPUTS = tuple(f"excess_to_{b}" for b in BALANCES)
 
-ZERO = Decimal("0")
+
+def _covered(x: dict[str, Any]) -> bool:
+    return (
+        x["credit_card_account"]
+        and x["open_end_consumer_plan"]
+        and not x["home_secured"]
+        and x["payment_amount"] > x["required_minimum_payment"]
+    )
 
 
-def _required_order(x):
-    """The balances in the order they must be paid, as groups; balances with
-    the same rate share a group, since the text does not order them."""
-    first = []
-    rest = list(BALANCES)
+def _request(x: dict[str, Any]) -> dict[str, Decimal]:
+    """The part of the consumer's request the issuer may and does follow."""
+    if not (x["consumer_requested_allocation"] and x["issuer_opts_to_follow_request"]):
+        return {}
+    if x["deferred_interest_balance"] != "none":  # (b)(1)(ii): any balance
+        names = BALANCES
+    elif x["secured_balance"] != "none":  # (b)(2): only the secured balance
+        names = (x["secured_balance"],)
+    else:
+        return {}
+    caps = {b: min(x[f"requested_to_{b}"], x[f"{b}_amount"]) for b in names}
+    return {b: cap for b, cap in caps.items() if cap > 0}
+
+
+def _order(x: dict[str, Any], last_two_rule: bool) -> list[list[str]]:
+    """Balances in the order they are to be paid; equal rates share a group."""
     deferred = x["deferred_interest_balance"]
-    if deferred != "none" and x["cycle_position_before_expiration"] in (1, 2):
-        first = [[deferred]]
-        rest.remove(deferred)
-    rates = sorted({x[f"{b}_apr"] for b in rest}, reverse=True)
-    return first + [[b for b in rest if x[f"{b}_apr"] == rate] for rate in rates]
-
-
-def _in_order(pool, owed, order):
-    """(least, most) for each balance when `pool` is paid out in `order`."""
-    spans = {}
-    for group in order:
-        total = sum((owed[b] for b in group), ZERO)
-        paid = min(pool, total)
-        for b in group:
-            others = total - owed[b]
-            spans[b] = (max(ZERO, paid - others), min(owed[b], paid))
-        pool -= paid
-    # Anything left when every balance is paid in full may be put anywhere.
-    return {b: (least, most + pool) for b, (least, most) in spans.items()}
-
-
-def _as_requested(pool, owed, order, asked):
-    """(least, most) for each balance when the amounts in `asked` are followed
-    and whatever the request does not cover is paid out in `order`."""
-    wanted = {b: min(asked[b], owed[b]) for b in BALANCES}
-    total = sum(wanted.values(), ZERO)
-    if total > pool:  # more was asked for than there is to allocate
-        return {
-            b: (max(ZERO, pool - (total - wanted[b])), min(wanted[b], pool))
-            for b in BALANCES
-        }
-    left = {b: owed[b] - wanted[b] for b in BALANCES}
-    rest = _in_order(pool - total, left, order)
-    return {b: (wanted[b] + rest[b][0], wanted[b] + rest[b][1]) for b in BALANCES}
-
-
-def _within(spans):
-    texts = []
-    for least, most in spans:
-        text = f"= {least}" if least == most else f"from {least} to {most}"
-        if text not in texts:
-            texts.append(text)
-    return Allowed(
-        lambda value: any(least <= value <= most for least, most in spans),
-        " or ".join(texts),
-    )
-
-
-def _rate_order_with_request_options(x):
+    groups: list[list[str]] = []
+    rest = list(BALANCES)
     if (
-        not x["credit_card_account"]
-        or not x["open_end_consumer_plan"]
-        or x["home_secured"]
+        last_two_rule
+        and deferred != "none"
+        and x["cycle_position_before_expiration"] in (1, 2)
     ):
-        return {}
-    pool = x["payment_amount"] - x["required_minimum_payment"]
-    if pool <= 0:
-        return {}
+        groups.append([deferred])
+        rest.remove(deferred)
+    rates = {b: ZERO if b == deferred else x[f"{b}_apr"] for b in rest}
+    for rate in sorted(set(rates.values()), reverse=True):
+        groups.append([b for b in rest if rates[b] == rate])
+    return groups
+
+
+def _between(low: Decimal, high: Decimal) -> Allowed:
+    if low == high:
+        return exactly(low)
+    return Allowed(lambda value: low <= value <= high, f"from {low} to {high}")
+
+
+def _allocate(
+    x: dict[str, Any], request: dict[str, Decimal], order: list[list[str]]
+) -> dict[str, Allowed]:
+    """Pay the request, then the groups in order. The text does not say how to
+    divide an amount too small for a whole group (equal rates, or a request for
+    more than the excess), nor where an excess above all balances goes, so
+    those give a range."""
+    left = x["payment_amount"] - x["required_minimum_payment"]
     owed = {b: x[f"{b}_amount"] for b in BALANCES}
-    order = _required_order(x)
-    lawful = [_in_order(pool, owed, order)]
-    if x["consumer_requested_allocation"] and x["issuer_opts_to_follow_request"]:
-        asked = {b: x[f"requested_to_{b}"] for b in BALANCES}
-        # (b)(1)(ii): any requested allocation, if a balance is under a
-        # deferred interest or similar program.
-        if x["deferred_interest_balance"] != "none":
-            lawful.append(_as_requested(pool, owed, order, asked))
-        # (b)(2): only what was requested for the secured balance.
-        secured = x["secured_balance"]
-        if secured != "none":
-            asked_secured = {b: asked[b] if b == secured else ZERO for b in BALANCES}
-            lawful.append(_as_requested(pool, owed, order, asked_secured))
-    return {
-        f"excess_to_{b}": _within([spans[b] for spans in lawful]) for b in BALANCES
-    }
+    low = {b: ZERO for b in BALANCES}
+    high = {b: ZERO for b in BALANCES}
+    steps: list[dict[str, Decimal] | list[str]] = [request, *order]
+    for step in steps:
+        caps = step if isinstance(step, dict) else {b: owed[b] for b in step}
+        total = sum(caps.values(), ZERO)
+        if left >= total:
+            for b, cap in caps.items():
+                low[b] += cap
+                high[b] += cap
+                owed[b] -= cap
+            left -= total
+        else:
+            for b, cap in caps.items():
+                low[b] += max(ZERO, left - (total - cap))
+                high[b] += min(cap, left)
+            left = ZERO
+            break
+    return {f"excess_to_{b}": _between(low[b], high[b] + left) for b in BALANCES}
 
 
-BASE = {
-    "credit_card_account": True,
-    "open_end_consumer_plan": True,
-    "home_secured": False,
-    "payment_amount": Decimal("250.00"),
-    "required_minimum_payment": Decimal("50.00"),
-    "balance_a_amount": Decimal("300.00"),
-    "balance_a_apr": Decimal("12"),
-    "balance_b_amount": Decimal("150.00"),
-    "balance_b_apr": Decimal("24"),
-    "balance_c_amount": Decimal("100.00"),
-    "balance_c_apr": Decimal("18"),
-    "deferred_interest_balance": "none",
-    "cycle_position_before_expiration": 0,
-    "secured_balance": "none",
-    "consumer_requested_allocation": False,
-    "issuer_opts_to_follow_request": False,
-    "requested_to_balance_a": Decimal("0.00"),
-    "requested_to_balance_b": Decimal("0.00"),
-    "requested_to_balance_c": Decimal("0.00"),
-}
+def _request_then_last_two(x: dict[str, Any]) -> dict[str, Allowed]:
+    if not _covered(x):
+        return {}
+    return _allocate(x, _request(x), _order(x, True))
 
 
-def _probes():
-    changes = [
-        {},
-        {"credit_card_account": False},
-        {"open_end_consumer_plan": False},
-        {"home_secured": True},
+def _request_then_general(x: dict[str, Any]) -> dict[str, Allowed]:
+    if not _covered(x):
+        return {}
+    request = _request(x)
+    return _allocate(x, request, _order(x, not request))
+
+
+def _request_never_binds(x: dict[str, Any]) -> dict[str, Allowed]:
+    if not _covered(x):
+        return {}
+    return _allocate(x, {}, _order(x, True))
+
+
+def _valid(x: dict[str, Any]) -> bool:
+    amounts = [
+        x[name]
+        for name in (v.name for v in INPUTS if v.kind in ("amount", "pct"))
     ]
-    # No excess, then an excess that just fails to fill, fills and overfills
-    # each balance in turn (B 150, then C 100, then A 300).
-    for payment in (
-        "49.99", "50.00", "50.01",
-        "199.99", "200.00", "200.01",
-        "299.99", "300.00", "300.01",
-        "599.99", "600.00", "600.01",
-    ):
-        changes.append({"payment_amount": Decimal(payment)})
-    # Rates just below, at and just above another balance's rate.
-    for rate in ("17.99", "18", "18.01", "23.99", "24", "24.01"):
-        changes.append({"balance_a_apr": Decimal(rate)})
-    changes.append(
-        {
-            "balance_a_apr": Decimal("18"),
-            "balance_b_apr": Decimal("18"),
-            "balance_c_apr": Decimal("18"),
-        }
-    )
-    # No such balance.
-    changes.append({"balance_b_amount": Decimal("0.00")})
-    # Deferred interest: the last two cycles, and the one before them.
-    for deferred in BALANCES:
-        for position in (1, 2, 3, 4):
-            changes.append(
-                {
-                    "deferred_interest_balance": deferred,
-                    "cycle_position_before_expiration": position,
-                }
-            )
-    # In the last two cycles, with something left after the deferred balance.
-    for payment in ("349.99", "350.00", "350.01", "500.01"):
-        changes.append(
-            {
-                "payment_amount": Decimal(payment),
-                "deferred_interest_balance": "balance_a",
-                "cycle_position_before_expiration": 2,
-            }
-        )
-    # Requests: whether one was made, whether it is followed, and whether
-    # there is a deferred interest or secured balance that lets it be.
-    programs = [
-        {},
-        {
-            "deferred_interest_balance": "balance_c",
-            "cycle_position_before_expiration": 1,
-        },
-        {
-            "deferred_interest_balance": "balance_c",
-            "cycle_position_before_expiration": 2,
-        },
-        {
-            "deferred_interest_balance": "balance_c",
-            "cycle_position_before_expiration": 3,
-        },
-        {"secured_balance": "balance_a"},
-        {"secured_balance": "balance_b"},
-        {
-            "deferred_interest_balance": "balance_c",
-            "cycle_position_before_expiration": 2,
-            "secured_balance": "balance_a",
-        },
-    ]
-    requests = [
-        ("200.00", "0.00", "0.00"),  # all of the excess to one balance
-        ("120.00", "0.00", "80.00"),  # all of it, split
-        ("60.00", "0.00", "0.00"),  # part of it
-        ("200.01", "0.00", "0.00"),  # more than the excess
-    ]
-    for program in programs:
-        for a, b, c in requests:
-            for followed in (True, False):
-                changes.append(
-                    {
-                        **program,
-                        "consumer_requested_allocation": True,
-                        "issuer_opts_to_follow_request": followed,
-                        "requested_to_balance_a": Decimal(a),
-                        "requested_to_balance_b": Decimal(b),
-                        "requested_to_balance_c": Decimal(c),
-                    }
-                )
-    return [{**BASE, **change} for change in changes]
-
-
-def _valid(x):
-    amounts = [x["payment_amount"], x["required_minimum_payment"]]
-    amounts += [x[f"{b}_amount"] for b in BALANCES]
-    amounts += [x[f"{b}_apr"] for b in BALANCES]
-    requested = [x[f"requested_to_{b}"] for b in BALANCES]
-    if any(amount < 0 for amount in amounts + requested):
+    if any(a < 0 for a in amounts):
         return False
-    # A position is given exactly when a program is running.
     position = x["cycle_position_before_expiration"]
     if position < 0:
         return False
     if (x["deferred_interest_balance"] == "none") != (position == 0):
         return False
-    # Requested amounts need a request.
-    if not x["consumer_requested_allocation"] and any(r != 0 for r in requested):
+    if not x["consumer_requested_allocation"] and any(
+        x[f"requested_to_{b}"] != 0 for b in BALANCES
+    ):
         return False
     return True
+
+
+BASE: dict[str, Any] = {
+    "credit_card_account": True,
+    "open_end_consumer_plan": True,
+    "home_secured": False,
+    "payment_amount": D("300.00"),
+    "required_minimum_payment": D("50.00"),
+    "balance_a_amount": D("100.00"),
+    "balance_a_apr": D("20"),
+    "balance_b_amount": D("200.00"),
+    "balance_b_apr": D("15"),
+    "balance_c_amount": D("300.00"),
+    "balance_c_apr": D("10"),
+    "deferred_interest_balance": "none",
+    "cycle_position_before_expiration": 0,
+    "secured_balance": "none",
+    "consumer_requested_allocation": False,
+    "issuer_opts_to_follow_request": False,
+    "requested_to_balance_a": D("0.00"),
+    "requested_to_balance_b": D("0.00"),
+    "requested_to_balance_c": D("0.00"),
+}
+
+
+def _probes() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+
+    def add(**changes: Any) -> None:
+        out.append({**BASE, **changes})
+
+    # Around the minimum, then around each point where a balance is paid off.
+    for payment in (
+        "49.99", "50.00", "50.01",
+        "149.99", "150.00", "150.01",
+        "300.00",
+        "349.99", "350.00", "350.01",
+        "649.99", "650.00", "650.01", "700.00",
+    ):
+        add(payment_amount=D(payment))
+
+    # Scope.
+    add(credit_card_account=False)
+    add(open_end_consumer_plan=False)
+    add(home_secured=True)
+
+    # Order of rates: reversed, a hair apart, equal; and a missing balance.
+    add(balance_a_apr=D("10"), balance_c_apr=D("20"))
+    for apr in ("14.99", "15", "15.01"):
+        for payment in ("120.00", "300.00", "350.00", "400.00"):
+            add(balance_a_apr=D(apr), payment_amount=D(payment))
+    add(balance_a_apr=D("15"), balance_c_apr=D("15"))
+    add(balance_a_amount=D("0.00"))
+    add(balance_b_amount=D("0.00"), balance_c_amount=D("0.00"))
+
+    # Deferred interest: last two cycles and before, whatever the stated rate.
+    for deferred in BALANCES:
+        for position in (1, 2, 3, 4):
+            for payment in ("120.00", "300.00", "500.00"):
+                add(
+                    deferred_interest_balance=deferred,
+                    cycle_position_before_expiration=position,
+                    payment_amount=D(payment),
+                )
+    for position in (2, 3):
+        add(
+            deferred_interest_balance="balance_a",
+            cycle_position_before_expiration=position,
+            balance_c_apr=D("0"),
+            payment_amount=D("400.00"),
+        )
+
+    # Requests: followed or not, with a deferred, a secured, both or neither.
+    for deferred, position in (
+        ("none", 0),
+        ("balance_a", 1),
+        ("balance_a", 2),
+        ("balance_a", 3),
+        ("balance_c", 2),
+        ("balance_c", 3),
+    ):
+        for secured in ("none", "balance_b", "balance_c"):
+            for follow in (True, False):
+                # Below, equal to and above the excess of 250; above a balance.
+                for a, b, c in (
+                    ("0.00", "0.00", "100.00"),
+                    ("0.00", "50.00", "199.99"),
+                    ("0.00", "50.00", "200.00"),
+                    ("0.00", "50.00", "200.01"),
+                    ("0.00", "0.00", "250.00"),
+                    ("0.00", "200.01", "0.00"),
+                    ("150.00", "0.00", "0.00"),
+                ):
+                    add(
+                        deferred_interest_balance=deferred,
+                        cycle_position_before_expiration=position,
+                        secured_balance=secured,
+                        consumer_requested_allocation=True,
+                        issuer_opts_to_follow_request=follow,
+                        requested_to_balance_a=D(a),
+                        requested_to_balance_b=D(b),
+                        requested_to_balance_c=D(c),
+                    )
+    add(secured_balance="balance_c")
+    return out
 
 
 VERSIONS: list[Rule] = [
     Rule(
         id="excess-payment-allocation",
         record="1026.53(a)#1",
-        cite="12 CFR 1026.53(a) and (b)",
+        cite="12 CFR 1026.53(a), (b)(1)(i)",
         effective="2026-12-18",
         inputs=INPUTS,
-        outputs=tuple(f"excess_to_{b}" for b in BALANCES),
+        outputs=OUTPUTS,
         readings={
-            "required_order_unless_request_option_used": (
-                _rate_order_with_request_options
+            "a followed request is paid first, and in the last two cycles what "
+            "it leaves over goes first to the deferred interest balance": (
+                _request_then_last_two
             ),
+            "a followed request replaces the last-two-cycles rule, and what it "
+            "leaves over goes by rate with the deferred interest balance at "
+            "zero": _request_then_general,
+            "following a request is only an option, so the allocation required "
+            "without a request always complies": _request_never_binds,
         },
         probes=_probes,
         valid=_valid,
         source="primary",
         notes=(
-            "Balances with the same rate may share an amount in any way. "
-            "Following a request is an option, so the required order stays "
-            "lawful when the issuer opts to follow one; what a request leaves "
-            "uncovered goes in the required order. Each output is tested on its "
-            "own, so where more than one split is lawful, a mix of two lawful "
-            "splits is not caught. Without a deferred interest or secured "
-            "balance, a request changes nothing."
+            "Balances with equal rates may share an amount in any way. A "
+            "request without a deferred interest balance can be followed only "
+            "for the secured balance."
         ),
     )
 ]

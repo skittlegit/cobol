@@ -68,7 +68,7 @@
   },
   "dormant-closure": {
     "inputs": {
-      "last_used": "Day the card was last used.",
+      "last_used": "Day of the last financial transaction or process the cardholder started (a statement, a PIN change, a change of transaction controls). Other calls to customer care, and fees or interest the bank posts, are not use.",
       "check_date": "Day of the check.",
       "intimated": "The issuer has told the cardholder it will close the card.",
       "days_since_intimation": "Days since that intimation (0 if none).",
@@ -113,10 +113,10 @@
   },
   "interest-base": {
     "inputs": {
-      "outstanding": "Outstanding amount before any adjustment.",
-      "payments": "Payments credited before the days the interest is for.",
-      "refunds": "Refunds credited.",
-      "reversals": "Reversed transactions credited.",
+      "outstanding": "Outstanding amount before any adjustment, of the whole account, with every due a payment may be applied to. If only the balances that bear interest are given, the payments are the part applied to those.",
+      "payments": "Payments credited before the days the interest is for. Where one is credited during the period, the days before and after it are separate runs.",
+      "refunds": "Refunds credited before the days the interest is for, each counted once; not one paid to the cardholder's bank account.",
+      "reversals": "Reversed transactions credited before the days the interest is for, each counted once.",
       "rate_pct": "Interest rate for the period, in percent."
     },
     "outputs": {
@@ -207,7 +207,7 @@
     "outputs": {
       "action": [
         "enum",
-        "What the program does: 'hold' withholds disclosure of the default; 'within_sla' treats the status update as not yet overdue; 'sla_breached' flags it as overdue.",
+        "What the program does: 'hold' waits and sends no update; 'within_sla' treats the status update as not yet overdue; 'sla_breached' flags it as overdue.",
         [
           "hold",
           "within_sla",
@@ -242,7 +242,7 @@
   },
   "ckycr-update": {
     "inputs": {
-      "received_date": "Day the bank obtained additional or updated KYC information from an existing customer.",
+      "received_date": "Day the bank obtained additional or updated KYC information from an existing customer who already has a CKYCR record. An address the bank must still verify (42(3)(ii)) is left out.",
       "check_date": "Day of the check.",
       "uploaded": "The bank has furnished it to the CKYCR."
     },
@@ -328,7 +328,7 @@
   "otp-credit-cap": {
     "inputs": {
       "fy_credits": "Credits already made in this financial year, all deposit accounts together, in rupees. The accounts were opened with Aadhaar OTP e-KYC and CDD is not complete.",
-      "credit": "A new credit, in rupees."
+      "credit": "A new credit, in rupees, made while CDD is still not complete: once it is, the cap no longer applies."
     },
     "outputs": {
       "accepted": [
@@ -373,14 +373,14 @@
   },
   "small-account-period": {
     "inputs": {
-      "opened_date": "Day the small account was opened.",
+      "opened_date": "Day the small account was opened. The holder has not been fully identified since, or it is no longer a small account.",
       "check_date": "Day of the check.",
-      "ovd_applied": "The holder applied for an OVD, and gave evidence of it, within the first 12 months."
+      "ovd_applied": "The holder applied for an OVD within the first 12 months, and has given evidence of that by the day of the check."
     },
     "outputs": {
       "operational": [
         "bool",
-        "The program keeps the account operational."
+        "The program keeps the account operational, where only the periods of 28(4)(v) to (vii) could stop it: no suspicion, no limit exceeded, no missing proof of address, not closed by the holder."
       ]
     }
   },

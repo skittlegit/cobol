@@ -1,46 +1,40 @@
 from rulekit import Allowed, Rule, Var, exactly
 
 from decimal import Decimal
+from typing import Any
+
+D = Decimal
 
 FORMS = ("model_form_g25a", "model_form_g25b", "substantially_similar", "other")
-SAFE_HARBOR_FORMS = FORMS[:3]
 
 
-def _reading(form_is_enough, zero_may_be_stated):
-    def reading(x):
-        if form_is_enough and x["notice_form"] in SAFE_HARBOR_FORMS:
-            return {}
-        if x["fee_charged"]:
-            return {
-                "fee_disclosed": exactly(True),
-                "disclosed_fee": exactly(x["fee_amount"]),
-            }
-        if zero_may_be_stated:
-            # None: no amount is stated at all.
-            return {
-                "disclosed_fee": Allowed(
-                    lambda fee: fee is None or fee == 0, "= 0, or not stated"
-                )
-            }
-        return {"fee_disclosed": exactly(False)}
-
-    return reading
+def _own_highest_fee(x: dict[str, Any]) -> dict[str, Allowed]:
+    if x["fee_charged"]:
+        return {
+            "fee_disclosed": exactly(True),
+            "disclosed_fee": exactly(x["fee_amount"]),
+        }
+    # (e)(1): the notice holds only applicable items, and there is no fee.
+    return {"fee_disclosed": exactly(False)}
 
 
-def _probes():
-    cases = [
-        (True, Decimal("0.01")),
-        (True, Decimal("25.00")),
-        (True, Decimal("25.50")),
-        (True, Decimal("39.00")),
-        (False, Decimal("0.00")),
-        (False, Decimal("25.00")),  # amount not read
-    ]
-    return [
-        {"fee_charged": charged, "fee_amount": amount, "notice_form": form}
-        for charged, amount in cases
-        for form in FORMS
-    ]
+def _valid(x: dict[str, Any]) -> bool:
+    return not x["fee_charged"] or (
+        x["fee_amount"] is not None and x["fee_amount"] > 0
+    )
+
+
+def _probes() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for form in FORMS:
+        for amount in ("0.01", "25.00", "35.00", "38.50"):
+            out.append(
+                {"fee_charged": True, "fee_amount": D(amount), "notice_form": form}
+            )
+        out.append(
+            {"fee_charged": False, "fee_amount": D("0.00"), "notice_form": form}
+        )
+    return out
 
 
 VERSIONS: list[Rule] = [
@@ -56,22 +50,11 @@ VERSIONS: list[Rule] = [
         ),
         outputs=("fee_disclosed", "disclosed_fee"),
         readings={
-            "a model or similar form complies whatever is filled in; "
-            "with no fee, no amount may be stated": _reading(True, False),
-            "a model or similar form complies whatever is filled in; "
-            "with no fee, zero may be stated": _reading(True, True),
-            "a model or similar form complies only if filled in correctly; "
-            "with no fee, no amount may be stated": _reading(False, False),
-            "a model or similar form complies only if filled in correctly; "
-            "with no fee, zero may be stated": _reading(False, True),
+            "the notice states the card issuer's own highest fee, whatever the "
+            "form, and states no fee where none is charged": _own_highest_fee,
         },
         probes=_probes,
-        # A fee that is charged is more than zero.
-        valid=lambda x: not x["fee_charged"] or x["fee_amount"] > 0,
+        valid=_valid,
         source="primary",
-        notes=(
-            "Stating a fee when none is charged fails under (e)(1): only applicable "
-            "items are included and nothing else may be. Safe harbor: (e)(3)."
-        ),
     )
 ]

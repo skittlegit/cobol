@@ -1,58 +1,59 @@
 from rulekit import Allowed, Rule, Var, exactly
 
 from decimal import Decimal
+from typing import Any
+
+D = Decimal
 
 FORMS = ("model_form_g25a", "model_form_g25b", "substantially_similar", "other")
-SAFE_HARBOR_FORMS = FORMS[:3]
+TOLERANCE = Decimal("0.125")  # 12 CFR 1026.14(a), both ends included
 
 
-def _rounded(rate):
-    """The rate rounded to the nearest at two or more decimal places."""
-
-    def test(value):
-        if not isinstance(value, Decimal):
-            return False
-        places = max(2, -value.normalize().as_tuple().exponent)
-        return abs(value - rate) <= Decimal(5).scaleb(-(places + 1))
-
-    return Allowed(test, f"= {rate}, or that rounded to two or more decimals")
-
-
-def _reading(form_is_enough, rate_allowed):
-    def reading(x):
-        if form_is_enough and x["notice_form"] in SAFE_HARBOR_FORMS:
-            return {}
-        if not x["rate_increase_possible"]:
-            return {"rate_disclosed": exactly(False)}
+def _annual_rate_within_tolerance(x: dict[str, Any]) -> dict[str, Allowed]:
+    if x["rate_increase_possible"]:
+        low = x["increased_yearly_rate"] - TOLERANCE
+        high = x["increased_yearly_rate"] + TOLERANCE
         return {
             "rate_disclosed": exactly(True),
-            "disclosed_rate": rate_allowed(x["increased_yearly_rate"]),
+            "disclosed_rate": Allowed(
+                lambda value: low <= value <= high, f"from {low} to {high}"
+            ),
             "disclosed_rate_basis": exactly("annual"),
         }
+    # (e)(1): the notice holds only applicable items, and there is no increase.
+    return {"rate_disclosed": exactly(False)}
 
-    return reading
+
+def _valid(x: dict[str, Any]) -> bool:
+    return not x["rate_increase_possible"] or (
+        x["increased_yearly_rate"] is not None and x["increased_yearly_rate"] > 0
+    )
 
 
-def _probes():
-    cases = [
-        (True, Decimal("0.01")),
-        (True, Decimal("29.99")),
-        (True, Decimal("29.9916")),  # rounds down at two decimals
-        (True, Decimal("29.995")),  # halfway
-        (True, Decimal("29.9971")),  # rounds up at two decimals
-        (True, Decimal("30")),
-        (False, Decimal("0")),
-        (False, Decimal("29.99")),  # rate not read
-    ]
-    return [
-        {
-            "rate_increase_possible": possible,
-            "increased_yearly_rate": rate,
-            "notice_form": form,
-        }
-        for possible, rate in cases
-        for form in FORMS
-    ]
+def _probes() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for form in FORMS:
+        # Whole, two-decimal and unrounded rates, and rates an eighth of a
+        # point, and just more, from a whole figure.
+        for rate in (
+            "29.99", "30", "29.875", "29.874", "30.125", "30.126",
+            "29.98995", "0.10",
+        ):
+            out.append(
+                {
+                    "rate_increase_possible": True,
+                    "increased_yearly_rate": D(rate),
+                    "notice_form": form,
+                }
+            )
+        out.append(
+            {
+                "rate_increase_possible": False,
+                "increased_yearly_rate": D("0"),
+                "notice_form": form,
+            }
+        )
+    return out
 
 
 VERSIONS: list[Rule] = [
@@ -68,28 +69,14 @@ VERSIONS: list[Rule] = [
         ),
         outputs=("rate_disclosed", "disclosed_rate", "disclosed_rate_basis"),
         readings={
-            "a model or similar form complies whatever is filled in; "
-            "the annual rate is stated exactly": _reading(True, exactly),
-            "a model or similar form complies whatever is filled in; "
-            "the annual rate may be rounded to the nearest hundredth or finer": _reading(
-                True, _rounded
-            ),
-            "a model or similar form complies only if filled in correctly; "
-            "the annual rate is stated exactly": _reading(False, exactly),
-            "a model or similar form complies only if filled in correctly; "
-            "the annual rate may be rounded to the nearest hundredth or finer": _reading(
-                False, _rounded
+            "the notice states the card issuer's own increased rate as an "
+            "annual percentage rate within 0.125 of a point, whatever the "
+            "form, and states no increased rate where none may be imposed": (
+                _annual_rate_within_tolerance
             ),
         },
         probes=_probes,
-        # An increased rate is more than zero.
-        valid=lambda x: not x["rate_increase_possible"]
-        or x["increased_yearly_rate"] > 0,
+        valid=_valid,
         source="primary",
-        notes=(
-            "Stating an increased rate when none may be imposed fails under (e)(1): "
-            "only applicable items are included and nothing else may be. "
-            "Safe harbor: (e)(3)."
-        ),
     )
 ]

@@ -229,6 +229,7 @@
 ## excess-payment-allocation
 
 **Not approved.**
+Ruling by Claude (the A24 expert agent), on the user's instruction; not a person's ruling: While a deferred interest or similar program runs, its balance must be treated as a balance with an annual percentage rate of zero, whatever its stated rate, both under paragraph (a) and for any part of the excess that a consumer's request leaves over. Only during the two billing cycles immediately preceding expiration is the excess allocated first to that balance (official comments 53-4 and 53-5.v.A).
 
 > Except as provided in paragraph (b) of this section, when a consumer makes a payment in excess of the required minimum periodic payment for a credit card account under an open-end (not home-secured) consumer credit plan, the card issuer must allocate the excess amount first to the balance with the highest annual percentage rate and any remaining portion to the other balances in descending order based on the applicable annual percentage rate.
 > (para 1026.53(a))
@@ -243,14 +244,14 @@
 | home_secured | Whether the plan is home-secured. |
 | payment_amount | Amount of the consumer's payment. |
 | required_minimum_payment | Required minimum periodic payment for the billing cycle. |
-| balance_a_amount | Amount owed on balance A just before any payment above the required minimum is allocated; zero if there is no such balance. The letters A, B and C are labels only and imply no order. |
-| balance_a_apr | Annual percentage rate applicable to balance A. |
-| balance_b_amount | Amount owed on balance B just before any payment above the required minimum is allocated; zero if there is no such balance. |
-| balance_b_apr | Annual percentage rate applicable to balance B. |
-| balance_c_amount | Amount owed on balance C just before any payment above the required minimum is allocated; zero if there is no such balance. |
-| balance_c_apr | Annual percentage rate applicable to balance C. |
+| balance_a_amount | Amount, not in dispute, owed on balance A just before any payment above the required minimum is allocated; zero if there is no such balance. The letters A, B and C are labels only and imply no order. |
+| balance_a_apr | Annual percentage rate stated for balance A, on the day the card issuer uses for the amounts and rates of all balances. |
+| balance_b_amount | Amount, not in dispute, owed on balance B just before any payment above the required minimum is allocated; zero if there is no such balance. |
+| balance_b_apr | Annual percentage rate stated for balance B, on the same day. |
+| balance_c_amount | Amount, not in dispute, owed on balance C just before any payment above the required minimum is allocated; zero if there is no such balance. |
+| balance_c_apr | Annual percentage rate stated for balance C, on the same day. |
 | deferred_interest_balance | Which balance, if any, is subject to a deferred interest or similar program when the payment is made. |
-| cycle_position_before_expiration | Position of the billing cycle in which the payment is made, counted back from the expiration of the deferred interest or similar program's specified period; the last billing cycle before expiration is 1, the one before it is the next number up, and so on. Zero if there is no such program or its period has expired. |
+| cycle_position_before_expiration | Position of the billing cycle in which the payment is made, counted back from the expiration of the deferred interest or similar program's specified period; the last billing cycle before expiration is 1, the one before it is the next number up, and so on. A billing cycle whose payment due date falls after the expiration is not counted; a payment made in it before the expiration has position 1. Zero if there is no such program or its period has expired. |
 | secured_balance | Which balance, if any, is secured. |
 | consumer_requested_allocation | Whether the consumer requested a particular allocation of the amount above the required minimum. |
 | issuer_opts_to_follow_request | Whether the card issuer chooses to follow the consumer's requested allocation. |
@@ -265,27 +266,29 @@
 
 | credit_card_account | open_end_consumer_plan | home_secured | payment_amount | required_minimum_payment | balance_a_amount | balance_a_apr | balance_b_amount | balance_b_apr | balance_c_amount | balance_c_apr | deferred_interest_balance | cycle_position_before_expiration | secured_balance | consumer_requested_allocation | issuer_opts_to_follow_request | requested_to_balance_a | requested_to_balance_b | requested_to_balance_c | The rule allows |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| True | True | False | 250.00 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 50.00 |
-| False | True | False | 250.00 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: anything; excess_to_balance_b: anything; excess_to_balance_c: anything |
-| True | False | False | 250.00 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: anything; excess_to_balance_b: anything; excess_to_balance_c: anything |
-| True | True | False | 50.01 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 0.01; excess_to_balance_c: must be 0 |
-| True | True | False | 199.99 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 149.99; excess_to_balance_c: must be 0 |
-| True | True | False | 200.00 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 0 |
-| True | True | False | 200.01 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 0.01 |
-| True | True | False | 599.99 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 399.99 |
-| True | True | False | 600.00 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 400.00 |
-| True | True | False | 600.01 | 50.00 | 300.00 | 12 | 150.00 | 24 | 400.00 | 18 | none | 0 | none | False | False | 0 | 0 | 0 | excess_to_balance_a: must be 0.01; excess_to_balance_b: must be 150.00; excess_to_balance_c: must be 400.00 |
+| True | True | False | 300.00 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 200.00; excess_to_balance_c: must be 0 |
+| False | True | False | 300.00 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: anything; excess_to_balance_b: anything; excess_to_balance_c: anything |
+| True | False | False | 300.00 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: anything; excess_to_balance_b: anything; excess_to_balance_c: anything |
+| True | True | False | 100.01 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 0.01; excess_to_balance_c: must be 0 |
+| True | True | False | 499.99 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 399.99; excess_to_balance_c: must be 0 |
+| True | True | False | 500.00 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 400.00; excess_to_balance_c: must be 0 |
+| True | True | False | 500.01 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 400.00; excess_to_balance_c: must be 0.01 |
+| True | True | False | 799.99 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 400.00; excess_to_balance_c: must be 299.99 |
+| True | True | False | 800.00 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0; excess_to_balance_b: must be 400.00; excess_to_balance_c: must be 300.00 |
+| True | True | False | 800.01 | 100.00 | 500.00 | 10 | 400.00 | 20 | 300.00 | 15 | none | 0 | none | False | False | 0.00 | 0.00 | 0.00 | excess_to_balance_a: must be 0.01; excess_to_balance_b: must be 400.00; excess_to_balance_c: must be 300.00 |
 
 **The two encodings differ**
 
-- Whether an outcome is a proven break: breaks every reading: A False, B True.
-  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=900.01, required_minimum_payment=50.00, balance_a_amount=300.00, balance_a_apr=12, balance_b_amount=150.00, balance_b_apr=24, balance_c_amount=400.00, balance_c_apr=18, deferred_interest_balance=none, cycle_position_before_expiration=0, secured_balance=none, consumer_requested_allocation=False, issuer_opts_to_follow_request=False, requested_to_balance_a=0, requested_to_balance_b=0, requested_to_balance_c=0 -> excess_to_balance_a=300.00, excess_to_balance_b=400.01, excess_to_balance_c=900.01
-  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=900.01, required_minimum_payment=50.00, balance_a_amount=300.00, balance_a_apr=12, balance_b_amount=150.00, balance_b_apr=24, balance_c_amount=400.00, balance_c_apr=18, deferred_interest_balance=none, cycle_position_before_expiration=0, secured_balance=none, consumer_requested_allocation=False, issuer_opts_to_follow_request=False, requested_to_balance_a=0, requested_to_balance_b=0, requested_to_balance_c=0 -> excess_to_balance_a=300.00, excess_to_balance_b=900.00, excess_to_balance_c=400.01
-  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=900.01, required_minimum_payment=50.00, balance_a_amount=300.00, balance_a_apr=12, balance_b_amount=150.00, balance_b_apr=24, balance_c_amount=400.00, balance_c_apr=18, deferred_interest_balance=none, cycle_position_before_expiration=0, secured_balance=none, consumer_requested_allocation=False, issuer_opts_to_follow_request=False, requested_to_balance_a=0, requested_to_balance_b=0, requested_to_balance_c=0 -> excess_to_balance_a=300.01, excess_to_balance_b=150.00, excess_to_balance_c=900.00
+- Whether an outcome is a proven break: breaks every reading: A True, B False.
+  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=300.00, required_minimum_payment=50.00, balance_a_amount=100.00, balance_a_apr=20, balance_b_amount=200.00, balance_b_apr=15, balance_c_amount=300.00, balance_c_apr=10, deferred_interest_balance=balance_a, cycle_position_before_expiration=1, secured_balance=none, consumer_requested_allocation=True, issuer_opts_to_follow_request=True, requested_to_balance_a=0.00, requested_to_balance_b=200.01, requested_to_balance_c=0.00 -> excess_to_balance_a=0.00, excess_to_balance_b=200.00, excess_to_balance_c=50.00
+  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=300.00, required_minimum_payment=50.00, balance_a_amount=100.00, balance_a_apr=20, balance_b_amount=200.00, balance_b_apr=15, balance_c_amount=300.00, balance_c_apr=10, deferred_interest_balance=balance_a, cycle_position_before_expiration=1, secured_balance=balance_b, consumer_requested_allocation=True, issuer_opts_to_follow_request=True, requested_to_balance_a=0.00, requested_to_balance_b=200.01, requested_to_balance_c=0.00 -> excess_to_balance_a=0.00, excess_to_balance_b=200.00, excess_to_balance_c=50.00
+  - credit_card_account=True, open_end_consumer_plan=True, home_secured=False, payment_amount=300.00, required_minimum_payment=50.00, balance_a_amount=100.00, balance_a_apr=20, balance_b_amount=200.00, balance_b_apr=15, balance_c_amount=300.00, balance_c_apr=10, deferred_interest_balance=balance_a, cycle_position_before_expiration=1, secured_balance=balance_c, consumer_requested_allocation=True, issuer_opts_to_follow_request=True, requested_to_balance_a=0.00, requested_to_balance_b=200.01, requested_to_balance_c=0.00 -> excess_to_balance_a=0.00, excess_to_balance_b=200.00, excess_to_balance_c=50.00
 
 **Not covered by this rule**
 
-- The special rule in (b)(1) covers only a program under which the consumer will not be obligated to pay accrued interest if the balance is paid in full before the specified period expires, and there is no separate input for whether the program has those terms.
+- More than one balance may be subject to a deferred interest or similar program, each with its own expiration, or be secured, but the interface can name only one of each.
+- The excess must be allocated across all balances on the account in descending order of rate, but the interface holds at most three balances, at most one of them subject to a deferred interest or similar program and at most one secured.
+- The text covers every balance on the account, but the interface has inputs for only three balances.
 
 ## over-limit-fee
 
@@ -497,6 +500,7 @@
 ## initial-notice-fee-content
 
 **Not approved.**
+Ruling by Claude (the A24 expert agent), on the user's instruction; not a person's ruling: The dollar amount may be disclosed as the highest fee that may be assessed, stated as "up to" that amount, as the model forms do (official comment 56(e)-1). The figure stated must be the card issuer's own highest fee: using a model form does not excuse a wrong figure, because the statute's protection for model forms covers other than numerical disclosures (15 U.S.C. 1604(b)).
 
 > The dollar amount of any fees or charges assessed by the card issuer on a consumer's account for an over-the-limit transaction
 > (para 1026.56(e)(1)(i))
@@ -504,36 +508,48 @@
 | Name | What it is |
 | --- | --- |
 | fee_charged | Whether the card issuer assesses a fee or charge for an over-the-limit transaction. |
-| fee_amount | Fee or charge the card issuer assesses for an over-the-limit transaction; read only when fee_charged is true. |
+| fee_amount | Highest fee or charge the card issuer may assess for an over-the-limit transaction under its terms; read only when fee_charged is true. |
 | notice_form | Form used for the initial notice, described by its relation to the model forms in appendix G. |
 | fee_disclosed (outcome) | Whether the initial notice the program produced states a dollar amount for an over-the-limit fee or charge. |
-| disclosed_fee (outcome) | Dollar amount of the fee or charge stated in the initial notice; read only when fee_disclosed is true. |
+| disclosed_fee (outcome) | Dollar amount of the fee or charge stated in the initial notice, the highest one if it states several, also where it is stated as a maximum ("up to"); read only when fee_disclosed is true. |
 
 **Cases** ("or" marks readings that differ)
 
 | fee_charged | fee_amount | notice_form | The rule allows |
 | --- | --- | --- | --- |
-| True | 0.01 | model_form_g25a | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 0.01 |
-| True | 0.01 | model_form_g25b | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 0.01 |
-| True | 0.01 | other | fee_disclosed: must be True; disclosed_fee: must be 0.01 |
-| True | 25.00 | model_form_g25a | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 25.00 |
-| True | 25.00 | model_form_g25b | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 25.00 |
-| True | 25.00 | other | fee_disclosed: must be True; disclosed_fee: must be 25.00 |
-| True | 35.50 | model_form_g25a | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 35.50 |
-| True | 35.50 | model_form_g25b | fee_disclosed: anything or must be True; disclosed_fee: anything or must be 35.50 |
-| True | 35.50 | other | fee_disclosed: must be True; disclosed_fee: must be 35.50 |
-| False | 0 | model_form_g25a | fee_disclosed: anything or must be False; disclosed_fee: anything or must be 0 if stated or must be 0, or not stated |
+| True | 0.01 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 0.01 |
+| True | 24.99 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 24.99 |
+| True | 25.00 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 25.00 |
+| True | 35.00 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 35.00 |
+| True | 35.50 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 35.50 |
+| True | 39.00 | model_form_g25a | fee_disclosed: must be True; disclosed_fee: must be 39.00 |
+| False | 0.00 | model_form_g25a | fee_disclosed: anything or must be False; disclosed_fee: anything or must be 0 |
+| False | 35.00 | model_form_g25a | fee_disclosed: anything or must be False; disclosed_fee: anything or must be 0 |
+| True | 0.01 | model_form_g25b | fee_disclosed: must be True; disclosed_fee: must be 0.01 |
+| True | 24.99 | model_form_g25b | fee_disclosed: must be True; disclosed_fee: must be 24.99 |
+
+**The two encodings differ**
+
+- Whether an outcome breaks one of the readings: breaks some reading: A True, B False.
+  - fee_charged=False, fee_amount=0.00, notice_form=model_form_g25a -> fee_disclosed=False, disclosed_fee=0.01
+  - fee_charged=False, fee_amount=0.00, notice_form=model_form_g25a -> fee_disclosed=False, disclosed_fee=-0.01
+  - fee_charged=False, fee_amount=35.00, notice_form=model_form_g25a -> fee_disclosed=False, disclosed_fee=0.01
+- Whether an outcome is a proven break: breaks every reading: A False, B True.
+  - fee_charged=False, fee_amount=0.00, notice_form=model_form_g25a -> fee_disclosed=True, disclosed_fee=0.00
+  - fee_charged=False, fee_amount=35.00, notice_form=model_form_g25a -> fee_disclosed=True, disclosed_fee=0.00
+  - fee_charged=False, fee_amount=0.00, notice_form=model_form_g25b -> fee_disclosed=True, disclosed_fee=0.00
 
 **Not covered by this rule**
 
-- Paragraph (e)(1) forbids any information in the notice that the paragraph does not specify or permit, but the interface has no output for other content of the notice.
-- The notice may not contain any information not specified in or otherwise permitted by paragraph (e)(1), and there is no output for other information in the notice.
-- The notice must state the amount of any fees or charges for an over-the-limit transaction, but the interface holds only one fee and one disclosed amount.
-- The notice must state the amount of any fees or charges, but the interface has only one fee amount and one disclosed amount.
+- Paragraph (e)(1) forbids the notice to contain any information not specified in or otherwise permitted by that paragraph, but no output describes the notice's other content.
+- Paragraph (e)(1) requires the notice to include all applicable items of that paragraph, but the interface has outputs only for the fee.
+- The notice may not contain any information that paragraph (e)(1) does not specify or permit, but no output describes the notice's other content.
+- The notice must state the amount of any fees or charges assessed, but where there are several the interface carries only the highest.
 
 ## initial-notice-rate-content
 
 **Not approved.**
+Ruling by Claude (the A24 expert agent), on the user's instruction; not a person's ruling: The stated annual percentage rate is accurate if it is not more than one eighth of one percentage point (0.125) above or below the exact rate, both ends included, however it is rounded (12 CFR 1026.14(a), and official comment 14(a)-1, which names § 1026.56). The figure stated must be the card issuer's own rate: using a model form does not excuse a wrong figure, because the statute's protection for model forms covers other than numerical disclosures (15 U.S.C. 1604(b)).
 
 > Any increased periodic rate(s) (expressed as an annual percentage rate(s)) that may be imposed on the account as a result of an over-the-limit transaction
 > (para 1026.56(e)(1)(ii))
@@ -541,7 +557,7 @@
 | Name | What it is |
 | --- | --- |
 | rate_increase_possible | Whether an increased periodic rate may be imposed on the account as a result of an over-the-limit transaction. |
-| increased_yearly_rate | Yearly equivalent of the increased periodic rate; read only when rate_increase_possible is true. |
+| increased_yearly_rate | The increased periodic rate, not rounded, multiplied by the number of periods in a year; read only when rate_increase_possible is true. |
 | notice_form | Form used for the initial notice, described by its relation to the model forms in appendix G. |
 | rate_disclosed (outcome) | Whether the initial notice the program produced states an increased rate. |
 | disclosed_rate (outcome) | Increased rate as the figure printed in the initial notice; read only when rate_disclosed is true. |
@@ -551,28 +567,24 @@
 
 | rate_increase_possible | increased_yearly_rate | notice_form | The rule allows |
 | --- | --- | --- | --- |
-| True | 0.01 | model_form_g25a | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 0.01 or must be 0.01, or that rounded to two or more decimals or one of [Decimal('0.01')]; disclosed_rate_basis: anything or must be annual |
-| True | 0.01 | model_form_g25b | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 0.01 or must be 0.01, or that rounded to two or more decimals or one of [Decimal('0.01')]; disclosed_rate_basis: anything or must be annual |
-| True | 0.01 | other | rate_disclosed: must be True; disclosed_rate: must be 0.01 or must be 0.01, or that rounded to two or more decimals or one of [Decimal('0.01')]; disclosed_rate_basis: must be annual |
-| True | 29.99 | model_form_g25a | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 29.99 or must be 29.99, or that rounded to two or more decimals or one of [Decimal('29.99')]; disclosed_rate_basis: anything or must be annual |
-| True | 29.99 | model_form_g25b | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 29.99 or must be 29.99, or that rounded to two or more decimals or one of [Decimal('29.99')]; disclosed_rate_basis: anything or must be annual |
-| True | 29.99 | other | rate_disclosed: must be True; disclosed_rate: must be 29.99 or must be 29.99, or that rounded to two or more decimals or one of [Decimal('29.99')]; disclosed_rate_basis: must be annual |
-| True | 29.994 | model_form_g25a | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 29.994 or must be 29.994, or that rounded to two or more decimals or one of [Decimal('29.99'), Decimal('29.994')]; disclosed_rate_basis: anything or must be annual |
-| True | 29.994 | model_form_g25b | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 29.994 or must be 29.994, or that rounded to two or more decimals or one of [Decimal('29.99'), Decimal('29.994')]; disclosed_rate_basis: anything or must be annual |
-| True | 29.994 | other | rate_disclosed: must be True; disclosed_rate: must be 29.994 or must be 29.994, or that rounded to two or more decimals or one of [Decimal('29.99'), Decimal('29.994')]; disclosed_rate_basis: must be annual |
-| True | 29.995 | model_form_g25a | rate_disclosed: anything or must be True; disclosed_rate: anything or must be 29.995 or must be 29.995, or that rounded to two or more decimals or one of [Decimal('29.995'), Decimal('30.00')]; disclosed_rate_basis: anything or must be annual |
-
-**The two encodings differ**
-
-- Whether an outcome is a proven break: breaks every reading: A True, B False.
-  - rate_increase_possible=True, increased_yearly_rate=29.995, notice_form=other -> rate_disclosed=True, disclosed_rate=29.99, disclosed_rate_basis=annual
+| True | 28.99 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 28.865 to 29.115; disclosed_rate_basis: must be annual |
+| True | 29.99 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.865 to 30.115; disclosed_rate_basis: must be annual |
+| True | 30 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.875 to 30.125; disclosed_rate_basis: must be annual |
+| True | 29.874 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.749 to 29.999; disclosed_rate_basis: must be annual |
+| True | 29.875 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.750 to 30.000; disclosed_rate_basis: must be annual |
+| True | 29.876 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.751 to 30.001; disclosed_rate_basis: must be annual |
+| True | 30.124 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.999 to 30.249; disclosed_rate_basis: must be annual |
+| True | 30.125 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 30.000 to 30.250; disclosed_rate_basis: must be annual |
+| True | 30.126 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 30.001 to 30.251; disclosed_rate_basis: must be annual |
+| True | 29.9884 | model_form_g25a | rate_disclosed: must be True; disclosed_rate: from 29.8634 to 30.1134; disclosed_rate_basis: must be annual |
 
 **Not covered by this rule**
 
-- Paragraph (e)(1) forbids any information in the notice that the paragraph does not specify or permit, but the interface has no output for other content of the notice.
-- The notice may not contain any information not specified in or otherwise permitted by paragraph (e)(1), and there is no output for other information in the notice.
-- The notice must state any increased periodic rate or rates that may be imposed, but the interface holds only one increased rate and one disclosed rate.
-- The notice must state any increased periodic rate or rates, but the interface has only one increased rate and one disclosed rate.
+- Paragraph (e)(1) forbids the notice to contain any information not specified in or otherwise permitted by that paragraph, but no output describes the notice's other content.
+- Paragraph (e)(1) requires the notice to include all applicable items of that paragraph, but the interface has outputs only for the increased rate.
+- The notice may not contain any information that paragraph (e)(1) does not specify or permit, but no output describes the notice's other content.
+- The notice must state any increased rate or rates that may be imposed, but the interface holds only one increased rate and one stated rate.
+- The notice must state any increased rates that may be imposed, but where there are several the interface carries only one.
 
 ## account-consent-status
 
@@ -694,6 +706,7 @@
 ## over-limit-fee-2
 
 **Not approved.**
+Ruling by Claude (the A24 expert agent), on the user's instruction; not a person's ruling: From the second billing cycle on, if the account balance was below the credit limit by the payment due date for the billing cycle the fee decision is for, and no new over-the-limit transaction occurred in that cycle, the card issuer may not charge an over-the-limit fee for the same over-the-limit transaction in that cycle, even if fees were charged for fewer than three billing cycles (official comment 56(j)-2.ii). A new over-the-limit transaction starts afresh, still with at most one fee per cycle (comment 56(j)-2.iii).
 
 > A card issuer may not impose more than one over-the-limit fee or charge on a consumer's credit card account per billing cycle
 > (para 1026.56(j)(1)(i))
@@ -719,7 +732,7 @@
 | over_limit_cause | What put the account over the credit limit; read only when limit_exceeded is true. A transaction is one by the consumer, made in this or an earlier cycle. Unreplenished credit is available credit the card issuer had not yet restored after crediting a payment. Plan charges are fees or interest the card issuer charged as part of the plan under § 1026.6(b)(3), split by whether they were charged during this billing cycle or an earlier one. Non-plan charges are fees or interest the card issuer charged otherwise. |
 | earlier_fee_cycles | Number of billing cycles before this one for which an over-the-limit fee or charge was imposed for the same over-the-limit transaction. |
 | credit_limit | Credit limit on the account. |
-| balance_last_due_date | Account balance at the payment due date for the most recent billing cycle, after payments received by then. |
+| balance_last_due_date | Account balance at the payment due date for the most recent billing cycle, the one the fee decision is for, after payments received by then. |
 | balance_previous_due_date | Account balance at the payment due date for the billing cycle just before the most recent one, after payments received by then. |
 | new_transaction_last_cycle | Whether another over-the-limit transaction occurred during the most recent billing cycle, the one balance_last_due_date refers to. |
 | new_transaction_previous_cycle | Whether another over-the-limit transaction occurred during the billing cycle just before the most recent one, the one balance_previous_due_date refers to. |
@@ -729,19 +742,19 @@
 
 | limit_exceeded | over_limit_cause | earlier_fee_cycles | credit_limit | balance_last_due_date | balance_previous_due_date | new_transaction_last_cycle | new_transaction_previous_cycle | The rule allows |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| True | transaction_alone | 0 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 1 |
-| True | transaction_alone | 1 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 1 |
-| True | transaction_alone | 3 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 0 |
-| True | transaction_alone | 4 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 0 |
-| True | plan_charges_earlier_cycle_alone | 3 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 0 or at most 1 |
-| True | plan_charges_earlier_cycle_alone | 4 | 1000.00 | 1000.01 | 1000.01 | False | False | fees_imposed: at most 0 or at most 1 |
+| True | transaction_alone | 0 | 1000.00 | 1200.00 | 1200.00 | False | False | fees_imposed: at most 1 |
+| False | transaction_alone | 0 | 1000.00 | 1200.00 | 1200.00 | False | False | fees_imposed: at most 0 |
+| True | transaction_alone | 1 | 1000.00 | 1200.00 | 1200.00 | False | False | fees_imposed: at most 1 |
+| False | transaction_alone | 1 | 1000.00 | 1200.00 | 1200.00 | False | False | fees_imposed: at most 0 |
+| True | transaction_alone | 3 | 1000.00 | 1000.00 | 999.99 | False | False | fees_imposed: at most 0 or at most 1 |
+| True | transaction_alone | 3 | 1000.00 | 1000.01 | 999.99 | False | False | fees_imposed: at most 0 or at most 1 |
 
 **Not covered by this rule**
 
-- Paragraph (j)(2) concerns a failure to replenish available credit promptly, but the interface does not say whether the delay in restoring the credit was longer than prompt.
-- The interface has no cause for an account put over the limit by unreplenished credit and fees or interest together, without a transaction.
-- The prohibitions in paragraph (j) apply notwithstanding the consumer's affirmative consent, and there is no input for whether the consumer has consented.
-- The three-cycle cap applies to a fee for the same over-the-limit transaction, but the interface does not say which transaction a fee imposed this cycle is for.
+- Paragraph (j) applies to a consumer's credit card account, but no input says whether the account is one.
+- Paragraph (j)(2) turns on the card issuer's failure to replenish available credit promptly after crediting a payment under § 1026.10, but no input says whether the delay in restoring the credit was a failure to act promptly.
+- Paragraph (j)(2) turns on the card issuer's failure to replenish available credit promptly, but no input says whether the delay was a failure to act promptly.
+- The bar on a fee once the balance is below the limit applies from the second billing cycle after the over-the-limit transaction, but no input says which cycle this is when no earlier fee was imposed.
 
 ## credit-limit-setting
 

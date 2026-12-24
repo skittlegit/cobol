@@ -46,6 +46,13 @@ def ckycr_update(effective: str, cite: str, deadline: bool) -> Rule:
             for u in (False, True)
         ],
         valid=lambda x: x["check_date"] >= x["received_date"],
+        omitted=(
+            (
+                "another period notified by the Central Government: none was found "
+                "(A24), and the Gazette was not searched"
+            ),
+            "an upload that came late: no input gives its day",
+        ),
     )
 
 

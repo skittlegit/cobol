@@ -20,7 +20,7 @@ history with it.
 | `docs/tasks/<ID>.md` | One file per task: goal, done-when, result. |
 | `docs/research/` | The research review behind the plan, with its notes. |
 | `packs/rbi/` | The RBI regulation pack: pinned PDFs, text, clause records, one file per rule, approvals (`docs/tasks/A20.md`). |
-| `packs/regz/` | A22: US Regulation Z, made by the intake pipeline; no rule approved. |
+| `packs/regz/` | A22: US Regulation Z, made by the intake pipeline, four rules corrected in A25; no rule approved. |
 | `data/intake/` | A21: the RBI Directions through the same pipeline, scored against `packs/rbi/`; A22's correction trial. |
 | `data/programs/` | Seed and temporal COBOL programs and copybooks. |
 | `data/corpora/` | CardDemo and CBSA, fetched by `scripts/fetch_corpora.sh`, never committed. |

@@ -2,7 +2,11 @@
 
 Branch `main`: the Claude-only redo. Plan and gates: [docs/plan.md](docs/plan.md).
 
-**Current result:** A21 and A22 done: a user's regulation becomes a pack.
+**Current result:** A24 and A25 done: an agent stood in for the expert, and its
+changes to ten rules are made. No finding moved, and all 110 Regulation Z cases
+are right. No person has approved a rule (`docs/tasks/A25.md`).
+
+A21 and A22 done: a user's regulation becomes a pack.
 On the RBI Directions the pipeline finds 29 of 30 known clauses but fails the
 other three bars: 22 of 58 encodings match our rulebook on every point, partly
 because the two ask different questions (`docs/tasks/A21.md`). On US
@@ -200,13 +204,13 @@ the bypass proof) passes all three gates.
 | A21 | From a document to a pack (cobcrab's H4) | done (1 of 4 bars passes) | see cobcrab's plan | |
 | A22 | A second regulator, US Regulation Z (cobcrab's H5) | done (105 of 110 cases before review; the after-review bar waits on a person) | see cobcrab's plan | |
 | A23 | Claude's review of both packs (not an approval) | done (5 RBI definitions corrected, no result changed; 10 questions left for an expert) | 2 h | |
-| A24 | An agent as the expert (not an approval) | done (ten questions answered: 3 rules right, 7 to change, no rule changed yet; the CardDemo interest finding stands) | 1 h | 1 h |
+| A24 | An agent as the expert (not an approval) | done (ten questions answered: 3 rules right, 7 to change, changed in A25; the CardDemo interest finding stands) | 1 h | 1 h |
+| A25 | The expert's changes (not an approval) | done (3 RBI and 4 Regulation Z rules changed; no finding moved; 110 of 110 Regulation Z cases) | | |
 
 ## Waiting on the user
 
-- **A24:** whether to make the changes an agent recommends as the expert for
-  A23's ten questions (`docs/tasks/A24.md`). A person's approval of any rule
-  still stands open.
+- **Approval:** no person has approved any rule. An agent answered A23's ten
+  questions (A24) and its changes are made (A25), which is not the same.
 - **A22:** the after-review bar. Read `packs/regz/review.md`, then settle,
   correct or approve its rules.
 - **A14:** the kit at `C:\Users\deepa\Downloads\cobol-planted` is

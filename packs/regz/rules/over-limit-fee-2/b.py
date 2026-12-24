@@ -1,7 +1,10 @@
-from rulekit import Rule, Var, at_most
+from rulekit import Allowed, Rule, Var, at_most
 
 from decimal import Decimal
 from itertools import product
+from typing import Any
+
+D = Decimal
 
 CAUSES = (
     "transaction_alone",
@@ -11,94 +14,112 @@ CAUSES = (
     "plan_charges_earlier_cycle_alone",
     "non_plan_charges_alone",
 )
-TRANSACTION_CAUSES = CAUSES[:2]
-# (j)(2) and (j)(4)
-BARRED_CAUSES = ("unreplenished_credit_alone", "plan_charges_this_cycle_alone")
 
 
-def _reading(one_unreduced_cycle_is_enough, cap_needs_transaction_cause):
-    def reading(x):
-        none, one = {"fees_imposed": at_most(0)}, {"fees_imposed": at_most(1)}
+def _most_fees(x: dict[str, Any], either_due_date_enough: bool) -> int:
+    # (j)(1)(i): only if the limit was exceeded during the cycle.
+    if not x["limit_exceeded"]:
+        return 0
+    # (j)(2) and (j)(4). Charges from an earlier cycle, or not part of the
+    # plan, are outside (j)(4).
+    if x["over_limit_cause"] in (
+        "unreplenished_credit_alone",
+        "plan_charges_this_cycle_alone",
+    ):
+        return 0
 
-        if not x["limit_exceeded"] or x["over_limit_cause"] in BARRED_CAUSES:
-            return none
+    limit = x["credit_limit"]
+    last_below = x["balance_last_due_date"] < limit
+    previous_below = x["balance_previous_due_date"] < limit
+    new_last = x["new_transaction_last_cycle"]
+    new_previous = x["new_transaction_previous_cycle"]
 
-        # The three-cycle cap, (j)(1)(i), and its exception, (j)(1)(ii).
-        if cap_needs_transaction_cause:
-            if x["over_limit_cause"] not in TRANSACTION_CAUSES:
-                return one
-        if x["new_transaction_last_cycle"] or x["new_transaction_previous_cycle"]:
-            return one
-        # A balance equal to the limit has not been reduced below it.
-        unreduced = (
-            x["balance_last_due_date"] >= x["credit_limit"],
-            x["balance_previous_due_date"] >= x["credit_limit"],
-        )
-        capped = any(unreduced) if one_unreduced_cycle_is_enough else all(unreduced)
-        # With three earlier cycles, a fee now would make a fourth.
-        if capped and x["earlier_fee_cycles"] >= 3:
-            return none
-        return one
+    # Comment 56(j)-2.ii: from the second cycle on, no fee for the same
+    # transaction once the balance is below the limit by this due date.
+    if x["earlier_fee_cycles"] >= 1 and last_below and not new_last:
+        return 0
 
-    return reading
+    # (j)(1)(i) and (ii): no fourth cycle for the same transaction.
+    if x["earlier_fee_cycles"] >= 3 and not new_last and not new_previous:
+        if either_due_date_enough:
+            not_reduced = not last_below or not previous_below
+        else:
+            not_reduced = not last_below and not previous_below
+        if not_reduced:
+            return 0
+    return 1
 
 
-def _probes():
-    limit = Decimal("1000.00")
-    below, at, above = Decimal("999.99"), limit, Decimal("1000.01")
-    base = {
-        "limit_exceeded": True,
-        "over_limit_cause": "transaction_alone",
-        "earlier_fee_cycles": 0,
-        "credit_limit": limit,
-        "balance_last_due_date": above,
-        "balance_previous_due_date": above,
-        "new_transaction_last_cycle": False,
-        "new_transaction_previous_cycle": False,
-    }
-    probes = []
-    # Each cause, over the limit or not, on both sides of the cap.
-    for exceeded, cause, earlier in product((True, False), CAUSES, (0, 2, 3)):
-        probes.append(
+def _over_at_both(x: dict[str, Any]) -> dict[str, Allowed]:
+    return {"fees_imposed": at_most(_most_fees(x, False))}
+
+
+def _over_at_either(x: dict[str, Any]) -> dict[str, Allowed]:
+    return {"fees_imposed": at_most(_most_fees(x, True))}
+
+
+def _valid(x: dict[str, Any]) -> bool:
+    if x["earlier_fee_cycles"] < 0 or x["credit_limit"] < 0:
+        return False
+    # An over-the-limit transaction in the cycle puts the account over the limit.
+    if x["new_transaction_last_cycle"] and not x["limit_exceeded"]:
+        return False
+    return True
+
+
+BASE: dict[str, Any] = {
+    "limit_exceeded": True,
+    "over_limit_cause": "transaction_alone",
+    "earlier_fee_cycles": 0,
+    "credit_limit": D("1000.00"),
+    "balance_last_due_date": D("1100.00"),
+    "balance_previous_due_date": D("1100.00"),
+    "new_transaction_last_cycle": False,
+    "new_transaction_previous_cycle": False,
+}
+
+
+def _probes() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [dict(BASE)]
+    around = (D("999.99"), D("1000.00"), D("1000.01"))
+    for earlier, last, previous, new_last, new_previous in product(
+        (0, 1, 2, 3, 4), around, around, (False, True), (False, True)
+    ):
+        out.append(
             {
-                **base,
+                **BASE,
+                "earlier_fee_cycles": earlier,
+                "balance_last_due_date": last,
+                "balance_previous_due_date": previous,
+                "new_transaction_last_cycle": new_last,
+                "new_transaction_previous_cycle": new_previous,
+            }
+        )
+    for exceeded, cause, earlier in product((True, False), CAUSES, (0, 2, 3)):
+        out.append(
+            {
+                **BASE,
                 "limit_exceeded": exceeded,
                 "over_limit_cause": cause,
                 "earlier_fee_cycles": earlier,
             }
         )
-    # The number of earlier cycles against the balances at the two due dates.
-    for earlier, last, previous in product(
-        (1, 2, 3, 4), (below, at, above), (below, at, above)
-    ):
-        probes.append(
-            {
-                **base,
-                "earlier_fee_cycles": earlier,
-                "balance_last_due_date": last,
-                "balance_previous_due_date": previous,
-            }
-        )
-    # Another over-the-limit transaction in one, the other, or both cycles.
-    for earlier, new_last, new_previous in product(
-        (2, 3, 4), (True, False), (True, False)
-    ):
-        probes.append(
-            {
-                **base,
-                "earlier_fee_cycles": earlier,
-                "new_transaction_last_cycle": new_last,
-                "new_transaction_previous_cycle": new_previous,
-            }
-        )
-    return probes
+    out.append(
+        {
+            **BASE,
+            "limit_exceeded": False,
+            "balance_last_due_date": D("900.00"),
+            "balance_previous_due_date": D("900.00"),
+        }
+    )
+    return out
 
 
 VERSIONS: list[Rule] = [
     Rule(
         id="over-limit-fee-2",
         record="1026.56(j)(1)(i)#1",
-        cite="12 CFR 1026.56(j)(1), (j)(2) and (j)(4)",
+        cite="12 CFR 1026.56(j)(1)(i), (j)(1)(ii), (j)(2), (j)(4)",
         effective="2026-12-18",
         inputs=(
             Var("limit_exceeded", "bool"),
@@ -112,23 +133,16 @@ VERSIONS: list[Rule] = [
         ),
         outputs=("fees_imposed",),
         readings={
-            "the cap applies if the balance was not brought below the limit in "
-            "either cycle; it applies whatever put the account over": _reading(
-                False, False
+            "the three-cycle limit applies when the balance was not below the "
+            "limit by the due date of both of the last two cycles, so a "
+            "reduction by one of them lifts it": _over_at_both,
+            "the three-cycle limit applies when the balance was not below the "
+            "limit by the due date of at least one of the last two cycles": (
+                _over_at_either
             ),
-            "the cap applies if the balance was not brought below the limit in "
-            "either cycle; it applies only while a transaction keeps the account "
-            "over": _reading(False, True),
-            "the cap applies if the balance was left at or over the limit in at "
-            "least one of the cycles; it applies whatever put the account "
-            "over": _reading(True, False),
-            "the cap applies if the balance was left at or over the limit in at "
-            "least one of the cycles; it applies only while a transaction keeps "
-            "the account over": _reading(True, True),
         },
         probes=_probes,
-        valid=lambda x: x["earlier_fee_cycles"] >= 0 and x["credit_limit"] >= 0,
-        marks={"earlier_fee_cycles": (3,)},
+        valid=_valid,
         source="primary",
     )
 ]

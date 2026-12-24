@@ -7,6 +7,7 @@ from typing import Any
 
 from common import ANCHOR, CC_2022, CC_2022_FROM, CC_2025
 from rulekit import (
+    ANYTHING,
     COUNTINGS,
     Allowed,
     Rule,
@@ -26,27 +27,27 @@ def dormant_closure(effective: str, cite: str) -> Rule:
     after telling the cardholder; with no reply in 30 days, close it,
     subject to dues.
 
-    The intimation is the first step of closing a dormant card, so only one
-    sent once the card was dormant counts. A dormant card is not closed
-    without one, nor while the 30 days for a reply run. Closing a card that
-    is not dormant is outside this clause, and so is anything after a reply,
-    whose content is unknown. The year and the 30 days are separate
-    periods, so each may be counted either way (A3)."""
+    The clause gives the order of the steps and no day for the first or the
+    last, so a run that has not told the cardholder yet, or not closed the
+    card yet, breaks nothing (A25). A dormant card is not closed without an
+    intimation, nor while the 30 days for a reply run. Whether an intimation
+    counts that was sent before the card was dormant is a matter of reading
+    (A3, A25). Closing a card that is not dormant is outside this clause, and
+    so is anything after a reply, whose content is unknown. The year and the
+    30 days are separate periods, so each may be counted either way (A3)."""
 
-    def required(x: dict[str, Any], year: str, window: str) -> dict[str, Allowed]:
-        out: dict[str, Allowed] = {}
+    def required(
+        x: dict[str, Any], year: str, window: str, early: bool
+    ) -> dict[str, Allowed]:
+        out: dict[str, Allowed] = {"intimate": ANYTHING, "close": ANYTHING}
         dormant = passed_months(x["last_used"], x["check_date"], 12, year)
         sent = x["check_date"] - dt.timedelta(days=x["days_since_intimation"])
-        valid = x["intimated"] and passed_months(x["last_used"], sent, 12, year)
-        if dormant and not valid:
-            out["intimate"] = exactly(True)
-            if not x["reply"]:
-                out["close"] = exactly(False)
-        elif valid and not x["reply"]:
-            if not passed(x["days_since_intimation"], 30, window):
-                out["close"] = exactly(False)
-            elif x["dues"] == 0:
-                out["close"] = exactly(True)
+        told = x["intimated"] and (
+            early or passed_months(x["last_used"], sent, 12, year)
+        )
+        waited = told and passed(x["days_since_intimation"], 30, window)
+        if dormant and not x["reply"] and not waited:
+            out["close"] = exactly(False)
         return out
 
     def probes() -> list[dict[str, Any]]:
@@ -110,11 +111,17 @@ def dormant_closure(effective: str, cite: str) -> Rule:
         ),
         outputs=("intimate", "close"),
         readings={
-            f"year {year}, reply window {window}": (
-                lambda x, year=year, window=window: required(x, year, window)
+            f"year {year}, reply window {window}, {when}": (
+                lambda x, year=year, window=window, early=early: required(
+                    x, year, window, early
+                )
             )
             for year in COUNTINGS
             for window in COUNTINGS
+            for when, early in (
+                ("told once dormant", False),
+                ("told at any time before", True),
+            )
         },
         probes=probes,
         valid=lambda x: (
@@ -122,8 +129,16 @@ def dormant_closure(effective: str, cite: str) -> Rule:
             and (x["intimated"] or (x["days_since_intimation"] == 0 and not x["reply"]))
         ),
         marks={"days_since_intimation": (30,)},
-        provisos={"if no reply": "reply", "subject to dues": "dues"},
+        provisos={
+            "if no reply": "reply",
+            "subject to dues": "omitted: it lifts a duty to close on a given day, "
+            "which the clause does not set",
+        },
         omitted=(
+            (
+                "never telling the cardholder of a dormant card, or never closing "
+                "it: a breach, but no single run shows it"
+            ),
             "the CIC update within 30 days of closure: a second event, after the run",
         ),
     )

@@ -456,10 +456,8 @@ def test_dormant_closure_after_more_than_a_year():
         "reply": False,
         "dues": D(0),
     }
-    assert r.breaks_every_reading(x, {"intimate": False})
-    assert not r.breaks_every_reading(
-        {**x, "check_date": dt.date(2027, 3, 1)}, {"intimate": False}
-    )
+    # Para 20 gives no day for the intimation or for the closure (A25).
+    assert not r.broken(x, {"intimate": False})
     assert r.breaks_every_reading(x, {"close": True})  # dormant, not told
     told = {
         **x,
@@ -467,20 +465,38 @@ def test_dormant_closure_after_more_than_a_year():
         "intimated": True,
         "days_since_intimation": 31,
     }
-    assert r.breaks_every_reading(told, {"close": False})
-    assert not r.broken({**told, "reply": True}, {"close": False})
-    assert not r.broken({**told, "dues": D(1)}, {"close": False})
+    assert not r.broken(told, {"close": False})
+    assert not r.broken(told, {"close": True})
     # Inside the 30 days for a reply the card stays open.
     waiting = {**told, "days_since_intimation": 10}
     assert r.breaks_every_reading(waiting, {"close": True})
-    # An intimation sent before the card was dormant does not count (A3):
-    # sent 2027-01-30, a month before the card turned dormant.
+    # Whether an intimation counts that was sent before the card was dormant
+    # depends on the reading (A3, A25): sent 2027-01-30, a month before.
     early = {**told, "check_date": dt.date(2027, 3, 2)}
-    assert not r.broken(early, {"close": False})
-    assert r.breaks_every_reading(early, {"intimate": False})
+    assert r.broken(early, {"close": True})
+    assert not r.breaks_every_reading(early, {"close": True})
+    # Even then the 30 days for a reply must have run.
+    assert r.breaks_every_reading(
+        {**early, "days_since_intimation": 10}, {"close": True}
+    )
     # Closing a card that is not dormant is outside this clause.
     active = {**x, "check_date": dt.date(2026, 12, 1)}
     assert not r.broken(active, {"close": True})
+
+
+def test_cic_update_runs_or_waits_while_a_dispute_is_open():
+    r = rule("cic-update")
+    late = {"days_since_settlement": 40, "dispute_open": False}
+    assert r.breaks_every_reading(late, {"action": "within_sla"})
+    assert r.breaks_every_reading(late, {"action": "hold"})
+    # Not yet having sent it is no breach before day 30, whatever it is called.
+    assert not r.broken({**late, "days_since_settlement": 20}, {"action": "hold"})
+    # Para 36 may let the 30 days run during a dispute, or stop them (A25).
+    disputed = {**late, "dispute_open": True}
+    assert not r.broken(disputed, {"action": "sla_breached"})
+    for action in ("hold", "within_sla"):
+        assert r.broken(disputed, {"action": action})
+        assert not r.breaks_every_reading(disputed, {"action": action})
 
 
 def test_interest_is_capped_by_the_adjusted_outstanding():
@@ -787,7 +803,13 @@ def test_small_account_period_twelve_months_or_twenty_four_with_an_ovd():
 
     assert r.breaks_every_reading(x(dt.date(2028, 3, 11)), {"operational": True})
     assert not r.broken(x(dt.date(2028, 3, 11), True), {"operational": True})
-    assert r.breaks_every_reading(x(dt.date(2029, 3, 11), True), {"operational": True})
+    # After 24 months the period ends, or the review decides (A25); without an
+    # application the account ended at 12 and does not revive.
+    late = x(dt.date(2029, 3, 11), True)
+    assert r.broken(late, {"operational": True})
+    assert not r.breaks_every_reading(late, {"operational": True})
+    assert not r.broken(late, {"operational": False})
+    assert r.breaks_every_reading(x(dt.date(2029, 3, 11)), {"operational": True})
     assert r.breaks_every_reading(x(dt.date(2027, 9, 1)), {"operational": False})
     covid = {"opened_date": dt.date(2018, 1, 1), "check_date": dt.date(2020, 5, 1)}
     assert not r.broken({**covid, "ovd_applied": False}, {"operational": True})

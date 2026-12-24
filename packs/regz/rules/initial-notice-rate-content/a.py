@@ -1,67 +1,67 @@
-from rulekit import Allowed, Reading, Rule, Var, exactly, one_of
+from rulekit import Allowed, Rule, Var, exactly
 
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
-from itertools import product
-from typing import Any
+from decimal import Decimal
 
 FORMS = ("model_form_g25a", "model_form_g25b", "substantially_similar", "other")
-SAFE_HARBOR_FORMS = ("model_form_g25a", "model_form_g25b", "substantially_similar")
-PLACES = (Decimal("0.01"), Decimal("0.001"), Decimal("0.0001"))
+TOLERANCE = Decimal("0.125")  # one eighth of one percentage point, 1026.14(a)
 
 
-def _exact_or_rounded(rate: Decimal) -> Allowed:
-    """The rate itself, or the rate rounded to nearest at two to four decimals."""
-    figures = {rate}
-    for place in PLACES:
-        for rounding in (ROUND_HALF_UP, ROUND_HALF_EVEN):
-            figures.add(rate.quantize(place, rounding=rounding))
-    return one_of(*sorted(figures))
+def within_tolerance(rate):
+    low, high = rate - TOLERANCE, rate + TOLERANCE
+    return Allowed(lambda value: low <= value <= high, f"from {low} to {high}")
 
 
-def _reading(harbor_covers_figures: bool, may_round: bool) -> Reading:
-    def reading(x: dict[str, Any]) -> dict[str, Allowed]:
-        if harbor_covers_figures and x["notice_form"] in SAFE_HARBOR_FORMS:
-            return {}
-        if not x["rate_increase_possible"]:
-            # The item is not applicable, and (e)(1) bars information the
-            # paragraph does not specify.
-            return {"rate_disclosed": exactly(False)}
-        rate = x["increased_yearly_rate"]
-        return {
-            "rate_disclosed": exactly(True),
-            "disclosed_rate": _exact_or_rounded(rate) if may_round else exactly(rate),
-            "disclosed_rate_basis": exactly("annual"),
-        }
-
-    return reading
+def annual_rate_within_an_eighth(x):
+    if not x["rate_increase_possible"]:
+        # The item does not apply, and (e)(1) bars information not specified.
+        return {"rate_disclosed": exactly(False)}
+    return {
+        "rate_disclosed": exactly(True),
+        "disclosed_rate": within_tolerance(x["increased_yearly_rate"]),
+        "disclosed_rate_basis": exactly("annual"),
+    }
 
 
-def _probes() -> list[dict[str, Any]]:
-    cases = [
-        (True, Decimal("0.01")),
-        (True, Decimal("29.99")),
-        (True, Decimal("29.994")),
-        (True, Decimal("29.995")),
-        (True, Decimal("29.985")),
-        (True, Decimal("29.9999")),
-        (False, Decimal("0")),
-        (False, Decimal("29.99")),  # the rate is not read when no increase is possible
-    ]
-    return [
-        {
-            "rate_increase_possible": possible,
-            "increased_yearly_rate": rate,
-            "notice_form": form,
-        }
-        for (possible, rate), form in product(cases, FORMS)
-    ]
+def valid(x):
+    # An increased rate is more than zero.
+    return not x["rate_increase_possible"] or x["increased_yearly_rate"] > 0
+
+
+def probes():
+    out = []
+    for form in FORMS:
+        for possible, rate in (
+            (True, "28.99"),
+            (True, "29.99"),
+            (True, "30"),
+            # Rounded to a whole, tenth or quarter percent, these fall on, just
+            # inside and just outside the tolerance.
+            (True, "29.874"),
+            (True, "29.875"),
+            (True, "29.876"),
+            (True, "30.124"),
+            (True, "30.125"),
+            (True, "30.126"),
+            (True, "29.9884"),
+            (True, "0.125"),
+            (False, "0"),
+            (False, "29.99"),
+        ):
+            out.append(
+                {
+                    "rate_increase_possible": possible,
+                    "increased_yearly_rate": Decimal(rate),
+                    "notice_form": form,
+                }
+            )
+    return out
 
 
 VERSIONS: list[Rule] = [
     Rule(
         id="initial-notice-rate-content",
         record="1026.56(e)(1)(ii)#1",
-        cite="12 CFR 1026.56(e)(1)(ii), with (e)(1) and (e)(3)",
+        cite="12 CFR 1026.56(e)(1)(ii), with the opening words of (e)(1) and 1026.14(a)",
         effective="2026-12-18",
         inputs=(
             Var("rate_increase_possible", "bool"),
@@ -70,17 +70,14 @@ VERSIONS: list[Rule] = [
         ),
         outputs=("rate_disclosed", "disclosed_rate", "disclosed_rate_basis"),
         readings={
-            "safe harbor covers the form only, figures must be right; "
-            "annual rate stated exactly": _reading(False, False),
-            "safe harbor covers the form only, figures must be right; "
-            "annual rate may be rounded to two or more decimals": _reading(False, True),
-            "safe harbor covers all content; "
-            "annual rate stated exactly": _reading(True, False),
-            "safe harbor covers all content; "
-            "annual rate may be rounded to two or more decimals": _reading(True, True),
+            "increased rate stated as an annual rate within one eighth of a point": annual_rate_within_an_eighth,
         },
-        probes=_probes,
-        valid=lambda x: not x["rate_increase_possible"] or x["increased_yearly_rate"] > 0,
+        probes=probes,
+        valid=valid,
         source="primary",
+        notes=(
+            "The form used does not change the outcome: the safe harbor in (e)(3) "
+            "does not excuse a wrong figure (15 U.S.C. 1604(b))."
+        ),
     )
 ]
