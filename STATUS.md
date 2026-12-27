@@ -58,7 +58,7 @@ passed, and 21 of 755 paragraphs encoded.
 A11 done: all 35 programs with a proven real
 defect are patched, and every patch passes the patch gate. On every gate
 input the rule now holds, and no output the rule already accepted changes.
-CBACT04C, first recorded unpatched, now has a per-account interest cap. Detail: `docs/tasks/A11.md`, `data/fix/results.md`.
+CBACT04C, first recorded unpatched, now has a per-account interest cap, and since 2026-12-27 its patch also closes off the last account. Detail: `docs/tasks/A11.md`, `data/fix/results.md`.
 
 A10 done: the gates were evaluated once on the test
 seed (freeze commit `d9a9539c`). **Seven of nine pass; two fail.**
